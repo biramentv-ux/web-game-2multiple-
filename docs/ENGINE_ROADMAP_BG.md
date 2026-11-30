@@ -15,9 +15,9 @@
 | 4. Полицейска система | Heat, units, search/escape, roadblocks, bust | **Частично:** chase/search/escaped/busted, heat 0–5, временни roadblock прегради и преследване | Необходима е AI тактика, евакуационни маршрути, патрули, нива на трудност и реални тестове |
 | 5. Състезателен набор | Circuit, Sprint, Time Attack, Drag, Pursuit, Free Roam | **Частично:** 6 сървърно валидирани режима, checkpoint/time/distance и резултати | Няма dedicated drag прав участък, клубни събития, глобални класации и прецизен photo finish |
 | 6. Гараж и кариера | 3 оригинални автомобила, performance части, награди и прогрес | **Прототип:** 3 коли, 3 подобрения по 4 нива, кредити и XP локално в браузъра, сървърно ограничени настройки | Нужни са авторизация, защитена сървърна база, покупки/баланс и анти-измама |
-| 7. Multiplayer платформа | 10 човека, reconnect, ping, jitter, prediction, анти-измама, хостинг | 10 стаи, WS authoritative snapshots, без reconnect | 10 реални телефона 30 мин., разделени мрежи, симулиран packet loss, reconnect |
-| 8. Мобилно производство | iOS/Android native wrapper/PWA, gyro/gamepad, auto LOD, touch layout | PWA + touch/gyro | Тестове на реални iOS Safari и Android Chrome, landscape/portrait, thermal/fps, sleep/resume |
-| 9. Професионално издание | Оригинален звук, настройки, локализация, правна проверка и съгласуван release | Проста синтезирана аудио обратна връзка; BG UI | Билд на всички целеви устройства, съответствие с лицензите, signed versions, accessibility QA |
+| 7. Multiplayer платформа | 10 играчи, reconnect, ping/jitter, prediction и защита | **Частично интегрирано:** 45s reconnect с ротация на 256-bit токени, WS ping/jitter, sequenced inputs, ограничено визуално extrapolation 120ms | Остават full rollback prediction, профили, distributed state, физически 10 устройства / 30 min и packet-loss QA |
+| 8. Мобилно производство | PWA, gamepad, gyro, auto LOD, Android/iOS wrapper | **Частично интегрирано:** PWA shell SW, Gamepad API, auto resolution, Capacitor 8 локален asset packaging | Липсват native Xcode/Android binaries, физически тестове, подписи, performance matrix и Store одобрение |
+| 9. Професионално издание | Оригинален звук, настройки, локализация и подписан release | **Частично:** Web Audio engine/skid/siren, BG/EN основни надписи, volume, release checklist | Пълна локализация, лицензен одит, privacy/Store документация, signed production builds и измерена QA |
 
 ## Техническа архитектура
 
@@ -83,3 +83,12 @@
 - `public/career.js`: кредити, XP, победи и закупени части се пазят в **localStorage само на същото устройство**. Това е демо кариера, не защитен multiplayer акаунт. Сървърът изпраща награда след реален финал, но собствеността на компонентите не е криптографски доказана.
 - Клиентът има 6 режима, екран за 3 автомобила, подобрения, класиране и полицейски индикатори. Резултатите в стаята са валидирани на сървъра.
 - Остават за пълно production покритие: Auth/OIDC, PostgreSQL профили и предмети, server-enforced баланс, потвърдена економика, AI тактика с навигация, leaderboard и anti-cheat, 30 минути реални тестове с 10 физически мобилни устройства.
+
+## Етапи 7–9: v0.7 технически прираст
+
+- Внедрен е безплатен въвеждащ механизъм за 45-секунден reconnect с токен, записан само в sessionStorage; отделно на 2.5 s се мери RTT/jitter и клиентът може да интерполира/визуално екстраполира до 120 ms.
+- Server-authoritative управление: WS input sequence номера и 25 ms input-gate; не е пълно rollback prediction или identity/anti-cheat платформа.
+- Мобилни: Gamepad API, touch/gyro/keyboard, auto frame budget и pixel-ratio fallback, PWA network-first статичен shell. Native local HTML/JS bundle за Capacitor 8 без remote server.url, но с HTTPS/WSS Render backend.
+- Оригинален Web Audio синтез (двигател/дрифт/полиция), volume и основни BG/EN преводи. Без licensed EA/NFS ресурси.
+- Условията за реален подписан release, 10 телефони за 30 минути, мрежови измервания, App Store/Google Play и privacy compliance **остават непотвърдени**.
+- Пълната мобилна QA матрица и native setup са в [MOBILE_RELEASE_QA_BG.md](MOBILE_RELEASE_QA_BG.md).
