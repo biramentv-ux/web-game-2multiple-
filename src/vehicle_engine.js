@@ -6,6 +6,7 @@
  * This is an original handling model, not EA EAGL or an extracted NFS system.
  */
 const { nearestRoadPoint } = require('./maps');
+const { ensureSuspension, suspensionStep } = require('./suspension');
 
 const MAX_STEP = 1 / 30;
 const WHEELBASE = 2.72;
@@ -32,6 +33,7 @@ function ensureState(p) {
   p.impact = clamp(finite(p.impact), 0, 100);
   p.heat = clamp(finite(p.heat), 0, 5);
   p.bustProgress = clamp(finite(p.bustProgress), 0, 100);
+  ensureSuspension(p);
 }
 function roadSurface(map, x, z) {
   const nearest = nearestRoadPoint(map, x, z);
@@ -75,6 +77,12 @@ function stepVehicle(p, input, seconds, map, tune) {
     let accel = throttle * (engineAccel + nitroAccel) - aeroDrag - rollDrag;
     if (brake) accel += -Math.sign(localForward || 1) * brake * 26;
     if (throttle === 0 && brake > 0 && localForward < 1.2) accel = -9 * brake;
+    // Four independent spring/damper probes generate axle and corner normal loads.
+    // LSD/open/locked differential and tire contact bound the usable engine torque.
+    const lateralAcceleration = p.yawRate * localForward;
+    const suspension = suspensionStep(p, dt, accel, lateralAcceleration, tune, surface.offroad);
+    if (accel > 0) accel = Math.min(accel, suspension.driveTraction * (boosting ? 1.28 : 1));
+    else if (accel < 0 && brake) accel = Math.max(accel, -suspension.brakeTraction);
     let nextForward = clamp(localForward + accel * dt, REVERSE_SPEED_MPS, topSpeed);
     if (brake && localForward > 0 && nextForward < 0) nextForward = 0;
     if (!throttle && !brake && Math.abs(nextForward) < 0.23) nextForward = 0;
@@ -92,7 +100,7 @@ function stepVehicle(p, input, seconds, map, tune) {
     p.yaw = (p.yaw + p.yawRate * dt + Math.PI * 4) % (Math.PI * 2);
 
     // Lateral slip is retained during e-brake, then gripped back by tires.
-    const lateralGripRate = (handbrake ? 1.3 : focused ? 15 : 9.5) * grip;
+    const lateralGripRate = (handbrake ? 1.3 : focused ? 15 : 9.5) * grip * Math.sqrt(suspension.grip);
     localLateral *= Math.exp(-lateralGripRate * dt);
     if (handbrake && Math.abs(nextForward) > 5) {
       localLateral += steer * Math.abs(nextForward) * .30 * dt;
