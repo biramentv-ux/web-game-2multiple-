@@ -1,4 +1,5 @@
 import * as THREE from '/vendor/three.module.js';
+import { buildDetailedCar, animateCarModel, makeRoadMaterial, drawRadar } from '/graphics.js';
 
 const $ = id => document.getElementById(id);
 const TAU = Math.PI * 2;
@@ -35,7 +36,11 @@ for (const button of document.querySelectorAll('[data-map]')) {
 let socket, myId = null, room = null, latestCars = [], cameraMode = 0, tiltEnabled = false, tiltSteer = 0;
 let lastFrame = performance.now(), toastTimer, joinedFromUrl = false, scene, camera, renderer, roadClock = 0;
 const carMeshes = new Map();
-const pressed = { left: false, right: false, throttle: false, brake: false, nitro: false, handbrake: false };
+const pressed = {
+  left: false, right: false, throttle: false, brake: false,
+  nitro: false, handbrake: false, focus: false
+};
+let radarTick = 0, soundContext = null, soundOscillator = null, soundGain = null, soundActive = false;
 
 function toast(message) {
   $('toast').textContent = message;
@@ -66,6 +71,7 @@ function showStage() {
   $('countdown').classList.toggle('hidden', !room || room.status !== 'countdown');
   $('result').classList.toggle('hidden', !room || room.status !== 'finished');
   $('rematch').classList.toggle('hidden', !room || room.status !== 'finished' || room.hostId !== myId);
+  $('pursuit-banner').classList.toggle('hidden', !room || !active || room.mode !== 'pursuit');
   if (!room) return;
   const map = getMap(room.mapId);
   const players = room.players || [];
@@ -98,7 +104,9 @@ function showStage() {
     room.status === 'countdown' ? 'GET READY' : (room.mode === 'pursuit' ? 'POLICE PURSUIT' : 'CIRCUIT RACE');
   $('opponent').textContent = players.length + ' / ' + room.maxPlayers + ' СЪСТЕЗАТЕЛИ';
   if (room.status === 'finished') {
-    $('result').textContent = room.winnerId === myId ? '🏁 ПОБЕДА!' : '🏁 ФИНАЛ';
+    const self = latestCars.find(car => car.id === myId);
+    $('result').textContent = room.winnerId === myId ? '🏁 ПОБЕДА!' :
+      self?.busted ? '🚨 ЗАЛОВЕН!' : room.winnerId === null ? '🏁 КРАЙ НА ПРЕСЛЕДВАНЕТО' : '🏁 ФИНАЛ';
   }
 }
 function connect() {
@@ -155,6 +163,18 @@ function refreshHud() {
   $('nitro-fill').style.width = self.nitro + '%';
   $('progress').textContent = self.checkpoint + ' / ' + (getMap(room?.mapId).laps * 4);
   $('damage').textContent = 'ЩЕТИ: ' + self.damage + '%';
+  $('gear').textContent = self.gear || 1;
+  $('rpm').textContent = (self.rpm || 950) + ' RPM';
+  $('heat').textContent = Number(self.heat || 0).toFixed(1);
+  $('heat-fill').style.width = Math.min(100, (self.heat || 0) * 20) + '%';
+  $('focus-value').textContent = (self.focus ?? 100) + '%';
+  $('focus-fill').style.width = (self.focus ?? 100) + '%';
+  if (self.busted && room?.status === 'racing') toast('Полицията те залови. Изчакай финала.');
+  if (soundActive && soundOscillator && soundContext && soundGain) {
+    const t = soundContext.currentTime;
+    soundOscillator.frequency.setTargetAtTime(40 + (self.rpm || 950) / 52, t, .06);
+    soundGain.gain.setTargetAtTime(Math.min(.095, .012 + Math.abs(self.speed) / 1400), t, .1);
+  }
   const position = latestCars.slice().sort((a, b) =>
     b.checkpoint - a.checkpoint || b.speed - a.speed).findIndex(p => p.id === myId) + 1;
   $('position').textContent = 'ПОЗИЦИЯ: ' + position + ' / ' + latestCars.length;
@@ -185,6 +205,34 @@ function leave() {
 $('leave').addEventListener('click', leave);
 $('hud-menu').addEventListener('click', leave);
 $('camera').addEventListener('click', () => { cameraMode = (cameraMode + 1) % 3; });
+$('audio').addEventListener('click', async () => {
+  try {
+    if (!soundContext) {
+      const Context = window.AudioContext || window.webkitAudioContext;
+      if (!Context) return toast('Устройството не поддържа Web Audio.');
+      soundContext = new Context();
+      const filter = soundContext.createBiquadFilter();
+      filter.type = 'lowpass'; filter.frequency.value = 310;
+      soundGain = soundContext.createGain();
+      soundGain.gain.value = 0;
+      soundOscillator = soundContext.createOscillator();
+      soundOscillator.type = 'sawtooth';
+      soundOscillator.frequency.value = 90;
+      soundOscillator.connect(filter);
+      filter.connect(soundGain);
+      soundGain.connect(soundContext.destination);
+      soundOscillator.start();
+    }
+    if (!soundActive) await soundContext.resume();
+    soundActive = !soundActive;
+    soundGain.gain.setTargetAtTime(soundActive ? .015 : 0, soundContext.currentTime, .05);
+    $('audio').setAttribute('aria-pressed', String(soundActive));
+    $('audio').textContent = soundActive ? '🔊 SOUND' : '🔈 SOUND';
+  } catch (err) {
+    console.warn('Audio unlock failed', err);
+    toast('Аудиото е недостъпно в браузъра.');
+  }
+});
 try { $('nickname').value = localStorage.getItem('dyrak-racing-nick') || 'Racer'; } catch {}
 function updateTilt(event) {
   if (!tiltEnabled || !Number.isFinite(event.gamma)) return;
@@ -216,7 +264,7 @@ for (const button of document.querySelectorAll('[data-control]')) {
   });
   for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) button.addEventListener(name, event => set(false, event));
 }
-const keyboard = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'throttle', KeyW: 'throttle', ArrowDown: 'brake', KeyS: 'brake', ShiftLeft: 'nitro', ShiftRight: 'nitro', Space: 'handbrake' };
+const keyboard = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'throttle', KeyW: 'throttle', ArrowDown: 'brake', KeyS: 'brake', ShiftLeft: 'nitro', ShiftRight: 'nitro', Space: 'handbrake', KeyE: 'focus' };
 const keyStates = new Set();
 function keyboardChange(event, down) {
   if (!keyboard[event.code] || ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
@@ -243,7 +291,8 @@ setInterval(() => {
       brake: pressed.brake ? 1 : 0,
       steer: pressed.left ? -1 : pressed.right ? 1 : (tiltEnabled ? tiltSteer : 0),
       nitro: pressed.nitro,
-      handbrake: pressed.handbrake
+      handbrake: pressed.handbrake,
+      focus: pressed.focus
     }
   });
   if (room.status === 'countdown') {
@@ -278,11 +327,12 @@ function offsetPoint(angle, sideways = 0) {
   return { x: p.x + t.z * sideways, z: p.z - t.x * sideways };
 }
 function ringGeometry(width) {
-  const positions = [], indices = [], slices = 224;
+  const positions = [], indices = [], uvs = [], slices = 224;
   for (let i = 0; i <= slices; i++) {
     const angle = TAU * i / slices;
     const inner = offsetPoint(angle, -width / 2), outer = offsetPoint(angle, width / 2);
     positions.push(inner.x, .08, inner.z, outer.x, .08, outer.z);
+    uvs.push(i / slices, 0, i / slices, 1);
     if (i < slices) {
       const j = i * 2;
       indices.push(j, j + 1, j + 2, j + 1, j + 3, j + 2);
@@ -291,6 +341,7 @@ function ringGeometry(width) {
   const geom = new THREE.BufferGeometry();
   geom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
   geom.setIndex(indices);
+  geom.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   geom.computeVertexNormals();
   return geom;
 }
@@ -371,6 +422,8 @@ function environment(mapId = 'neon-harbor') {
   clearOldScene();
   TRACK = nextTrack;
   renderedMapId = TRACK.id;
+  document.body.classList.remove('biome-desert', 'biome-mountain', 'biome-industrial');
+  document.body.classList.add('biome-' + TRACK.biome);
   scene = new THREE.Scene();
   scene.background = new THREE.Color(TRACK.sky);
   scene.fog = new THREE.FogExp2(TRACK.sky, TRACK.biome === 'desert' ? .0014 : .0018);
@@ -389,8 +442,7 @@ function environment(mapId = 'neon-harbor') {
   scene.add(sun);
   scene.add(box(1400, .12, 1400,
     new THREE.MeshStandardMaterial({ color: TRACK.ground, roughness: 1 }), 0, -.16, 0));
-  scene.add(new THREE.Mesh(ringGeometry(TRACK.width),
-    new THREE.MeshStandardMaterial({ color: TRACK.road, metalness: .08, roughness: .92, side: THREE.DoubleSide })));
+  scene.add(new THREE.Mesh(ringGeometry(TRACK.width), makeRoadMaterial(TRACK)));
   pathLine(-TRACK.width / 2 + 1.3, TRACK.accent, .9);
   pathLine(TRACK.width / 2 - 1.3, TRACK.accent, .9);
   for (let i = 0; i < 165; i++) {
@@ -435,23 +487,8 @@ function resize() {
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
 }
-function buildCar(color) {
-  const car = new THREE.Group();
-  const paint = new THREE.MeshStandardMaterial({ color, metalness: .55, roughness: .25 });
-  const glass = new THREE.MeshStandardMaterial({ color: 0x101d30, metalness: .6, roughness: .1 });
-  const dark = new THREE.MeshStandardMaterial({ color: 0x060c11, roughness: .8 });
-  const head = new THREE.MeshBasicMaterial({ color: 0xe4f5ff });
-  const tail = new THREE.MeshBasicMaterial({ color: 0xff3c51 });
-  car.add(box(2.6, .55, 5, paint, 0, .65, 0));
-  car.add(box(2.25, .65, 2.2, glass, 0, 1.24, -.25));
-  car.add(box(2.5, .15, 1.6, paint, 0, .99, 1.45));
-  car.add(box(2.7, .15, .6, dark, 0, 1.0, -2.25));
-  car.add(box(2.6, .16, .3, paint, 0, 1.22, -2.25));
-  for (const side of [-1, 1]) {
-    for (const z of [-1.55, 1.6]) car.add(box(.48, .7, 1, dark, side * 1.3, .43, z));
-    car.add(box(.68, .16, .14, head, side * .85, .76, 2.52));
-    car.add(box(.75, .13, .12, tail, side * .85, .78, -2.52));
-  }
+function buildCar(color, kind) {
+  const car = buildDetailedCar(color, kind || 'player');
   scene.add(car);
   return car;
 }
@@ -461,11 +498,7 @@ function renderCars(dt) {
     visible.add(car.id);
     let node = carMeshes.get(car.id);
     if (!node) {
-      node = buildCar(car.color);
-      if (car.kind === 'police') {
-        node.add(box(.9, .28, .5, new THREE.MeshBasicMaterial({ color: 0xff294f }), -.55, 1.7, -.25));
-        node.add(box(.9, .28, .5, new THREE.MeshBasicMaterial({ color: 0x267dff }), .55, 1.7, -.25));
-      }
+      node = buildCar(car.color, car.kind);
       carMeshes.set(car.id, node);
       node.position.set(car.x, 0, car.z);
       node.rotation.y = car.yaw;
@@ -475,6 +508,7 @@ function renderCars(dt) {
     node.position.z += (car.z - node.position.z) * blend;
     const deltaAngle = Math.atan2(Math.sin(car.yaw - node.rotation.y), Math.cos(car.yaw - node.rotation.y));
     node.rotation.y += deltaAngle * blend;
+    animateCarModel(node, car, dt, roadClock);
   }
   for (const [id, node] of carMeshes) if (!visible.has(id)) {
     node.traverse(object => {
@@ -490,6 +524,7 @@ function frame(time) {
   lastFrame = time;
   roadClock += dt;
   renderCars(dt);
+  if (++radarTick % 4 === 0) drawRadar($('radar'), TRACK, latestCars, latestNPCs, myId);
   const self = carMeshes.get(myId);
   const desired = new THREE.Vector3();
   const focus = new THREE.Vector3();
@@ -499,6 +534,15 @@ function frame(time) {
     const up = cameraMode === 2 ? 2.5 : cameraMode === 1 ? 12 : 7;
     desired.set(self.position.x - Math.sin(yaw) * far, up, self.position.z - Math.cos(yaw) * far);
     focus.set(self.position.x + Math.sin(yaw) * 9, 1.35, self.position.z + Math.cos(yaw) * 9);
+    const stats = latestCars.find(car => car.id === myId);
+    if (stats) {
+      const blur = Math.min(1, Math.abs(stats.speed || 0) / 70);
+      camera.fov += (65 + blur * 9 - camera.fov) * Math.min(1, dt * 4);
+      camera.updateProjectionMatrix();
+      const shake = (stats.impact || 0) / 800;
+      desired.x += (Math.random() - .5) * shake;
+      desired.y += (Math.random() - .5) * shake;
+    }
   } else {
     desired.set(Math.cos(roadClock * .12) * 235, 95, Math.sin(roadClock * .12) * 165);
     focus.set(0, 10, 0);
