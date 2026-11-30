@@ -2,7 +2,7 @@
   "id": "/",
   "name": "Dyrak Racing Multiplayer",
   "short_name": "Dyrak Racing",
-  "description": "3D arcade multiplayer racing. Two drivers, one race.",
+  "description": "3D arcade multiplayer racing. Up to ten drivers, four tracks, one race.",
   "start_url": "/",
   "display": "standalone",
   "orientation": "any",
