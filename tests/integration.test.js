@@ -110,6 +110,10 @@ test('ten real WebSocket drivers share one chosen map, private QR code, countdow
     assert.deepEqual(sa.cars.map(car => car.id), sb.cars.map(car => car.id));
     assert.equal(sa.npcs.filter(n => n.kind === 'police').length, 2);
     assert.equal(sa.cars[0].tune, 'speed');
+    assert.equal(Object.keys(sa.cars[0].wheels).length, 4);
+    assert.ok(Number.isFinite(sa.cars[0].rideHeight));
+    assert.ok(sa.cars[0].wheels.FL.contact !== undefined);
+    assert.ok(Number.isFinite(sa.cars[0].wheels.RR.load));
     assert.equal(sa.cars[0].paint, 'red');
 
     const invalidHostChange = waitFor(sockets[1], 'error');
