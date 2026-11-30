@@ -7,6 +7,7 @@ const {
 } = require('./maps');
 
 const { stepVehicle } = require('./vehicle_engine');
+const { CITY_ID, makeCityTraffic, stepCityTraffic } = require('./city');
 
 const TAU = 2 * Math.PI;
 const MAX_NAME = 18;
@@ -69,7 +70,7 @@ function publicPlayer(p) {
 }
 function createNPCs(mapOrId, mode = 'circuit') {
   const map = typeof mapOrId === 'string' ? resolveMap(mapOrId) : mapOrId;
-  const traffic = Array.from({ length: 5 }, (_, i) => {
+  const traffic = map.id === CITY_ID ? Array.from({ length: 8 }, (_, i) => makeCityTraffic(i)) : Array.from({ length: 5 }, (_, i) => {
     const angle = (i * TAU / 5 + .65) % TAU;
     const pos = pointOnTrack(map, angle);
     return { id: 'traffic-' + i, kind: 'traffic', angle, speed: 14 + i * 2,
@@ -88,6 +89,10 @@ function stepNPCs(npcs, dt, map, players) {
   const perimeter = TAU * Math.hypot(map.rx, map.rz) / Math.SQRT2;
   for (const npc of npcs) {
     if (npc.kind === 'traffic') {
+      if (map.id === CITY_ID && Number.isInteger(npc.from)) {
+        stepCityTraffic(npc, dt);
+        continue;
+      }
       npc.angle = (npc.angle + (npc.speed / perimeter) * TAU * dt) % TAU;
       const pos = pointOnTrack(map, npc.angle);
       npc.x = pos.x; npc.z = pos.z;

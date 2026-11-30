@@ -54,7 +54,7 @@ test('guard rails prevent cars leaving geometry on every track and damage stays 
     assert.ok(nearest.distance <= map.width / 2 + 2.101, map.id + ' road boundary');
     assert.ok(p.damage >= 0 && p.damage <= 100);
     assert.ok(Number.isFinite(p.speed));
-    assert.equal(roadSurface(map, p.x, p.z).offroad, nearest.distance > map.width * .48);
+    assert.equal(roadSurface(map, p.x, p.z).offroad, nearest.distance > nearest.width * .48);
   }
 });
 test('handling engine tolerates high-frequency substeps and corrupted optional state', () => {

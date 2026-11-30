@@ -18,11 +18,11 @@
     <div class="grain" aria-hidden="true"></div>
     <div class="topbar">
       <div class="brand"><span class="brand-glyph">D<span>R</span></span><div><strong>DYRAK<span>RACING</span></strong><small>MULTIPLAYER // STREET SERIES</small></div></div>
-      <div class="top-right"><span id="network" class="net"><span class="net-dot"></span> СВЪРЗВАНЕ</span><span class="build-label">ALPHA 0.3</span></div>
+      <div class="top-right"><span id="network" class="net"><span class="net-dot"></span> СВЪРЗВАНЕ</span><span class="build-label">ALPHA 0.4 / CITY</span></div>
     </div>
 
     <section id="lobby" class="lobby" aria-label="Създаване или присъединяване към сесия">
-      <div class="lobby-heading"><span class="eyebrow">STREET LEGENDS ARE MADE HERE</span><h1>ТВОЯТ ГРАД.<br><em>ТВОИТЕ ПРАВИЛА.</em></h1><p>Създай стая за до 10 души, изпрати QR код или покани приятели с 6 цифри. До 10 автомобила. Четири трасета. Един победител.</p></div>
+      <div class="lobby-heading"><span class="eyebrow">STREET LEGENDS ARE MADE HERE</span><h1>ТВОЯТ ГРАД.<br><em>ТВОИТЕ ПРАВИЛА.</em></h1><p>Създай стая за до 10 души, изпрати QR код или покани приятели с 6 цифри. До 10 автомобила. Пет карти, включително отворен град.</p></div>
       <div class="lobby-card">
         <div class="pill"><span class="live-pulse"></span> LIVE MULTIPLAYER</div>
         <label for="nickname">ИМЕ НА ИГРАЧА</label>
@@ -34,15 +34,19 @@
             <button class="map-card" type="button" data-map="red-canyon" aria-pressed="false"><span class="map-icon">🏜️</span><strong>RED CANYON</strong><small>Пустиня</small></button>
             <button class="map-card" type="button" data-map="industrial-night" aria-pressed="false"><span class="map-icon">🏭</span><strong>INDUSTRIAL</strong><small>Заводи</small></button>
             <button class="map-card" type="button" data-map="alpine-pass" aria-pressed="false"><span class="map-icon">🏔️</span><strong>ALPINE PASS</strong><small>Планини</small></button>
+            <button class="map-card city-card" type="button" data-map="metro-core" aria-pressed="false"><span class="map-icon">🌆</span><strong>METRO CORE</strong><small>49 кръстовища · Град</small></button>
           </div>
         </div>
         <div class="option-columns">
           <div><label for="capacity">МАКС. ИГРАЧИ</label><select id="capacity"><option value="2">2 играчи</option><option value="3">3 играчи</option><option value="4">4 играчи</option><option value="5">5 играчи</option><option value="6">6 играчи</option><option value="7">7 играчи</option><option value="8">8 играчи</option><option value="9">9 играчи</option><option value="10" selected>10 играчи</option></select></div>
-          <div><label for="race-mode">РЕЖИМ</label><select id="race-mode"><option value="circuit">Състезание + трафик</option><option value="pursuit">Полицейско преследване</option></select></div>
+          <div><label for="race-mode">РЕЖИМ</label><select id="race-mode"><option value="circuit">Състезание + трафик</option><option value="pursuit">Полицейско преследване</option><option value="explore">Свободно шофиране</option></select></div>
         </div>
         <div class="option-columns garage">
           <div><label for="paint">ГАРАЖ • ЦВЯТ</label><select id="paint"><option value="cyan">Неонов син</option><option value="amber">Златен</option><option value="red">Червен</option><option value="violet">Виолетов</option><option value="lime">Зелен</option><option value="white">Бял</option><option value="magenta">Розов</option><option value="blue">Кралско син</option><option value="orange">Оранжев</option><option value="silver">Сребрист</option></select></div>
           <div><label for="tune">НАСТРОЙКИ НА КОЛАТА</label><select id="tune"><option value="balanced">Баланс</option><option value="grip">Сцепление</option><option value="speed">Макс. скорост</option><option value="drift">Дрифт</option></select></div>
+        </div>
+        <div class="graphics-row"><label for="graphics">КАЧЕСТВО НА ГРАФИКАТА</label>
+          <select id="graphics" aria-label="Качество на графиката"><option value="auto">Автоматично (мобилно)</option><option value="low">Low · Производителност</option><option value="medium">Medium · Баланс</option><option value="high">High · Детайли</option></select>
         </div>
         <button id="create" class="primary">+ СЪЗДАЙ СЕСИЯ <span>→</span></button>
         <div class="divider"><span>ИЛИ ВЛЕЗ В СТАЯ</span></div>

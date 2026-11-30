@@ -71,3 +71,14 @@
 @media(max-width:620px) and (orientation:portrait){.radar-wrap{width:95px;height:95px;left:12px;bottom:298px}.pursuit-banner{top:109px;font-size:11px;padding:4px 10px;max-width:92vw}.hud-left{gap:3px}.heat-line{width:88px;font-size:9px}.hud-bottom{bottom:180px}.speed-ring strong{font-size:37px}.speed-ring .rpm-data{font-size:8px}.misc-controls{gap:3px;bottom:125px}.misc-controls .mini-control{font-size:11px;padding:8px 5px}}
 @media(max-width:380px) and (orientation:portrait){.misc-controls .mini-control{font-size:10px;padding:7px 4px}.radar-wrap{bottom:288px}.heat-line{width:78px}.hud-left{font-size:10px}.speed-ring .rpm-data{display:none}}
 @media(prefers-reduced-motion:reduce){.heat-track>i,.touch-button,.mini-control{transition:none}}
+
+/* Phase 2 • Metro Core city and adaptive graphic quality */
+.city-card{grid-column:span 2;background:linear-gradient(130deg,rgba(255,179,69,.16),rgba(20,43,65,.85));border-color:rgba(249,166,68,.5)}
+.city-card.selected{border-color:#ffbb57;background:linear-gradient(130deg,rgba(255,179,69,.26),rgba(15,46,69,.91));box-shadow:0 0 17px rgba(255,155,58,.16)}
+.city-card .map-icon{font-size:25px}
+.graphics-row{margin:13px 0 0;display:grid;gap:6px}
+.graphics-row>label{font-size:11px;font-weight:800;letter-spacing:1.5px;color:#c3d6e3}
+.graphics-row>select{width:100%;padding:10px 13px;color:#e9f6ff;border:1px solid var(--line);background:#0c2334;font:700 13px Rajdhani,system-ui,sans-serif;border-radius:2px}
+.biome-metro .grain{background:linear-gradient(90deg,rgba(1,12,20,.72),rgba(1,9,21,.02) 83%),linear-gradient(0deg,rgba(6,10,21,.46),transparent 36%)}
+.biome-metro .hud-status .race-label{color:#ffc66e}
+@media(max-width:700px){.graphics-row{margin-top:8px}.city-card{min-height:68px}}

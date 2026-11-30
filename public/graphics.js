@@ -122,7 +122,7 @@ export function makeRoadMaterial(map) {
     color:0xffffff,map:texture,metalness:.06,roughness:.97,side:THREE.DoubleSide
   });
 }
-export function drawRadar(canvas, map, players, npcs, myId) {
+export function drawRadar(canvas, map, players, npcs, myId, cityGraph = null) {
   if(!canvas)return;
   const ctx=canvas.getContext('2d');
   if(!ctx)return;
@@ -131,6 +131,18 @@ export function drawRadar(canvas, map, players, npcs, myId) {
   ctx.fillStyle='rgba(2,15,26,.93)';ctx.fillRect(0,0,w,h);
   const scale=Math.min((w-30)/(map.rx*2.8),(h-30)/(map.rz*2.8));
   function xy(p){return [w/2+p.x*scale,h/2-p.z*scale];}
+  if (map.id === 'metro-core' && cityGraph?.nodes && cityGraph?.edges) {
+    ctx.lineWidth = Math.max(2, cityGraph.roadWidth * scale);
+    ctx.strokeStyle = 'rgba(100,152,176,.32)';
+    ctx.beginPath();
+    for (const edge of cityGraph.edges) {
+      const a = cityGraph.nodes[edge.a], b = cityGraph.nodes[edge.b];
+      if (!a || !b) continue;
+      const [ax,ay] = xy(a), [bx,by] = xy(b);
+      ctx.moveTo(ax,ay); ctx.lineTo(bx,by);
+    }
+    ctx.stroke();
+  }
   ctx.lineWidth=Math.max(4,map.width*scale);
   ctx.strokeStyle='rgba(96,113,130,.58)';
   ctx.beginPath();

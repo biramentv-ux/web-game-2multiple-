@@ -1,5 +1,6 @@
 'use strict';
 
+const { CITY_GRAPH, CITY_ID, closestStreetPoint } = require('./city');
 const TAU = Math.PI * 2;
 const MIN_PLAYERS = 2;
 const MAX_PLAYERS = 10;
@@ -25,6 +26,12 @@ const MAPS = Object.freeze({
     id: 'alpine-pass', name: 'ALPINE PASS', subtitle: 'Планински проход', biome: 'mountain',
     rx: 195, rz: 116, width: 29, warp: .24, warp2: .09, lobes: 2, phase: 1.7,
     laps: 2, sky: 0x1b384d, ground: 0x2c4b4c, road: 0x37464c, accent: 0xb8e9ff, buildings: 100
+  }),
+  'metro-core': Object.freeze({
+    id: 'metro-core', name: 'METRO CORE', subtitle: 'Отворен град', biome: 'metro',
+    rx: 215, rz: 172, width: 32, warp: .07, warp2: .035, lobes: 3, phase: .45,
+    laps: 2, sky: 0x111f33, ground: 0x25323b, road: 0x27303a, accent: 0xf6ac3a, buildings: 0,
+    city: true
   })
 });
 
@@ -51,7 +58,7 @@ function safePaint(id, slot = 0) {
   if (Object.hasOwn(PAINTS, id)) return id;
   return Object.keys(PAINTS)[slot % Object.keys(PAINTS).length];
 }
-function safeMode(mode) { return mode === 'pursuit' ? 'pursuit' : 'circuit'; }
+function safeMode(mode) { return ['circuit', 'pursuit', 'explore'].includes(mode) ? mode : 'circuit'; }
 function pointOnTrack(mapOrId, angle) {
   const m = typeof mapOrId === 'string' ? resolveMap(mapOrId) : mapOrId;
   const k = 1 + m.warp * Math.sin(m.lobes * angle + m.phase)
@@ -89,7 +96,7 @@ function roadSamples(map) {
 }
 function nearestRoadPoint(mapOrId, x, z) {
   const map = typeof mapOrId === 'string' ? resolveMap(mapOrId) : mapOrId;
-  let best = { distance: Infinity, x: 0, z: 0, progress: 0 };
+  let best = { distance: Infinity, x: 0, z: 0, progress: 0, width: map.width, kind: 'circuit' };
   const samples = roadSamples(map);
   let old = samples[0];
   for (let i = 1; i < samples.length; i++) {
@@ -99,8 +106,14 @@ function nearestRoadPoint(mapOrId, x, z) {
     const t = clamp(((x - old.x) * dx + (z - old.z) * dz) / lengthSquared, 0, 1);
     const px = old.x + dx * t, pz = old.z + dz * t;
     const distance = Math.hypot(x - px, z - pz);
-    if (distance < best.distance) best = { distance, x: px, z: pz, progress: (i - 1 + t) / 96 };
+    if (distance < best.distance) best = { distance, x: px, z: pz, progress: (i - 1 + t) / 96, width: map.width, kind: 'circuit' };
     old = next;
+  }
+  if (map.id === CITY_ID) {
+    const city = closestStreetPoint(x, z);
+    if (city.distance < best.distance) {
+      best = { ...city, kind: 'street', progress: null };
+    }
   }
   return best;
 }
@@ -113,7 +126,7 @@ function checkpointPosition(mapOrId, checkpoint) {
 }
 
 module.exports = {
-  MAPS, TUNINGS, PAINTS, DEFAULT_MAP_ID, MIN_PLAYERS, MAX_PLAYERS, CHECKPOINT_ANGLES,
+  MAPS, TUNINGS, PAINTS, CITY_GRAPH, DEFAULT_MAP_ID, MIN_PLAYERS, MAX_PLAYERS, CHECKPOINT_ANGLES,
   resolveMap, safeMapId, safeCapacity, safeTune, safePaint, safeMode,
   pointOnTrack, tangentOnTrack, spawnPosition, distanceToRoad, nearestRoadPoint, checkpointPosition
 };

@@ -11,7 +11,7 @@ const {
   publicPlayer, createNPCs, stepNPCs, separateCars
 } = require('./src/race');
 const {
-  MAPS, TUNINGS, PAINTS, DEFAULT_MAP_ID, MIN_PLAYERS, MAX_PLAYERS,
+  MAPS, TUNINGS, PAINTS, CITY_GRAPH, DEFAULT_MAP_ID, MIN_PLAYERS, MAX_PLAYERS,
   resolveMap, safeMapId, safeCapacity, safeTune, safePaint, safeMode
 } = require('./src/maps');
 
@@ -103,7 +103,8 @@ const server = http.createServer(async (req, res) => {
   if (url.pathname === '/api/health') return json(res, 200, { ok: true, rooms: rooms.size });
   if (url.pathname === '/api/maps') return json(res, 200, {
     defaultMapId: DEFAULT_MAP_ID, minPlayers: MIN_PLAYERS, maxPlayers: MAX_PLAYERS,
-    maps: Object.values(MAPS), tunings: Object.values(TUNINGS), paints: PAINTS
+    maps: Object.values(MAPS), tunings: Object.values(TUNINGS), paints: PAINTS,
+    cityGraph: CITY_GRAPH
   });
   if (url.pathname === '/api/qr') {
     const code = url.searchParams.get('room');
@@ -261,7 +262,7 @@ function simulateRoom(room, dt, now) {
   for (const p of players) {
     if (p.finishedAt !== null) continue;
     stepPlayer(p, dt, map);
-    if (updateCheckpoint(p, map)) {
+    if (room.mode !== 'explore' && updateCheckpoint(p, map)) {
       p.finishedAt = now;
       room.winnerId = p.id;
       room.status = 'finished';

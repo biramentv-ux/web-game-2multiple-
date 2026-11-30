@@ -1,5 +1,6 @@
 import * as THREE from '/vendor/three.module.js';
 import { buildDetailedCar, animateCarModel, makeRoadMaterial, drawRadar } from '/graphics.js';
+import { buildCityWorld, chooseGraphicsQuality } from '/city_world.js';
 
 const $ = id => document.getElementById(id);
 const TAU = Math.PI * 2;
@@ -7,6 +8,7 @@ const FALLBACK_TRACK = { id: 'neon-harbor', name: 'NEON HARBOR', subtitle: 'Но
   rx: 148, rz: 102, width: 30, warp: .08, warp2: .04, lobes: 3, phase: .4, laps: 2,
   sky: 0x0b1725, ground: 0x182832, road: 0x273440, accent: 0x00e5ff, buildings: 145 };
 const mapCatalog = { [FALLBACK_TRACK.id]: FALLBACK_TRACK };
+let cityGraph = null;
 let TRACK = FALLBACK_TRACK, selectedMapId = FALLBACK_TRACK.id, renderedMapId = '';
 let latestNPCs = [];
 async function loadMaps() {
@@ -15,6 +17,7 @@ async function loadMaps() {
   const data = await response.json();
   if (!Array.isArray(data.maps) || data.maps.length < 4) throw new Error('Missing map configs');
   for (const item of data.maps) mapCatalog[item.id] = item;
+  if (data.cityGraph && data.cityGraph.mapId === 'metro-core') cityGraph = data.cityGraph;
 }
 function getMap(id) { return mapCatalog[id] || FALLBACK_TRACK; }
 function playerOptions() {
@@ -23,7 +26,15 @@ function playerOptions() {
 function selectMap(id) {
   if (!Object.hasOwn(mapCatalog, id) && !document.querySelector('[data-map="' + id + '"]')) return;
   selectedMapId = id;
-  for (const button of document.querySelectorAll('[data-map]')) {
+  $('graphics').addEventListener('change', () => {
+  try { localStorage.setItem('dyrak-graphics-profile', $('graphics').value); } catch {}
+  if (renderer) { renderedMapId = ''; environment(room?.mapId || selectedMapId); }
+});
+try {
+  const profile = localStorage.getItem('dyrak-graphics-profile');
+  if (['auto', 'low', 'medium', 'high'].includes(profile)) $('graphics').value = profile;
+} catch {}
+for (const button of document.querySelectorAll('[data-map]')) {
     const active = button.dataset.map === id;
     button.classList.toggle('selected', active);
     button.setAttribute('aria-pressed', String(active));
@@ -91,7 +102,8 @@ function showStage() {
     $('roster').append(seat);
   }
   $('room-spec').textContent = map.name + ' · ' + players.length + '/' + room.maxPlayers +
-    ' играчи · ' + map.laps + ' обиколки · ' + (room.mode === 'pursuit' ? 'POLICE CHASE' : 'CIRCUIT');
+    ' играчи · ' + (room.mode === 'explore' ? 'СВОБОДНО ШОФИРАНЕ' : map.laps + ' обиколки') + ' · ' +
+    (room.mode === 'pursuit' ? 'POLICE CHASE' : room.mode === 'explore' ? 'FREE ROAM' : 'CIRCUIT');
   $('waiting-message').textContent = players.length >= 2
     ? (room.hostId === myId
       ? 'Готови сте! Може да започнете или да поканите още хора.'
@@ -101,7 +113,8 @@ function showStage() {
   $('start').textContent = room.hostId === myId ? 'СТАРТИРАЙ СЪСТЕЗАНИЕТО →' : 'ИЗЧАКВАНЕ НА ДОМАКИНА';
   $('race-map').textContent = 'DYRAK // ' + map.name;
   $('hud-mode').textContent = room.status === 'finished' ? 'FINISH' :
-    room.status === 'countdown' ? 'GET READY' : (room.mode === 'pursuit' ? 'POLICE PURSUIT' : 'CIRCUIT RACE');
+    room.status === 'countdown' ? 'GET READY' :
+    (room.mode === 'pursuit' ? 'POLICE PURSUIT' : room.mode === 'explore' ? 'FREE ROAM' : 'CIRCUIT RACE');
   $('opponent').textContent = players.length + ' / ' + room.maxPlayers + ' СЪСТЕЗАТЕЛИ';
   if (room.status === 'finished') {
     const self = latestCars.find(car => car.id === myId);
@@ -161,7 +174,7 @@ function refreshHud() {
   if (!self) return;
   $('speed').textContent = String(Math.round(Math.abs(self.speed) * 3.6)).padStart(3, '0');
   $('nitro-fill').style.width = self.nitro + '%';
-  $('progress').textContent = self.checkpoint + ' / ' + (getMap(room?.mapId).laps * 4);
+  $('progress').textContent = room?.mode === 'explore' ? 'CITY' : self.checkpoint + ' / ' + (getMap(room?.mapId).laps * 4);
   $('damage').textContent = 'ЩЕТИ: ' + self.damage + '%';
   $('gear').textContent = self.gear || 1;
   $('rpm').textContent = (self.rpm || 950) + ' RPM';
@@ -426,7 +439,7 @@ function environment(mapId = 'neon-harbor') {
   clearOldScene();
   TRACK = nextTrack;
   renderedMapId = TRACK.id;
-  document.body.classList.remove('biome-desert', 'biome-mountain', 'biome-industrial');
+  document.body.classList.remove('biome-desert', 'biome-mountain', 'biome-industrial', 'biome-metro');
   document.body.classList.add('biome-' + TRACK.biome);
   scene = new THREE.Scene();
   scene.background = new THREE.Color(TRACK.sky);
@@ -459,6 +472,9 @@ function environment(mapId = 'neon-harbor') {
       ]),
       new THREE.LineBasicMaterial({ color: 0xe5ebef, transparent: true, opacity: .78 })
     ));
+  }
+  if (TRACK.id === 'metro-core') {
+    buildCityWorld(scene, cityGraph, chooseGraphicsQuality($('graphics').value));
   }
   for (let i = 0; i < TRACK.buildings; i++) {
     const a = pseudo(i * 2 + 1) * TAU;
@@ -528,7 +544,7 @@ function frame(time) {
   lastFrame = time;
   roadClock += dt;
   renderCars(dt);
-  if (++radarTick % 4 === 0) drawRadar($('radar'), TRACK, latestCars, latestNPCs, myId);
+  if (++radarTick % 4 === 0) drawRadar($('radar'), TRACK, latestCars, latestNPCs, myId, cityGraph);
   const self = carMeshes.get(myId);
   const desired = new THREE.Vector3();
   const focus = new THREE.Vector3();

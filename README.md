@@ -10,21 +10,21 @@ Original game inspired by arcade street racing, **not** an EA / NFS Most Wanted 
 |---|---|
 | Capacity | Host selects **2–10** players per room; join limit enforced server-side; can race with any number from 2 up to that limit |
 | Invite | Cryptographically random six-digit code; shareable join URL; server-generated SVG QR |
-| Maps | **Neon Harbor** (city waterfront), **Red Canyon** (desert), **Industrial Night** (industrial district), **Alpine Pass** (mountain road) |
-| Tracks | Four distinct original curved closed-circuit geometries; 2 laps, 4 ordered gates per lap |
-| Game modes | Circuit race with AI traffic; prototype pursuit mode additionally has 2 chasing police cars |
+| Maps | **Neon Harbor** (city waterfront), **Red Canyon** (desert), **Industrial Night** (industrial district), **Alpine Pass** (mountain road), **Metro Core** (open urban road network) |
+| Tracks | Five original map environments including Metro Core with **49 intersections and 84 navigable road links**. Circuit mode: 2 laps/4 ordered gates per lap. |
+| Game modes | Circuit race, prototype pursuit and **free-roam/explore** without checkpoint finish. Metro Core traffic navigates intersections on the street graph. |
 | Garage | 10 paint options and 4 handling presets: balanced, grip, speed, drift |
 | Race | Shared countdown, authoritative physics, 60 Hz fixed-step server simulation, 15 Hz snapshots, leaderboard position, collision/contact effects, first-place result, host rematch |
 | Controls | Touch steering, gas, brake, nitro, drift, focus steering assist, camera, optional gyroscope; desktop WASD/arrows/Shift/Space/E |
 | Hosting | One Node service for static files, QR endpoints, APIs, WebSocket rooms; Render deployment, automatic Git push deployments |
-| QA | Unit tests for four maps, 10 starts, physics, nitro, grip/drift, focus, guardrails and police heat; real 11-socket WebSocket + web UI smoke integration |
+| QA | Unit tests for five maps, connected city graph, traffic junction turns, car physics and real 11-socket WebSocket integration. |
 
 ## Public URL
 
 If deployed: **https://dyrak-racing-multiplayer.onrender.com**.
 
 1. Open the URL on mobile or desktop.
-2. Enter nickname; choose track, capacity (2–10), circuit/pursuit and garage settings; tap **СЪЗДАЙ СЕСИЯ**.
+2. Enter nickname; choose a map, capacity (2–10), Circuit / Pursuit / Free Roam, garage and graphics quality; tap **СЪЗДАЙ СЕСИЯ**.
 3. Share the code/QR link. Friends open the same link, or enter the 6-digit code.
 4. When at least two players join, the host taps **СТАРТИРАЙ СЪСТЕЗАНИЕТО**.
 5. All players start together in the same game world, on the same map, seeing all other players and AI vehicles.
@@ -48,13 +48,15 @@ Public server variables: `PORT` (assigned by hosting platform), optional `PUBLIC
 
 ## Data-flow and boundaries
 
-- `src/maps.js`: immutable track definitions, world curve, checkpoints, grid starts, garage limits.
+- `src/maps.js`: track geometry, checkpoints, city-aware road collision, spawns and tuning.
+- `src/city.js`: deterministic 7×7 city graph, 49 junctions, 84 bidirectional links and AI navigation.
 - `src/race.js`: rules, garage, finish validation, NPC traffic/police heat and simplified contact response.
 - `src/vehicle_engine.js`: original Dyrak Drive handling, throttle, brake, drag, grip, lateral slip, controlled boost/focus and road guardrails.
 - `server.js`: room creation/join, 10-seat capacity, host controls, 60 Hz fixed-step simulation, 15 Hz snapshots and QR endpoint.
 - `public/index.html`: lobby, map selection, capacity, garage, 10-seat roster and race HUD.
 - `public/game.js`: Three.js world, cameras, WSS snapshots, radar/HUD, driving input and opt-in Web Audio.
-- `public/graphics.js`: original procedural coupe with animated wheels and police lamps, texture generator and 2D radar.
+- `public/graphics.js`: original 3D coupe, animated wheels, asphalt and city/circuit minimap.
+- `public/city_world.js`: original city streets, intersection visuals, four districts, instanced towers and mobile graphic presets.
 - `tests/`: unit and 11-WebSocket integration scenarios.
 
 ## Security, performance and acknowledged limitations
@@ -66,13 +68,14 @@ This is an **alpha**, not an independently certified iOS/Android production rele
 - Reconnections currently create new identities; active races do not support late joins. Friends who disconnect mid-race need a new room/rematch.
 - Police have prototype per-driver heat and bust counters, but **not** a complete tactical heat/roadblock/escape system. Traffic is scripted and collisions approximate; not full rigid-body physics.
 - Garage is paint/handling presets, not a vehicle catalogue with licensed models, upgrades or persistent progression.
-- Worlds are procedural visual circuits, **not** faithful recreations of a copyrighted map.
+- Worlds are original procedural circuits and a prototype connected urban grid; these are **not** recreations of any copyrighted commercial map.
 - Opt-in engine sound is a minimal browser oscillator, not a recorded sound engine. No advanced vehicle damage mesh, full AI career mode, backend analytics, lag compensation, anti-cheat, accessibility/device matrix or guaranteed 60fps across all mobile phones.
 - Public Render free-tier hosting can sleep or pause when idle, introducing cold-start delays. Ten-player mobile performance needs device/network load tests; automated tests alone do not certify it.
 
 ## Follow-up development priorities
 
-1. Vehicle physics phase 2: four-wheel tire/suspension models, realistic obstacles, telemetry tuning, camera interpolation and full deterministic replays.
+1. Extend city phase 2 with chunk streaming, junction traffic priorities, signs, structural collisions and richer environments.
+2. Vehicle physics phase 3: four-wheel suspension/tire models, realistic obstacles, telemetry tuning and deterministic replays.
 2. Multiple race modes: sprint / lap variants / team pursuit / optional AI opponents.
 3. Pursuit system: heat levels, roadblocks, escaping and multiplayer police events.
 4. Garage progression: upgrade parts, original vehicle bodies, saved configurations.
