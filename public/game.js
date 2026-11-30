@@ -2,6 +2,10 @@ import * as THREE from '/vendor/three.module.js';
 import { buildDetailedCar, animateCarModel, makeRoadMaterial, drawRadar } from '/graphics.js';
 import { buildCityWorld, chooseGraphicsQuality } from '/city_world.js';
 import { createCareerUI } from '/career.js';
+import { apiUrl, wsUrl, shareUrl, isNativeBuild } from '/runtime.js';
+import { createNetworkMeter, readGamepad, extrapolateCar, createAdaptiveQuality } from '/mobile.js';
+import { createRacingAudio } from '/audio.js';
+import { createSettings } from '/settings.js';
 
 const $ = id => document.getElementById(id);
 const TAU = Math.PI * 2;
@@ -13,7 +17,7 @@ let cityGraph = null;
 let TRACK = FALLBACK_TRACK, selectedMapId = FALLBACK_TRACK.id, renderedMapId = '';
 let latestNPCs = [];
 async function loadMaps() {
-  const response = await fetch('/api/maps', { cache: 'no-store' });
+  const response = await fetch(apiUrl('/api/maps'), { cache: 'no-store' });
   if (!response.ok) throw new Error('Maps API unavailable');
   const data = await response.json();
   if (!Array.isArray(data.maps) || data.maps.length < 4) throw new Error('Missing map configs');
@@ -57,7 +61,37 @@ const pressed = {
 const careerUI = createCareerUI({
   onChange: loadout => { if (room?.status === 'waiting') send({type:'garage',...loadout}); }
 });
-let radarTick = 0, soundContext = null, soundOscillator = null, soundGain = null, soundActive = false, lastBusted = false;
+const audio=createRacingAudio();
+const settings=createSettings($);
+const netMeter=createNetworkMeter();
+let inputSequence=0,pingNonce=0,reconnectAttempts=0,lastSnapshotAt=0,framesCount=0,framesElapsed=0;
+let snapshotHistory=[];
+let radarTick=0,lastBusted=false;
+const adaptive=createAdaptiveQuality({
+  onLower: () => {
+    if(renderer && $('graphics').value==='auto') {
+      renderer.setPixelRatio(Math.max(.65,renderer.getPixelRatio()-.2));
+      toast('Графиката е оптимизирана за производителност.');
+    }
+  }
+});
+const SESSION_KEY='dyrak-session-recovery-v1';
+function savedSession() {
+  try{
+    const data=JSON.parse(sessionStorage.getItem(SESSION_KEY));
+    return data && /^[0-9]{6}$/.test(data.code) &&
+      typeof data.token==='string' && data.token.length===43 ? data : null;
+  }catch{return null;}
+}
+function clearSession(){try{sessionStorage.removeItem(SESSION_KEY);}catch{}}
+function storeSession(code,token){
+  if(typeof token==='string'&&token.length===43)
+    try{sessionStorage.setItem(SESSION_KEY,JSON.stringify({code,token}));}catch{}
+}
+function connectionStatus(text) {
+  $('connection-overlay').textContent=text;
+  $('connection-overlay').classList.remove('hidden');
+}
 
 function toast(message) {
   $('toast').textContent = message;
@@ -73,11 +107,11 @@ function saveName() {
   try { localStorage.setItem('dyrak-racing-nick', name); } catch {}
   return name;
 }
-function linkForRoom(code) { return location.origin + '/?room=' + encodeURIComponent(code); }
+function linkForRoom(code) { return shareUrl(code); }
 function setRoomCode(code) {
   $('room-code').textContent = code;
   $('hud-code').textContent = code;
-  $('qr').src = '/api/qr?room=' + encodeURIComponent(code);
+  $('qr').src = apiUrl('/api/qr?room=' + encodeURIComponent(code));
 }
 function showStage() {
   const active = !!room && ['countdown', 'racing', 'finished'].includes(room.status);
@@ -142,55 +176,92 @@ function showStage() {
   }
 }
 function connect() {
-  const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
-  socket = new WebSocket(proto + '//' + location.host + '/ws');
+  if(socket && (socket.readyState===WebSocket.CONNECTING||socket.readyState===WebSocket.OPEN))return;
+  const activeSocket=new WebSocket(wsUrl('/ws'));
+  socket=activeSocket;
   $('network').classList.remove('online');
-  $('network').lastChild.textContent = ' СВЪРЗВАНЕ';
-  socket.onopen = () => {
+  $('network').lastChild.textContent=' '+settings.t('connecting');
+  activeSocket.onopen=()=> {
     $('network').classList.add('online');
-    $('network').lastChild.textContent = ' ONLINE';
+    $('network').lastChild.textContent=' '+settings.t('connected');
   };
-  socket.onmessage = event => {
+  activeSocket.onmessage=event=>{
     let data;
-    try { data = JSON.parse(event.data); } catch { return; }
-    if (data.type === 'connected') {
-      myId = data.id;
-      const code = new URLSearchParams(location.search).get('room');
-      if (!joinedFromUrl && /^[0-9]{6}$/.test(code || '')) {
-        joinedFromUrl = true;
-        $('code-input').value = code;
-        send({ type: 'join', code, ...playerOptions() });
+    try { data=JSON.parse(event.data); }catch{return;}
+    if(data.type==='connected'){
+      myId=data.id;
+      const urlCode=new URLSearchParams(location.search).get('room');
+      const prior=savedSession();
+      if(prior && (!urlCode || prior.code===urlCode)){
+        send({type:'resume',code:prior.code,token:prior.token});
+      }else if(!joinedFromUrl && /^[0-9]{6}$/.test(urlCode||'')){
+        joinedFromUrl=true;
+        $('code-input').value=urlCode;
+        send({type:'join',code:urlCode,...playerOptions()});
       }
-    } else if (data.type === 'welcome') {
-      myId = data.id;
+    }else if(data.type==='welcome'){
+      myId=data.id;
+      reconnectAttempts=0;
+      storeSession(data.code,data.resumeToken);
+      $('connection-overlay').classList.add('hidden');
       setRoomCode(data.code);
-      history.replaceState(null, '', '?room=' + encodeURIComponent(data.code));
-    } else if (data.type === 'room') {
-      room = data;
-      if (renderedMapId !== data.mapId) environment(data.mapId);
+      history.replaceState(null,'','?room='+encodeURIComponent(data.code));
+      if(data.resumed)toast(settings.t('resumed'));
+    }else if(data.type==='room'){
+      room=data;
+      if(renderedMapId!==data.mapId)environment(data.mapId);
       showStage();
-    } else if (data.type === 'state') {
-      latestCars = data.cars || [];
-      latestNPCs = data.npcs || [];
+    }else if(data.type==='state'){
+      latestCars=data.cars||[];
+      latestNPCs=data.npcs||[];
+      lastSnapshotAt=performance.now();
       refreshHud();
-    } else if (data.type === 'career_reward') {
+    }else if(data.type==='career_reward'){
       const earned=careerUI.reward(data);
-      if(earned!==false) toast('🏆 КАРИЕРА: +'+earned+' CR · ЗАПАЗЕНО НА УСТРОЙСТВОТО');
-    } else if (data.type === 'error') {
+      if(earned!==false)toast('🏆 КАРИЕРА: +'+earned+' CR');
+    }else if(data.type==='pong'){
+      const sent=pingTimes.get(data.nonce);
+      if(sent!==undefined){
+        pingTimes.delete(data.nonce);
+        const measured=netMeter.sample(performance.now()-sent);
+        $('ping-value').textContent='PING '+measured.ping+' ms';
+        $('jitter-value').textContent='JITTER '+measured.jitter+' ms';
+      }
+    }else if(data.type==='resume_failed'){
+      clearSession();
+      room=null;latestCars=[];latestNPCs=[];myId=null;showStage();
+      toast(settings.t('failed')+' '+(data.message||''));
+      const code=new URLSearchParams(location.search).get('room');
+      if(!joinedFromUrl && /^[0-9]{6}$/.test(code||'')){
+        joinedFromUrl=true;
+        send({type:'join',code,...playerOptions()});
+      }
+      $('connection-overlay').classList.add('hidden');
+    }else if(data.type==='error'){
       toast(data.message);
-      if (!room) { $('lobby').classList.remove('hidden'); $('waiting').classList.add('hidden'); }
+      if(!room){$('lobby').classList.remove('hidden');$('waiting').classList.add('hidden');}
     }
   };
-  socket.onclose = () => {
-    room = null; latestCars = []; latestNPCs = []; myId = null; lastBusted = false;
+  activeSocket.onclose=()=>{
+    if(socket!==activeSocket)return;  // avoid stale socket clobbering new connection
+    socket=null;
     $('network').classList.remove('online');
-    $('network').lastChild.textContent = ' OFFLINE';
-    showStage();
-    toast('Няма връзка със сървъра. Опитай отново.');
-    setTimeout(connect, 2200);
+    $('network').lastChild.textContent=' '+settings.t('offline');
+    const reconnecting=Boolean(room||savedSession());
+    if(reconnecting)connectionStatus(settings.t('reconnect'));
+    const delay=Math.min(8000,750*2**Math.min(reconnectAttempts++,4));
+    setTimeout(connect,delay);
   };
-  socket.onerror = () => {};
+  activeSocket.onerror=()=>{};
 }
+const pingTimes=new Map();
+setInterval(()=>{
+  if(!socket||socket.readyState!==WebSocket.OPEN)return;
+  const nonce=++pingNonce;
+  pingTimes.set(nonce,performance.now());
+  for(const id of pingTimes.keys())if(id<nonce-4)pingTimes.delete(id);
+  send({type:'ping',nonce});
+},2500);
 function refreshHud() {
   const self = latestCars.find(p => p.id === myId);
   if (!self) return;
@@ -221,11 +292,7 @@ function refreshHud() {
   $('focus-fill').style.width = (self.focus ?? 100) + '%';
   if (self.busted && !lastBusted && room?.status === 'racing') toast('Полицията те залови. Изчакай финала.');
   lastBusted = !!self.busted;
-  if (soundActive && soundOscillator && soundContext && soundGain) {
-    const t = soundContext.currentTime;
-    soundOscillator.frequency.setTargetAtTime(40 + (self.rpm || 950) / 52, t, .06);
-    soundGain.gain.setTargetAtTime(Math.min(.095, .012 + Math.abs(self.speed) / 1400), t, .1);
-  }
+  audio.update(self,settings.volume);
   const position = latestCars.slice().sort((a, b) =>
     b.checkpoint - a.checkpoint || b.speed - a.speed).findIndex(p => p.id === myId) + 1;
   $('position').textContent = 'ПОЗИЦИЯ: ' + position + ' / ' + latestCars.length;
@@ -248,6 +315,7 @@ $('copy').addEventListener('click', async () => {
   catch { toast(linkForRoom(room.code)); }
 });
 function leave() {
+  clearSession();
   send({ type: 'leave' });
   room = null; latestCars = []; latestNPCs = []; lastBusted = false; joinedFromUrl = true;
   history.replaceState(null, '', location.pathname);
@@ -256,34 +324,21 @@ function leave() {
 $('leave').addEventListener('click', leave);
 $('hud-menu').addEventListener('click', leave);
 $('camera').addEventListener('click', () => { cameraMode = (cameraMode + 1) % 3; });
-$('audio').addEventListener('click', async () => {
-  try {
-    if (!soundContext) {
-      const Context = window.AudioContext || window.webkitAudioContext;
-      if (!Context) return toast('Устройството не поддържа Web Audio.');
-      soundContext = new Context();
-      const filter = soundContext.createBiquadFilter();
-      filter.type = 'lowpass'; filter.frequency.value = 310;
-      soundGain = soundContext.createGain();
-      soundGain.gain.value = 0;
-      soundOscillator = soundContext.createOscillator();
-      soundOscillator.type = 'sawtooth';
-      soundOscillator.frequency.value = 90;
-      soundOscillator.connect(filter);
-      filter.connect(soundGain);
-      soundGain.connect(soundContext.destination);
-      soundOscillator.start();
-    }
-    if (!soundActive) await soundContext.resume();
-    soundActive = !soundActive;
-    soundGain.gain.setTargetAtTime(soundActive ? .015 : 0, soundContext.currentTime, .05);
-    $('audio').setAttribute('aria-pressed', String(soundActive));
-    $('audio').textContent = soundActive ? '🔊 SOUND' : '🔈 SOUND';
-  } catch (err) {
-    console.warn('Audio unlock failed', err);
-    toast('Аудиото е недостъпно в браузъра.');
-  }
+$('audio').addEventListener('click', async()=>{
+  try{
+    const enabled=await audio.toggle();
+    $('audio').setAttribute('aria-pressed',String(enabled));
+    $('audio').textContent=enabled?'🔊 SOUND':'🔈 SOUND';
+  }catch{toast('Това устройство не поддържа Web Audio.');}
 });
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='hidden')audio.suspend();
+  else audio.resume();
+});
+if('serviceWorker' in navigator && !isNativeBuild && location.protocol==='https:'){
+  window.addEventListener('load',()=>navigator.serviceWorker.register('/sw.js')
+    .catch(err=>console.warn('PWA shell cache unavailable',err)));
+}
 try { $('nickname').value = localStorage.getItem('dyrak-racing-nick') || 'Racer'; } catch {}
 function updateTilt(event) {
   if (!tiltEnabled || !Number.isFinite(event.gamma)) return;
@@ -334,16 +389,19 @@ window.addEventListener('blur', () => {
   document.querySelectorAll('[data-control]').forEach(el => el.classList.remove('active'));
 });
 setInterval(() => {
-  if (!room) return;
+  if (!room || !socket || socket.readyState!==WebSocket.OPEN) return;
+  const pad=readGamepad();
+  $('gamepad-status').textContent=pad?'GAMEPAD: ON':'GAMEPAD: --';
   send({
-    type: 'input',
+    type: 'input', seq:++inputSequence,
     input: {
-      throttle: pressed.throttle ? 1 : 0,
-      brake: pressed.brake ? 1 : 0,
-      steer: pressed.left ? -1 : pressed.right ? 1 : (tiltEnabled ? tiltSteer : 0),
-      nitro: pressed.nitro,
-      handbrake: pressed.handbrake,
-      focus: pressed.focus
+      throttle: Math.max(pressed.throttle?1:0,pad?.throttle||0),
+      brake: Math.max(pressed.brake?1:0,pad?.brake||0),
+      steer: pressed.left?-1:pressed.right?1:
+        (Math.abs(pad?.steer||0)>.1?pad.steer:tiltEnabled?tiltSteer:0),
+      nitro: pressed.nitro||!!pad?.nitro,
+      handbrake: pressed.handbrake||!!pad?.handbrake,
+      focus: pressed.focus||!!pad?.focus
     }
   });
   if (room.status === 'countdown') {
@@ -561,8 +619,9 @@ function renderCars(dt) {
       node.rotation.y = car.yaw;
     }
     const blend = Math.min(1, dt * 11);
-    node.position.x += (car.x - node.position.x) * blend;
-    node.position.z += (car.z - node.position.z) * blend;
+    const prediction=extrapolateCar(car,performance.now()-lastSnapshotAt);
+    node.position.x+=(prediction.x-node.position.x)*blend;
+    node.position.z+=(prediction.z-node.position.z)*blend;
     const deltaAngle = Math.atan2(Math.sin(car.yaw - node.rotation.y), Math.cos(car.yaw - node.rotation.y));
     node.rotation.y += deltaAngle * blend;
     animateCarModel(node, car, dt, roadClock);
@@ -580,6 +639,12 @@ function frame(time) {
   const dt = Math.min(.06, (time - lastFrame) / 1000 || .016);
   lastFrame = time;
   roadClock += dt;
+  framesCount++;framesElapsed+=dt;
+  if(framesElapsed>=1){
+    $('fps-value').textContent='FPS '+Math.round(framesCount/framesElapsed);
+    framesCount=0;framesElapsed=0;
+  }
+  adaptive.frame(dt,time);
   renderCars(dt);
   if (++radarTick % 4 === 0) drawRadar($('radar'), TRACK, latestCars, latestNPCs, myId, cityGraph);
   const self = carMeshes.get(myId);

@@ -112,3 +112,24 @@
   .career-head b{font-size:15px}.upgrade-row button{font-size:10px;padding:6px 3px}
   .race-results{top:calc(50% + 55px);max-height:18vh;font-size:11px}
   #pursuit-state,#race-objective{font-size:10px}}
+
+
+/* v0.7 multiplayer diagnostics, native-scale controls and audio/language settings */
+.runtime-settings{display:grid;grid-template-columns:1fr 1fr;gap:5px 11px;margin:11px 0;padding:10px;
+  border:1px solid rgba(76,180,202,.34);background:rgba(6,24,39,.78)}
+.runtime-settings label{font-size:11px;font-weight:700;color:#b6d9e6;letter-spacing:.8px;display:flex;justify-content:space-between}
+.runtime-settings select{min-width:0;width:100%;background:#082034;border:1px solid #436174;color:white;padding:7px}
+.runtime-settings input{min-width:0;width:100%;accent-color:#03e4ff}
+.runtime-settings output{color:#c6edff}
+.connection-metrics{position:absolute;top:85px;right:24px;display:grid;grid-template-columns:repeat(2,auto);
+  gap:3px 14px;color:#bce4f4;background:rgba(3,17,30,.68);border:1px solid rgba(84,156,181,.28);
+  padding:7px 11px;pointer-events:none;font:700 10px Rajdhani,sans-serif;letter-spacing:.8px}
+.connection-overlay{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:24;
+  background:rgba(8,20,35,.96);border:2px solid #ffb24f;box-shadow:0 0 35px rgba(255,156,45,.35);
+  color:#ffe7bd;text-align:center;min-width:250px;max-width:90vw;padding:22px 30px;
+  font:900 18px 'Barlow Condensed',sans-serif;letter-spacing:1.3px;pointer-events:none}
+@media(max-width:620px){.connection-metrics{top:60px;right:12px;padding:5px 7px;gap:2px 8px;font-size:9px}
+  .connection-overlay{font-size:15px;padding:15px 17px}
+  .runtime-settings{padding:7px;margin:6px 0}}
+@media(max-height:620px) and (orientation:landscape){.connection-metrics{top:50px;right:14px}
+  .connection-overlay{top:45%;padding:10px 18px}}
