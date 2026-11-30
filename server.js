@@ -17,6 +17,7 @@ const {
 
 const { VEHICLES, PARTS, PRICES, careerReward, safeLoadout } = require('./src/garage');
 const { MODES, modeInfo, advanceRace, resultOrder, checkpointGoal } = require('./src/race_modes');
+const { DISCONNECT_GRACE_MS, newResumeToken, validResumeToken, acceptInputSeq } = require('./src/network');
 
 const PORT = Number(process.env.PORT || 3000);
 const MAX_ROOMS = 1500;
@@ -31,7 +32,7 @@ const MIME = {
 };
 
 function send(ws, payload) {
-  if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(payload));
+  if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(payload));
 }
 function broadcast(room, payload) {
   for (const player of room.players.values()) send(player.ws, payload);
@@ -46,7 +47,8 @@ function roomPublic(room) {
     players: Array.from(room.players.values(), entry => ({
       id: entry.car.id, name: entry.car.name, slot: entry.car.slot,
       color: entry.car.color, paint: entry.car.paint, tune: entry.car.tune,
-      vehicle: entry.car.vehicle, upgrades: entry.car.upgrades
+      vehicle: entry.car.vehicle, upgrades: entry.car.upgrades,
+      online: entry.ws?.readyState === WebSocket.OPEN
     }))
   };
 }
@@ -143,21 +145,44 @@ function assignSlot(room) {
   for (let i = 0; i < room.maxPlayers; i++) if (!used.has(i)) return i;
   return -1;
 }
-function leave(ws) {
-  if (!ws.room) return;
-  const room = ws.room;
-  ws.room = null;
-  room.players.delete(ws.id);
-  if (!room.players.size) {
-    rooms.delete(room.code);
+function removeEntry(room, playerId) {
+  room.players.delete(playerId);
+  if (!room.players.size) { rooms.delete(room.code); return; }
+  if (room.hostId === playerId) room.hostId=room.players.keys().next().value;
+  if (room.players.size < MIN_PLAYERS && room.status !== 'waiting') {
+    room.status='waiting'; room.countdownUntil=null; room.winnerId=null;
+    room.npcs=[]; room.raceStartAt=null;
+  }
+  broadcast(room,roomPublic(room));
+}
+function leave(ws, voluntary=true) {
+  if(!ws.room)return;
+  const room=ws.room, entry=room.players.get(ws.id);
+  ws.room=null;
+  // Never let a delayed old-socket close evict a successfully resumed socket.
+  if(!entry || entry.ws!==ws)return;
+  entry.car.input=safeInput();
+  if(!voluntary){
+    entry.ws=null;
+    entry.detachedUntil=Date.now()+DISCONNECT_GRACE_MS;
+    broadcast(room,roomPublic(room));
     return;
   }
-  if (room.hostId === ws.id) room.hostId = room.players.keys().next().value;
-  // Disconnecting one of ten players should not cancel everybody else's race.
-  if (room.players.size < MIN_PLAYERS && room.status !== 'waiting') {
-    room.status = 'waiting'; room.countdownUntil = null; room.winnerId = null;
+  removeEntry(room,ws.id);
+}
+function expireDetached(now=Date.now()) {
+  for(const room of [...rooms.values()]){
+    for(const [id,entry] of [...room.players]){
+      if(entry.ws===null && Number.isFinite(entry.detachedUntil) && entry.detachedUntil<=now) {
+        removeEntry(room,id);
+        if(!rooms.has(room.code))break;
+      }
+    }
   }
-  broadcast(room, roomPublic(room));
+}
+function welcome(ws,room,entry,resumed=false){
+  send(ws,{type:'welcome',id:entry.car.id,code:room.code,slot:entry.car.slot,
+    resumeToken:entry.resumeToken,resumed});
 }
 wss.on('connection', (ws, req) => {
   ws.id = crypto.randomBytes(12).toString('hex');
@@ -165,6 +190,8 @@ wss.on('connection', (ws, req) => {
   ws.room = null;
   ws.lastPong = Date.now();
   ws.lastInputAt = 0;
+  ws.lastInputSeq = -1;
+  ws.lastNetworkProbe = 0;
   ws.on('pong', () => { ws.lastPong = Date.now(); });
   send(ws, { type: 'connected', id: ws.id });
 
@@ -172,14 +199,46 @@ wss.on('connection', (ws, req) => {
     let data;
     try { data = JSON.parse(raw.toString()); } catch { return send(ws, { type: 'error', message: 'Invalid JSON' }); }
     if (!data || typeof data.type !== 'string') return;
-    if (data.type === 'input') {
-      const now = Date.now();
-      if (now - ws.lastInputAt < 25) return;
-      ws.lastInputAt = now;
-      if (ws.room) {
-        const me = ws.room.players.get(ws.id);
-        if (me) { me.car.input = safeInput(data.input); ws.room.lastActive = now; }
+    if (data.type === 'ping') {
+      const now=Date.now();
+      if(now-ws.lastNetworkProbe>=250){
+        ws.lastNetworkProbe=now;
+        send(ws,{type:'pong',nonce:Number.isSafeInteger(data.nonce)?data.nonce:null,serverAt:now});
       }
+      return;
+    }
+    if (data.type === 'input') {
+      const now=Date.now();
+      if(!ws.room || !acceptInputSeq(ws,data,now))return;
+      const me=ws.room.players.get(ws.id);
+      if(me?.ws===ws){
+        me.car.input=safeInput(data.input);
+        ws.room.lastActive=now;
+      }
+      return;
+    }
+    if (data.type === 'resume') {
+      if(!allowedAttempt(ws.ip))return send(ws,{type:'resume_failed',message:'Твърде много опити.'});
+      const code=typeof data.code==='string'?data.code:'';
+      const room=rooms.get(code);
+      const match=room&&[...room.players.values()].find(entry=>
+        entry.ws===null && entry.detachedUntil>Date.now() &&
+        validResumeToken(entry.resumeToken,data.token));
+      if(!match)return send(ws,{type:'resume_failed',message:'Възстановяването изтече или токенът е невалиден.'});
+      leave(ws);
+      ws.id=match.car.id;
+      ws.room=room;
+      ws.lastInputSeq=-1;
+      ws.lastInputAt=0;
+      match.ws=ws;
+      match.detachedUntil=null;
+      match.resumeToken=newResumeToken(); // single-use token rotation
+      room.lastActive=Date.now();
+      welcome(ws,room,match,true);
+      broadcast(room,roomPublic(room));
+      send(ws,{type:'state',at:Date.now(),status:room.status,mapId:room.mapId,
+        cars:[...room.players.values()].map(e=>publicPlayer(e.car)),
+        npcs:room.npcs.map(n=>({id:n.id,kind:n.kind,x:n.x,z:n.z,yaw:n.y,speed:n.speed,color:n.color}))});
       return;
     }
     if (data.type === 'leave') { leave(ws); return; }
@@ -195,9 +254,11 @@ wss.on('connection', (ws, req) => {
         results: [], raceNumber: 0, raceStartAt: null, lastActive: Date.now()
       };
       rooms.set(code, room);
-      room.players.set(ws.id, { ws, car: makePlayer(ws.id, safeName(data.name), 0, mapId, data.paint, data.tune, data.vehicle, data.upgrades) });
-      ws.room = room;
-      send(ws, { type: 'welcome', id: ws.id, code, slot: 0 });
+      const entry={ws,resumeToken:newResumeToken(),detachedUntil:null,
+        car:makePlayer(ws.id,safeName(data.name),0,mapId,data.paint,data.tune,data.vehicle,data.upgrades)};
+      room.players.set(ws.id,entry);
+      ws.room=room;
+      welcome(ws,room,entry);
       broadcast(room, roomPublic(room));
       return;
     }
@@ -212,10 +273,12 @@ wss.on('connection', (ws, req) => {
       const slot = assignSlot(room);
       if (slot === -1) return send(ws, { type: 'error', message: 'Няма свободни места.' });
       leave(ws);
-      room.players.set(ws.id, { ws, car: makePlayer(ws.id, safeName(data.name), slot, room.mapId, data.paint, data.tune, data.vehicle, data.upgrades) });
-      ws.room = room;
-      room.lastActive = Date.now();
-      send(ws, { type: 'welcome', id: ws.id, code, slot });
+      const entry={ws,resumeToken:newResumeToken(),detachedUntil:null,
+        car:makePlayer(ws.id,safeName(data.name),slot,room.mapId,data.paint,data.tune,data.vehicle,data.upgrades)};
+      room.players.set(ws.id,entry);
+      ws.room=room;
+      room.lastActive=Date.now();
+      welcome(ws,room,entry);
       broadcast(room, roomPublic(room));
       return;
     }
@@ -268,8 +331,8 @@ wss.on('connection', (ws, req) => {
       broadcast(room, roomPublic(room));
     }
   });
-  ws.on('close', () => leave(ws));
-  ws.on('error', () => leave(ws));
+  ws.on('close', () => leave(ws,false));
+  ws.on('error', () => leave(ws,false));
 });
 
 // Fixed-step authoritative simulation: 60 Hz physics, 15 Hz state snapshots.
@@ -382,10 +445,11 @@ const watchdog = setInterval(() => {
     else if (client.readyState === WebSocket.OPEN) client.ping();
   }
   for (const [ip, bucket] of buckets) if (bucket.until < now) buckets.delete(ip);
+  expireDetached(now);
 }, 20000);
 watchdog.unref();
 
 if (require.main === module) server.listen(PORT, '0.0.0.0', () => {
   console.log('Dyrak Racing listening on port ' + PORT);
 });
-module.exports = { server, wss, rooms, roomPublic, assignSlot, simulateRoom, finishRoom };
+module.exports = { server, wss, rooms, roomPublic, assignSlot, simulateRoom, finishRoom, expireDetached };
