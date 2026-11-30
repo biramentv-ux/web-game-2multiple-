@@ -2,7 +2,36 @@ import * as THREE from '/vendor/three.module.js';
 
 const $ = id => document.getElementById(id);
 const TAU = Math.PI * 2;
-const TRACK = { rx: 140, rz: 95, width: 27 };
+const FALLBACK_TRACK = { id: 'neon-harbor', name: 'NEON HARBOR', subtitle: 'Нощно пристанище', biome: 'city',
+  rx: 148, rz: 102, width: 30, warp: .08, warp2: .04, lobes: 3, phase: .4, laps: 2,
+  sky: 0x0b1725, ground: 0x182832, road: 0x273440, accent: 0x00e5ff, buildings: 145 };
+const mapCatalog = { [FALLBACK_TRACK.id]: FALLBACK_TRACK };
+let TRACK = FALLBACK_TRACK, selectedMapId = FALLBACK_TRACK.id, renderedMapId = '';
+let latestNPCs = [];
+async function loadMaps() {
+  const response = await fetch('/api/maps', { cache: 'no-store' });
+  if (!response.ok) throw new Error('Maps API unavailable');
+  const data = await response.json();
+  if (!Array.isArray(data.maps) || data.maps.length < 4) throw new Error('Missing map configs');
+  for (const item of data.maps) mapCatalog[item.id] = item;
+}
+function getMap(id) { return mapCatalog[id] || FALLBACK_TRACK; }
+function playerOptions() {
+  return { name: saveName(), paint: $('paint').value, tune: $('tune').value };
+}
+function selectMap(id) {
+  if (!Object.hasOwn(mapCatalog, id) && !document.querySelector('[data-map="' + id + '"]')) return;
+  selectedMapId = id;
+  for (const button of document.querySelectorAll('[data-map]')) {
+    const active = button.dataset.map === id;
+    button.classList.toggle('selected', active);
+    button.setAttribute('aria-pressed', String(active));
+  }
+  if (!room && renderer) environment(id);
+}
+for (const button of document.querySelectorAll('[data-map]')) {
+  button.addEventListener('click', () => selectMap(button.dataset.map));
+}
 let socket, myId = null, room = null, latestCars = [], cameraMode = 0, tiltEnabled = false, tiltSteer = 0;
 let lastFrame = performance.now(), toastTimer, joinedFromUrl = false, scene, camera, renderer, roadClock = 0;
 const carMeshes = new Map();
@@ -36,21 +65,38 @@ function showStage() {
   $('controls').classList.toggle('hidden', !active || room.status === 'finished');
   $('countdown').classList.toggle('hidden', !room || room.status !== 'countdown');
   $('result').classList.toggle('hidden', !room || room.status !== 'finished');
+  $('rematch').classList.toggle('hidden', !room || room.status !== 'finished' || room.hostId !== myId);
   if (!room) return;
+  const map = getMap(room.mapId);
   const players = room.players || [];
-  for (let slot = 0; slot < 2; slot++) {
+  $('roster').replaceChildren();
+  for (let slot = 0; slot < room.maxPlayers; slot++) {
     const player = players.find(p => p.slot === slot);
-    $('seat' + slot).textContent = player ? player.name : 'Изчакване...';
-    $('seat' + slot + '-state').textContent = player ? '●' : '○';
+    const seat = document.createElement('div');
+    seat.className = 'seat' + (!player ? ' unfilled' : '');
+    const idx = document.createElement('span');
+    idx.className = 'seat-index'; idx.textContent = String(slot + 1).padStart(2, '0');
+    const data = document.createElement('div');
+    const label = document.createElement('small'); label.textContent = 'ИГРАЧ ' + (slot + 1);
+    const name = document.createElement('strong'); name.textContent = player ? player.name : 'Свободно място';
+    data.append(label, name);
+    const indicator = document.createElement('span'); indicator.textContent = player ? '●' : '○';
+    seat.append(idx, data, indicator);
+    $('roster').append(seat);
   }
-  $('waiting-message').textContent = players.length === 2
-    ? (room.hostId === myId ? 'И двамата сте готови. Стартирай състезанието!' : 'Свързани сте. Домакинът стартира състезанието.')
-    : 'Изчакване на втори играч...';
-  $('start').disabled = players.length !== 2 || room.hostId !== myId;
+  $('room-spec').textContent = map.name + ' · ' + players.length + '/' + room.maxPlayers +
+    ' играчи · ' + map.laps + ' обиколки · ' + (room.mode === 'pursuit' ? 'POLICE CHASE' : 'CIRCUIT');
+  $('waiting-message').textContent = players.length >= 2
+    ? (room.hostId === myId
+      ? 'Готови сте! Може да започнете или да поканите още хора.'
+      : 'Свързани сте. Изчакване домакинът да стартира.')
+    : 'Изчакване на още поне един играч...';
+  $('start').disabled = players.length < 2 || room.hostId !== myId;
   $('start').textContent = room.hostId === myId ? 'СТАРТИРАЙ СЪСТЕЗАНИЕТО →' : 'ИЗЧАКВАНЕ НА ДОМАКИНА';
-  $('hud-mode').textContent = room.status === 'finished' ? 'FINISH' : room.status === 'countdown' ? 'GET READY' : 'CIRCUIT RACE';
-  const opponent = players.find(p => p.id !== myId);
-  $('opponent').textContent = opponent ? 'RIVAL: ' + opponent.name : 'ЧАКАМЕ ПРОТИВНИК';
+  $('race-map').textContent = 'DYRAK // ' + map.name;
+  $('hud-mode').textContent = room.status === 'finished' ? 'FINISH' :
+    room.status === 'countdown' ? 'GET READY' : (room.mode === 'pursuit' ? 'POLICE PURSUIT' : 'CIRCUIT RACE');
+  $('opponent').textContent = players.length + ' / ' + room.maxPlayers + ' СЪСТЕЗАТЕЛИ';
   if (room.status === 'finished') {
     $('result').textContent = room.winnerId === myId ? '🏁 ПОБЕДА!' : '🏁 ФИНАЛ';
   }
@@ -73,7 +119,7 @@ function connect() {
       if (!joinedFromUrl && /^[0-9]{6}$/.test(code || '')) {
         joinedFromUrl = true;
         $('code-input').value = code;
-        send({ type: 'join', code, name: saveName() });
+        send({ type: 'join', code, ...playerOptions() });
       }
     } else if (data.type === 'welcome') {
       myId = data.id;
@@ -81,9 +127,11 @@ function connect() {
       history.replaceState(null, '', '?room=' + encodeURIComponent(data.code));
     } else if (data.type === 'room') {
       room = data;
+      if (renderedMapId !== data.mapId) environment(data.mapId);
       showStage();
     } else if (data.type === 'state') {
-      latestCars = data.cars;
+      latestCars = data.cars || [];
+      latestNPCs = data.npcs || [];
       refreshHud();
     } else if (data.type === 'error') {
       toast(data.message);
@@ -91,7 +139,7 @@ function connect() {
     }
   };
   socket.onclose = () => {
-    room = null; latestCars = []; myId = null;
+    room = null; latestCars = []; latestNPCs = []; myId = null;
     $('network').classList.remove('online');
     $('network').lastChild.textContent = ' OFFLINE';
     showStage();
@@ -102,20 +150,27 @@ function connect() {
 }
 function refreshHud() {
   const self = latestCars.find(p => p.id === myId);
-  if (self) {
-    $('speed').textContent = String(Math.round(Math.abs(self.speed) * 3.6)).padStart(3, '0');
-    $('nitro-fill').style.width = self.nitro + '%';
-    $('progress').textContent = self.checkpoint + ' / 4';
-  }
+  if (!self) return;
+  $('speed').textContent = String(Math.round(Math.abs(self.speed) * 3.6)).padStart(3, '0');
+  $('nitro-fill').style.width = self.nitro + '%';
+  $('progress').textContent = self.checkpoint + ' / ' + (getMap(room?.mapId).laps * 4);
+  $('damage').textContent = 'ЩЕТИ: ' + self.damage + '%';
+  const position = latestCars.slice().sort((a, b) =>
+    b.checkpoint - a.checkpoint || b.speed - a.speed).findIndex(p => p.id === myId) + 1;
+  $('position').textContent = 'ПОЗИЦИЯ: ' + position + ' / ' + latestCars.length;
 }
-$('create').addEventListener('click', () => send({ type: 'create', name: saveName() }));
+$('create').addEventListener('click', () => send({
+  type: 'create', ...playerOptions(), mapId: selectedMapId,
+  maxPlayers: Number($('capacity').value), mode: $('race-mode').value
+}));
 $('join').addEventListener('click', () => {
   const code = $('code-input').value.trim();
   if (!/^[0-9]{6}$/.test(code)) return toast('Въведи точно 6 цифри.');
-  send({ type: 'join', code, name: saveName() });
+  send({ type: 'join', code, ...playerOptions() });
 });
 $('code-input').addEventListener('keydown', e => { if (e.key === 'Enter') $('join').click(); });
 $('start').addEventListener('click', () => send({ type: 'start' }));
+$('rematch').addEventListener('click', () => send({ type: 'rematch' }));
 $('copy').addEventListener('click', async () => {
   if (!room) return;
   try { await navigator.clipboard.writeText(linkForRoom(room.code)); toast('Линкът е копиран.'); }
@@ -123,7 +178,7 @@ $('copy').addEventListener('click', async () => {
 });
 function leave() {
   send({ type: 'leave' });
-  room = null; latestCars = []; joinedFromUrl = true;
+  room = null; latestCars = []; latestNPCs = []; joinedFromUrl = true;
   history.replaceState(null, '', location.pathname);
   showStage();
 }
@@ -208,103 +263,170 @@ function box(w, h, d, material, x, y, z) {
   mesh.receiveShadow = true;
   return mesh;
 }
-function ringGeometry(rx, rz, width) {
-  const positions = [], indices = [], slices = 160;
+function trackPoint(angle) {
+  const k = 1 + TRACK.warp * Math.sin(TRACK.lobes * angle + TRACK.phase)
+    + TRACK.warp2 * Math.cos(2 * angle - TRACK.phase);
+  return { x: TRACK.rx * Math.cos(angle) * k, z: TRACK.rz * Math.sin(angle) * k };
+}
+function trackDirection(angle) {
+  const p = trackPoint(angle - .001), n = trackPoint(angle + .001);
+  const dx = n.x - p.x, dz = n.z - p.z, mag = Math.hypot(dx, dz) || 1;
+  return { x: dx / mag, z: dz / mag, yaw: Math.atan2(dx, dz) };
+}
+function offsetPoint(angle, sideways = 0) {
+  const p = trackPoint(angle), t = trackDirection(angle);
+  return { x: p.x + t.z * sideways, z: p.z - t.x * sideways };
+}
+function ringGeometry(width) {
+  const positions = [], indices = [], slices = 224;
   for (let i = 0; i <= slices; i++) {
-    const angle = TAU * i / slices, cos = Math.cos(angle), sin = Math.sin(angle);
-    positions.push(cos * (rx - width / 2), 0.05, sin * (rz - width / 2));
-    positions.push(cos * (rx + width / 2), 0.05, sin * (rz + width / 2));
+    const angle = TAU * i / slices;
+    const inner = offsetPoint(angle, -width / 2), outer = offsetPoint(angle, width / 2);
+    positions.push(inner.x, .08, inner.z, outer.x, .08, outer.z);
     if (i < slices) {
       const j = i * 2;
       indices.push(j, j + 1, j + 2, j + 1, j + 3, j + 2);
     }
   }
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geometry.setIndex(indices);
-  geometry.computeVertexNormals();
-  return geometry;
+  const geom = new THREE.BufferGeometry();
+  geom.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geom.setIndex(indices);
+  geom.computeVertexNormals();
+  return geom;
 }
 function pathLine(offset, color, opacity = 1) {
   const pts = [];
-  for (let i = 0; i <= 160; i++) {
-    const a = TAU * i / 160;
-    pts.push(new THREE.Vector3(Math.cos(a) * (TRACK.rx + offset), .12, Math.sin(a) * (TRACK.rz + offset)));
+  for (let i = 0; i <= 224; i++) {
+    const p = offsetPoint(TAU * i / 224, offset);
+    pts.push(new THREE.Vector3(p.x, .13, p.z));
   }
-  const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color, transparent: opacity < 1, opacity }));
-  scene.add(line);
+  const material = new THREE.LineBasicMaterial({ color, transparent: opacity < 1, opacity });
+  scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), material));
 }
-function pseudo(seed) { const value = Math.sin(seed * 127.1 + 48.7) * 43758.5453; return value - Math.floor(value); }
-function environment() {
-  scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x0b1725);
-  scene.fog = new THREE.FogExp2(0x0b1725, .00175);
-  camera = new THREE.PerspectiveCamera(65, 1, 0.1, 1100);
-  renderer = new THREE.WebGLRenderer({ canvas: $('world'), antialias: false, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.55));
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.6;
-
-  scene.add(new THREE.HemisphereLight(0x90b9ef, 0x111c2b, 2.0));
-  const moon = new THREE.DirectionalLight(0xc7e2ff, 2);
-  moon.position.set(80, 180, -120);
-  scene.add(moon);
-  scene.add(box(900, .12, 900, new THREE.MeshStandardMaterial({ color: 0x15242c, roughness: 1 }), 0, -.16, 0));
-  const island = new THREE.Mesh(new THREE.CircleGeometry(1, 96), new THREE.MeshStandardMaterial({ color: 0x1e3034, roughness: 1 }));
-  island.rotation.x = -Math.PI / 2;
-  island.scale.set(TRACK.rx - TRACK.width / 2, TRACK.rz - TRACK.width / 2, 1);
-  island.position.y = 0.02;
-  scene.add(island);
-  const road = new THREE.Mesh(ringGeometry(TRACK.rx, TRACK.rz, TRACK.width), new THREE.MeshStandardMaterial({ color: 0x242e38, metalness: .05, roughness: .88, side: THREE.DoubleSide }));
-  scene.add(road);
-  pathLine(-TRACK.width / 2 + 1.3, 0xffd36e);
-  pathLine(TRACK.width / 2 - 1.3, 0xffd36e);
-  for (let i = 0; i < 110; i++) {
-    const angle = TAU * i / 110;
-    if (i % 3 === 0) continue;
-    const next = angle + .025;
-    const points = [
-      new THREE.Vector3(Math.cos(angle) * TRACK.rx, .14, Math.sin(angle) * TRACK.rz),
-      new THREE.Vector3(Math.cos(next) * TRACK.rx, .14, Math.sin(next) * TRACK.rz)
-    ];
-    scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(points), new THREE.LineBasicMaterial({ color: 0xc4d4d6, transparent: true, opacity: .8 })));
+function pseudo(seed) { const v = Math.sin(seed * 127.1 + 48.7) * 43758.5453; return v - Math.floor(v); }
+function addTerrainFeature(i, angle, radius) {
+  const center = trackPoint(angle);
+  const x = center.x * radius, z = center.z * radius;
+  const v = pseudo(i * 9 + 4), height = 10 + pseudo(i * 17) * 70;
+  if (TRACK.biome === 'mountain') {
+    const height = 11 + v * 30;
+    const cone = new THREE.Mesh(
+      new THREE.ConeGeometry(3.2 + pseudo(i * 7) * 5, height, 5),
+      new THREE.MeshStandardMaterial({ color: i % 4 ? 0x1b4742 : 0x8fa9b0, roughness: 1 })
+    );
+    cone.position.set(x, height / 2, z);
+    scene.add(cone);
+    return;
   }
-  const buildingMaterials = [0x1b344b, 0x293b53, 0x23435c, 0x4c4350, 0x253644].map(color => new THREE.MeshStandardMaterial({ color, metalness: .2, roughness: .88 }));
-  const windowMaterial = new THREE.MeshBasicMaterial({ color: 0xf0c981 });
-  for (let i = 0; i < 185; i++) {
-    const a = pseudo(i * 2 + 1) * TAU;
-    const radius = i % 4 === 0 ? .25 + pseudo(i * 3) * .35 : 1.5 + pseudo(i * 5) * 1.8;
-    const x = Math.cos(a) * TRACK.rx * radius, z = Math.sin(a) * TRACK.rz * radius;
-    const height = 13 + pseudo(i * 17) * 75, width = 8 + pseudo(i * 13) * 20, depth = 7 + pseudo(i * 7) * 19;
-    const b = box(width, height, depth, buildingMaterials[i % buildingMaterials.length], x, height / 2, z);
-    scene.add(b);
-    if (i % 3 === 0) {
-      for (let floor = 4; floor < height - 3; floor += 6) {
-        const window = box(width * .72, .7, .12, windowMaterial, x, floor, z + depth / 2 + .1);
-        scene.add(window);
-      }
+  if (TRACK.biome === 'desert') {
+    const height = 8 + v * 22, width = 5 + pseudo(i * 13) * 18;
+    const rock = new THREE.Mesh(
+      new THREE.CylinderGeometry(width * .35, width * .6, height, 5),
+      new THREE.MeshStandardMaterial({ color: i % 2 ? 0x996049 : 0xc18259, roughness: 1, flatShading: true })
+    );
+    rock.position.set(x, height / 2, z);
+    rock.rotation.y = pseudo(i * 6) * TAU;
+    scene.add(rock);
+    return;
+  }
+  const industrial = TRACK.biome === 'industrial';
+  const buildingColors = industrial
+    ? [0x404b55, 0x645157, 0x384557, 0x5d6463]
+    : [0x1b344b, 0x293b53, 0x23435c, 0x4c4350, 0x253644];
+  const h = industrial ? height * .55 : height;
+  const w = 8 + pseudo(i * 13) * 19, d = 9 + pseudo(i * 7) * 19;
+  const material = new THREE.MeshStandardMaterial({ color: buildingColors[i % buildingColors.length], metalness: .2, roughness: .85 });
+  scene.add(box(w, h, d, material, x, h / 2, z));
+  if (industrial && i % 4 === 0) {
+    const pipe = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.1, 1.1, h * .9, 8),
+      new THREE.MeshStandardMaterial({ color: 0x9f7a72, roughness: .9 })
+    );
+    pipe.position.set(x + w / 3, h * 1.2, z - d / 3);
+    scene.add(pipe);
+    scene.add(box(2.8, .7, 2.8, new THREE.MeshBasicMaterial({ color: 0xff5368 }),
+      x + w / 3, h * 1.66, z - d / 3));
+  }
+  if (!industrial && i % 4 === 0) {
+    const windows = new THREE.MeshBasicMaterial({ color: 0xffd99b });
+    for (let floor = 4; floor < h - 3; floor += 7) {
+      scene.add(box(w * .62, .65, .13, windows, x, floor, z + d / 2 + .1));
     }
   }
-  const checkpointMaterial = new THREE.MeshBasicMaterial({ color: 0x00e5ff });
+}
+function clearOldScene() {
+  if (!scene) return;
+  scene.traverse(object => {
+    if (object.geometry) object.geometry.dispose();
+    if (object.material) {
+      const materials = Array.isArray(object.material) ? object.material : [object.material];
+      for (const material of materials) material.dispose();
+    }
+  });
+  carMeshes.clear();
+}
+function environment(mapId = 'neon-harbor') {
+  const nextTrack = getMap(mapId);
+  if (scene && renderedMapId === nextTrack.id) return;
+  clearOldScene();
+  TRACK = nextTrack;
+  renderedMapId = TRACK.id;
+  scene = new THREE.Scene();
+  scene.background = new THREE.Color(TRACK.sky);
+  scene.fog = new THREE.FogExp2(TRACK.sky, TRACK.biome === 'desert' ? .0014 : .0018);
+  if (!camera) camera = new THREE.PerspectiveCamera(65, 1, .1, 1400);
+  if (!renderer) {
+    renderer = new THREE.WebGLRenderer({ canvas: $('world'), antialias: false, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.6;
+    window.addEventListener('resize', resize);
+  }
+  scene.add(new THREE.HemisphereLight(0xa2c4e9, TRACK.ground, TRACK.biome === 'desert' ? 2.4 : 1.95));
+  const sun = new THREE.DirectionalLight(TRACK.biome === 'desert' ? 0xffd7a5 : 0xc7e2ff, 1.9);
+  sun.position.set(-130, 180, 80);
+  scene.add(sun);
+  scene.add(box(1400, .12, 1400,
+    new THREE.MeshStandardMaterial({ color: TRACK.ground, roughness: 1 }), 0, -.16, 0));
+  scene.add(new THREE.Mesh(ringGeometry(TRACK.width),
+    new THREE.MeshStandardMaterial({ color: TRACK.road, metalness: .08, roughness: .92, side: THREE.DoubleSide })));
+  pathLine(-TRACK.width / 2 + 1.3, TRACK.accent, .9);
+  pathLine(TRACK.width / 2 - 1.3, TRACK.accent, .9);
+  for (let i = 0; i < 165; i++) {
+    if (i % 3 === 0) continue;
+    const a = TAU * i / 165, b = a + .017;
+    const p = trackPoint(a), q = trackPoint(b);
+    scene.add(new THREE.Line(
+      new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(p.x, .14, p.z), new THREE.Vector3(q.x, .14, q.z)
+      ]),
+      new THREE.LineBasicMaterial({ color: 0xe5ebef, transparent: true, opacity: .78 })
+    ));
+  }
+  for (let i = 0; i < TRACK.buildings; i++) {
+    const a = pseudo(i * 2 + 1) * TAU;
+    const radius = i % 5 === 0 ? .12 + pseudo(i * 3) * .42 : 1.55 + pseudo(i * 5) * 1.2;
+    addTerrainFeature(i, a, radius);
+  }
+  const gateMaterial = new THREE.MeshBasicMaterial({ color: TRACK.accent });
   for (let i = 0; i < 4; i++) {
-    const a = i * Math.PI / 2, x = TRACK.rx * Math.cos(a), z = TRACK.rz * Math.sin(a);
+    const a = i * Math.PI / 2, center = trackPoint(a), tangent = trackDirection(a);
     const gate = new THREE.Group();
-    gate.position.set(x, 0, z);
-    gate.rotation.y = -a;
-    gate.add(box(.5, 8, .5, checkpointMaterial, -TRACK.width / 2 + 3, 4, 0));
-    gate.add(box(.5, 8, .5, checkpointMaterial, TRACK.width / 2 - 3, 4, 0));
-    gate.add(box(TRACK.width - 6, .5, .5, checkpointMaterial, 0, 8, 0));
+    gate.position.set(center.x, 0, center.z);
+    gate.rotation.y = tangent.yaw;
+    gate.add(box(.5, 8, .5, gateMaterial, -TRACK.width / 2 + 2.4, 4, 0));
+    gate.add(box(.5, 8, .5, gateMaterial, TRACK.width / 2 - 2.4, 4, 0));
+    gate.add(box(TRACK.width - 4.8, .45, .45, gateMaterial, 0, 8, 0));
     scene.add(gate);
   }
-  for (let i = 0; i < 18; i++) {
-    const a = TAU * i / 18;
-    const x = Math.cos(a) * (TRACK.rx + TRACK.width / 2 + 7), z = Math.sin(a) * (TRACK.rz + TRACK.width / 2 + 7);
-    scene.add(box(.5, 9, .5, new THREE.MeshStandardMaterial({ color: 0x5b6b74 }), x, 4.5, z));
-    scene.add(box(1.5, .5, 1.5, new THREE.MeshBasicMaterial({ color: 0xffd88a }), x, 9, z));
+  for (let i = 0; i < 22; i++) {
+    const a = TAU * i / 22, p = offsetPoint(a, TRACK.width / 2 + 7);
+    scene.add(box(.38, 8, .38, new THREE.MeshStandardMaterial({ color: 0x617481 }), p.x, 4, p.z));
+    scene.add(box(1.8, .35, 1.8, new THREE.MeshBasicMaterial({ color: TRACK.accent }), p.x, 8.2, p.z));
   }
+  camera.position.set(210, 125, 180);
   resize();
-  window.addEventListener('resize', resize);
 }
 function resize() {
   if (!renderer) return;
@@ -335,11 +457,15 @@ function buildCar(color) {
 }
 function renderCars(dt) {
   const visible = new Set();
-  for (const car of latestCars) {
+  for (const car of latestCars.concat(latestNPCs)) {
     visible.add(car.id);
     let node = carMeshes.get(car.id);
     if (!node) {
       node = buildCar(car.color);
+      if (car.kind === 'police') {
+        node.add(box(.9, .28, .5, new THREE.MeshBasicMaterial({ color: 0xff294f }), -.55, 1.7, -.25));
+        node.add(box(.9, .28, .5, new THREE.MeshBasicMaterial({ color: 0x267dff }), .55, 1.7, -.25));
+      }
       carMeshes.set(car.id, node);
       node.position.set(car.x, 0, car.z);
       node.rotation.y = car.yaw;
@@ -350,7 +476,14 @@ function renderCars(dt) {
     const deltaAngle = Math.atan2(Math.sin(car.yaw - node.rotation.y), Math.cos(car.yaw - node.rotation.y));
     node.rotation.y += deltaAngle * blend;
   }
-  for (const [id, node] of carMeshes) if (!visible.has(id)) { scene.remove(node); carMeshes.delete(id); }
+  for (const [id, node] of carMeshes) if (!visible.has(id)) {
+    node.traverse(object => {
+      if (object.geometry) object.geometry.dispose();
+      if (object.material) object.material.dispose();
+    });
+    scene.remove(node);
+    carMeshes.delete(id);
+  }
 }
 function frame(time) {
   const dt = Math.min(.06, (time - lastFrame) / 1000 || .016);
@@ -376,9 +509,17 @@ function frame(time) {
   requestAnimationFrame(frame);
 }
 try {
-  environment();
-  requestAnimationFrame(frame);
-  connect();
+  loadMaps().then(() => {
+    environment(selectedMapId);
+    requestAnimationFrame(frame);
+    connect();
+  }).catch(err => {
+    console.error(err);
+    environment(selectedMapId);
+    requestAnimationFrame(frame);
+    connect();
+    toast('Не успях да заредя картите. Проверете сървъра.');
+  });
 } catch (err) {
   console.error(err);
   toast('Устройството не поддържа WebGL или 3D визуализацията е блокирана.');
