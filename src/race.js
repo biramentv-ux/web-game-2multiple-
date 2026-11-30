@@ -7,6 +7,8 @@ const {
 } = require('./maps');
 
 const { stepVehicle } = require('./vehicle_engine');
+const { publicSuspension, MASS_KG } = require('./suspension');
+const { resolveVehicleContacts } = require('./collisions');
 const { CITY_ID, makeCityTraffic, stepCityTraffic } = require('./city');
 
 const TAU = 2 * Math.PI;
@@ -34,7 +36,7 @@ function makePlayer(id, name, slot, mapId = DEFAULT_MAP_ID, paint, tune) {
   const tuneId = safeTune(tune);
   return {
     id, name: safeName(name), slot, mapId, paint: paintId, tune: tuneId,
-    color: PAINTS[paintId], ...pos, speed: 0, nitro: 100, damage: 0,
+    color: PAINTS[paintId], ...pos, massKg: MASS_KG, speed: 0, nitro: 100, damage: 0,
     vx: 0, vz: 0, yawRate: 0, wheelAngle: 0, slip: 0, focus: 100, gear: 1, rpm: 950,
     impact: 0, heat: 0, bustProgress: 0, busted: false,
     checkpoint: 0, finishedAt: null, input: safeInput()
@@ -65,7 +67,8 @@ function publicPlayer(p) {
     nitro: Math.round(p.nitro), focus: Math.round(p.focus), heat: Number(p.heat.toFixed(1)),
     bustProgress: Math.round(p.bustProgress), busted: !!p.busted,
     rpm: Math.round(p.rpm), gear: p.gear, slip: Math.round(p.slip), impact: Math.round(p.impact),
-    wheelAngle: Number(p.wheelAngle.toFixed(3)), checkpoint: p.checkpoint, finishedAt: p.finishedAt
+    wheelAngle: Number(p.wheelAngle.toFixed(3)), checkpoint: p.checkpoint, finishedAt: p.finishedAt,
+    ...publicSuspension(p)
   };
 }
 function createNPCs(mapOrId, mode = 'circuit') {
@@ -143,20 +146,7 @@ function stepNPCs(npcs, dt, map, players) {
   }
 }
 function separateCars(players) {
-  for (let i = 0; i < players.length; i++) {
-    for (let j = i + 1; j < players.length; j++) {
-      const a = players[i], b = players[j], dx = a.x - b.x, dz = a.z - b.z;
-      const d = Math.hypot(dx, dz);
-      if (d >= 3.2) continue;
-      const x = d < 0.001 ? .9 : dx / d, z = d < 0.001 ? .4 : dz / d;
-      const push = (3.2 - d) * .5;
-      a.x += x * push; a.z += z * push;
-      b.x -= x * push; b.z -= z * push;
-      a.vx *= .94; a.vz *= .94; b.vx *= .94; b.vz *= .94;
-      a.damage = clamp(a.damage + .08, 0, 100);
-      b.damage = clamp(b.damage + .08, 0, 100);
-    }
-  }
+  return resolveVehicleContacts(players);
 }
 module.exports = {
   TRACK: Object.freeze({ rx: 140, rz: 95, width: 27, checkpoints: CHECKPOINT_ANGLES }),
