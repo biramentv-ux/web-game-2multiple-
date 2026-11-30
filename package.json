@@ -1,0 +1,19 @@
+{
+  "name": "dyrak-racing-multiplayer",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Original mobile-first 3D arcade racing game with paired real-time rooms.",
+  "type": "commonjs",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test",
+    "check": "node --check server.js && node --check src/race.js && node --check public/game.js"
+  },
+  "dependencies": {
+    "qrcode": "1.5.4",
+    "three": "0.180.0",
+    "ws": "8.18.3"
+  }
+}
