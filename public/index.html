@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#08101c">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="description" content="Dyrak Racing: оригинална 3D multiplayer racing игра за двама с QR и 6-цифрен код.">
+  <meta name="description" content="Dyrak Racing: оригинална 3D multiplayer racing игра за до 10 души с QR и 6-цифрен код.">
   <title>Dyrak Racing | Multiplayer</title>
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
@@ -22,11 +22,28 @@
     </div>
 
     <section id="lobby" class="lobby" aria-label="Създаване или присъединяване към сесия">
-      <div class="lobby-heading"><span class="eyebrow">STREET LEGENDS ARE MADE HERE</span><h1>ТВОЯТ ГРАД.<br><em>ТВОИТЕ ПРАВИЛА.</em></h1><p>Създай стая, изпрати QR код или покани приятел с 6 цифри. Два автомобила. Един маршрут. Един победител.</p></div>
+      <div class="lobby-heading"><span class="eyebrow">STREET LEGENDS ARE MADE HERE</span><h1>ТВОЯТ ГРАД.<br><em>ТВОИТЕ ПРАВИЛА.</em></h1><p>Създай стая за до 10 души, изпрати QR код или покани приятели с 6 цифри. До 10 автомобила. Четири трасета. Един победител.</p></div>
       <div class="lobby-card">
         <div class="pill"><span class="live-pulse"></span> LIVE MULTIPLAYER</div>
         <label for="nickname">ИМЕ НА ИГРАЧА</label>
         <input id="nickname" type="text" autocomplete="nickname" maxlength="18" placeholder="Твоят псевдоним" value="Racer">
+        <div class="track-select">
+          <label>ИЗБЕРИ СЪСТЕЗАТЕЛНА КАРТА</label>
+          <div id="map-grid" class="map-grid" role="group" aria-label="Избор на състезателна карта">
+            <button class="map-card selected" type="button" data-map="neon-harbor" aria-pressed="true"><span class="map-icon">🌃</span><strong>NEON HARBOR</strong><small>Нощен град</small></button>
+            <button class="map-card" type="button" data-map="red-canyon" aria-pressed="false"><span class="map-icon">🏜️</span><strong>RED CANYON</strong><small>Пустиня</small></button>
+            <button class="map-card" type="button" data-map="industrial-night" aria-pressed="false"><span class="map-icon">🏭</span><strong>INDUSTRIAL</strong><small>Заводи</small></button>
+            <button class="map-card" type="button" data-map="alpine-pass" aria-pressed="false"><span class="map-icon">🏔️</span><strong>ALPINE PASS</strong><small>Планини</small></button>
+          </div>
+        </div>
+        <div class="option-columns">
+          <div><label for="capacity">МАКС. ИГРАЧИ</label><select id="capacity"><option value="2">2 играчи</option><option value="3">3 играчи</option><option value="4">4 играчи</option><option value="5">5 играчи</option><option value="6">6 играчи</option><option value="7">7 играчи</option><option value="8">8 играчи</option><option value="9">9 играчи</option><option value="10" selected>10 играчи</option></select></div>
+          <div><label for="race-mode">РЕЖИМ</label><select id="race-mode"><option value="circuit">Състезание + трафик</option><option value="pursuit">Полицейско преследване</option></select></div>
+        </div>
+        <div class="option-columns garage">
+          <div><label for="paint">ГАРАЖ • ЦВЯТ</label><select id="paint"><option value="cyan">Неонов син</option><option value="amber">Златен</option><option value="red">Червен</option><option value="violet">Виолетов</option><option value="lime">Зелен</option><option value="white">Бял</option><option value="magenta">Розов</option><option value="blue">Кралско син</option><option value="orange">Оранжев</option><option value="silver">Сребрист</option></select></div>
+          <div><label for="tune">НАСТРОЙКИ НА КОЛАТА</label><select id="tune"><option value="balanced">Баланс</option><option value="grip">Сцепление</option><option value="speed">Макс. скорост</option><option value="drift">Дрифт</option></select></div>
+        </div>
         <button id="create" class="primary">+ СЪЗДАЙ СЕСИЯ <span>→</span></button>
         <div class="divider"><span>ИЛИ ВЛЕЗ В СТАЯ</span></div>
         <div class="join-row"><input id="code-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="000000" aria-label="Шестцифрен код"><button id="join" class="secondary">ВЛЕЗ →</button></div>
@@ -35,28 +52,29 @@
       <div class="lobby-footer"><span>⚡ ARCADE PHYSICS</span><span>◎ LIVE SYNC</span><span>▣ MOBILE CONTROLS</span></div>
     </section>
 
-    <section id="waiting" class="waiting hidden" aria-label="Стая за двама">
+    <section id="waiting" class="waiting hidden" aria-label="Стая за до десет души">
       <div class="waiting-inner">
         <span class="eyebrow">PRIVATE RACE SESSION</span>
         <h2>ПРИЯТЕЛИ НА<br><em>СТАРТОВАТА ЛИНИЯ.</em></h2>
-        <p class="sub">Сподели кода или QR изображението. Вторият играч ще се появи в твоя свят веднага след свързване.</p>
+        <p class="sub">Сподели кода или QR изображението. Приятелите ти ще се появят в общата сесия веднага след свързване.</p>
         <div class="pair-card">
           <div class="pair-info"><label>КОД НА СТАЯТА</label><div id="room-code" class="room-code">------</div><button id="copy" class="text-button">⎘ КОПИРАЙ ЛИНКА</button></div>
           <div class="qr-shell"><img id="qr" width="145" height="145" alt="QR код за присъединяване"></div>
         </div>
-        <div class="seat-row"><div class="seat"><span class="seat-index">01</span><div><small>ИГРАЧ 1</small><strong id="seat0">Изчакване...</strong></div><span id="seat0-state">●</span></div><div class="seat"><span class="seat-index">02</span><div><small>ИГРАЧ 2</small><strong id="seat1">Изчакване...</strong></div><span id="seat1-state">○</span></div></div>
-        <div id="waiting-message" class="waiting-message">Изчакване на втори играч...</div>
+        <div id="room-spec" class="room-spec">NEON HARBOR · 1/10 играчи · 2 обиколки</div>
+        <div id="roster" class="roster" aria-live="polite"></div>
+        <div id="waiting-message" class="waiting-message">Изчакване на играчи...</div>
         <button id="start" class="primary" disabled>СТАРТИРАЙ СЪСТЕЗАНИЕТО →</button>
         <button id="leave" class="text-button leave">НАПУСНИ СТАЯТА</button>
       </div>
     </section>
 
     <section id="hud" class="hud hidden" aria-label="Информация за състезанието">
-      <div class="hud-top"><div class="hud-status"><span class="race-label">DYRAK // CIRCUIT 01</span><strong id="hud-mode">FREE ROAM</strong></div><div class="hud-pos"><small>ПРОГРЕС</small><b id="progress">0 / 4</b></div><div class="hud-time"><small>СЪСТЕЗАНИЕ</small><b id="timer">00:00</b></div></div>
+      <div class="hud-top"><div class="hud-status"><span id="race-map" class="race-label">DYRAK // NEON HARBOR</span><strong id="hud-mode">FREE ROAM</strong></div><div class="hud-pos"><small>ПРОГРЕС</small><b id="progress">0 / 8</b></div><div class="hud-time"><small>СЪСТЕЗАНИЕ</small><b id="timer">00:00</b></div></div>
       <div id="countdown" class="countdown hidden" aria-live="polite">3</div>
       <div id="result" class="result hidden" role="status"></div>
-      <div class="hud-bottom"><div class="hud-left"><span class="hud-room">ROOM <b id="hud-code">------</b></span><span class="hud-player" id="opponent">ЧАКАМЕ ПРОТИВНИК</span></div><div class="speed-cluster"><div class="speed-ring"><strong id="speed">000</strong><small>KM/H</small></div><div class="nitro-meter"><span>N₂O</span><div class="nitro-track"><div id="nitro-fill"></div></div></div></div></div>
-      <button id="hud-menu" class="hud-exit" aria-label="Върни се в стаята">✕</button>
+      <div class="hud-bottom"><div class="hud-left"><span class="hud-room">ROOM <b id="hud-code">------</b></span><span class="hud-player" id="opponent">ПРИЯТЕЛИ В СЕСИЯТА</span><span class="hud-player" id="position">ПОЗИЦИЯ: --</span><span class="hud-player" id="damage">ЩЕТИ: 0%</span></div><div class="speed-cluster"><div class="speed-ring"><strong id="speed">000</strong><small>KM/H</small></div><div class="nitro-meter"><span>N₂O</span><div class="nitro-track"><div id="nitro-fill"></div></div></div></div></div>
+      <button id="hud-menu" class="hud-exit" aria-label="Напусни стаята">✕</button><button id="rematch" class="rematch hidden">↻ НОВО СЪСТЕЗАНИЕ</button>
     </section>
 
     <section id="controls" class="controls hidden" aria-label="Сензорно управление">
