@@ -21,7 +21,7 @@ test('input controls cannot inject NaN, infinity or out-of-range values', () => 
     { throttle: 0, brake: 0, steer: 1, nitro: false, handbrake: true, focus: false });
 });
 test('map selectors, capacity, garage tuning and paint are validated', () => {
-  assert.equal(Object.keys(MAPS).length, 4);
+  assert.equal(Object.keys(MAPS).length, 5);
   assert.equal(MIN_PLAYERS, 2);
   assert.equal(MAX_PLAYERS, 10);
   assert.equal(safeCapacity(30), 10);
@@ -33,6 +33,7 @@ test('map selectors, capacity, garage tuning and paint are validated', () => {
   assert.equal(safePaint('hack', 5), Object.keys(PAINTS)[5]);
   assert.equal(safeMode('secret'), 'circuit');
   assert.equal(safeMode('pursuit'), 'pursuit');
+  assert.equal(safeMode('explore'), 'explore');
   assert.equal(Object.keys(TUNINGS).length, 4);
 });
 test('all 10 starting slots are unique and lie on each road map', () => {
@@ -48,7 +49,7 @@ test('all 10 starting slots are unique and lie on each road map', () => {
 });
 test('maps have visibly different geometry and symmetric checkpoints', () => {
   const points = Object.values(MAPS).map(map => pointOnTrack(map, .8));
-  assert.equal(new Set(points.map(p => Math.round(p.x))).size, 4);
+  assert.equal(new Set(points.map(p => Math.round(p.x))).size, 5);
   assert.equal(CHECKPOINT_ANGLES.length, 4);
   for (const map of Object.values(MAPS)) {
     const left = pointOnTrack(map, Math.PI);
@@ -97,8 +98,8 @@ test('NPC traffic and police are deterministic, limited and physically finite', 
     const p = makePlayer('x', 'Alice', 0, map.id);
     const traffic = createNPCs(map, 'circuit');
     const pursuit = createNPCs(map, 'pursuit');
-    assert.equal(traffic.length, 5);
-    assert.equal(pursuit.length, 7);
+    assert.equal(traffic.length, map.city ? 8 : 5);
+    assert.equal(pursuit.length, map.city ? 10 : 7);
     assert.equal(pursuit.filter(n => n.kind === 'police').length, 2);
     for (let i = 0; i < 70; i++) stepNPCs(pursuit, .033, map, [p]);
     for (const npc of pursuit) assert.ok(Number.isFinite(npc.x) && Number.isFinite(npc.z));
