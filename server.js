@@ -311,7 +311,8 @@ const timer = setInterval(() => {
           type: 'state', at: now, serverTick: tick, status: room.status, mapId: room.mapId,
           cars: Array.from(room.players.values(), entry => publicPlayer(entry.car)),
           npcs: room.npcs.map(npc => ({
-            id: npc.id, kind: npc.kind, x: npc.x, z: npc.z, yaw: npc.yaw, color: npc.color
+            id: npc.id, kind: npc.kind, x: npc.x, z: npc.z, yaw: npc.yaw,
+            speed: npc.speed, color: npc.color
           }))
         });
       }
