@@ -176,6 +176,11 @@ function refreshHud() {
   $('nitro-fill').style.width = self.nitro + '%';
   $('progress').textContent = room?.mode === 'explore' ? 'CITY' : self.checkpoint + ' / ' + (getMap(room?.mapId).laps * 4);
   $('damage').textContent = 'ЩЕТИ: ' + self.damage + '%';
+  const wheels = self.wheels || {};
+  const contactCount = Object.values(wheels).filter(w => w && w.contact).length;
+  const tuning = { balanced: 'LSD', grip: 'LSD', speed: 'OPEN', drift: 'LOCKED' };
+  $('tire-telemetry').textContent =
+    'ГУМИ: ' + contactCount + '/4 · ' + (tuning[self.tune] || 'LSD');
   $('gear').textContent = self.gear || 1;
   $('rpm').textContent = (self.rpm || 950) + ' RPM';
   $('heat').textContent = Number(self.heat || 0).toFixed(1);
