@@ -6,6 +6,7 @@ import { apiUrl, wsUrl, shareUrl, isNativeBuild } from '/runtime.js';
 import { createNetworkMeter, readGamepad, extrapolateCar, createAdaptiveQuality } from '/mobile.js';
 import { createRacingAudio } from '/audio.js';
 import { createSettings } from '/settings.js';
+import { createAtmosphere, readAtmosphere, progressedHour } from '/atmosphere.js';
 
 const $ = id => document.getElementById(id);
 const TAU = Math.PI * 2;
@@ -16,6 +17,19 @@ const mapCatalog = { [FALLBACK_TRACK.id]: FALLBACK_TRACK };
 let cityGraph = null;
 let TRACK = FALLBACK_TRACK, selectedMapId = FALLBACK_TRACK.id, renderedMapId = '';
 let latestNPCs = [];
+let atmosphereFx=null,latestAtmosphere=readAtmosphere({}),lastAtmosphereAt=performance.now();
+function lobbyAtmosphere(){
+  return {weather:$('weather').value,timeOfDay:$('time-of-day').value,
+    cycle:$('day-cycle').checked};
+}
+function previewAtmosphere(){
+  if(room)return;
+  latestAtmosphere=readAtmosphere(lobbyAtmosphere());
+  lastAtmosphereAt=performance.now();
+}
+for(const id of ['weather','time-of-day','day-cycle']){
+  $(id).addEventListener('change',previewAtmosphere);
+}
 async function loadMaps() {
   const response = await fetch(apiUrl('/api/maps'), { cache: 'no-store' });
   if (!response.ok) throw new Error('Maps API unavailable');
@@ -149,6 +163,13 @@ function showStage() {
     ' играчи · '+(room.mode==='explore'?'СВОБОДНО ШОФИРАНЕ':
       room.mode==='drag'?'500 МЕТРА':(room.laps||map.laps)+' ОБИКОЛКИ')+
     ' · '+(modeLabel[room.mode]||'CIRCUIT');
+  const hostControls=room.hostId===myId&&room.status==='waiting';
+  $('room-atmosphere').classList.toggle('locked',!hostControls);
+  $('room-weather').value=room.atmosphere?.weather||'clear';
+  $('room-time').value=room.atmosphere?.timeOfDay||'dusk';
+  $('room-cycle').checked=room.atmosphere?.cycle===true;
+  for(const id of ['room-weather','room-time','room-cycle','apply-atmosphere'])
+    $(id).disabled=!hostControls;
   $('waiting-message').textContent = players.length >= 2
     ? (room.hostId === myId
       ? 'Готови сте! Може да започнете или да поканите още хора.'
@@ -209,9 +230,15 @@ function connect() {
       if(data.resumed)toast(settings.t('resumed'));
     }else if(data.type==='room'){
       room=data;
+      latestAtmosphere=readAtmosphere(data.atmosphere);
+      lastAtmosphereAt=performance.now();
       if(renderedMapId!==data.mapId)environment(data.mapId);
       showStage();
     }else if(data.type==='state'){
+      if(data.atmosphere){
+        latestAtmosphere=readAtmosphere(data.atmosphere);
+        lastAtmosphereAt=performance.now();
+      }
       latestCars=data.cars||[];
       latestNPCs=data.npcs||[];
       lastSnapshotAt=performance.now();
@@ -275,6 +302,11 @@ function refreshHud() {
     drag:'500 метра',pursuit:'Измъкни се от полицията',explore:'Свободно шофиране'
   };
   $('race-objective').textContent='ЦЕЛ: '+(objectives[room?.mode]||'СЪСТЕЗАНИЕ');
+  const weatherName={clear:'☀️ ЯСНО',rain:'🌧️ ДЪЖД',fog:'🌫️ МЪГЛА',snow:'❄️ СНЯГ'};
+  const timeName={dawn:'ИЗГРЕВ',day:'ДЕН',dusk:'ЗАЛЕЗ',night:'НОЩ'};
+  $('weather-hud').textContent=
+    (weatherName[latestAtmosphere.weather]||'☀️ ЯСНО')+' · '+
+    (latestAtmosphere.cycle?'🔄 ДИНАМИЧНО':timeName[latestAtmosphere.timeOfDay]);
   const policeLabel={clear:'СПОКОЙНО',chase:'ПРЕСЛЕДВАНЕ',
     search:'ИЗДИРВАНЕ',escaped:'ИЗМЪКВАНЕ',busted:'ЗАЛОВЕН'};
   $('pursuit-state').textContent='ПОЛИЦИЯ: '+(policeLabel[self.pursuitState]||'СПОКОЙНО');
@@ -298,7 +330,7 @@ function refreshHud() {
   $('position').textContent = 'ПОЗИЦИЯ: ' + position + ' / ' + latestCars.length;
 }
 $('create').addEventListener('click', () => send({
-  type: 'create', ...playerOptions(), mapId: selectedMapId,
+  type: 'create', ...playerOptions(), atmosphere:lobbyAtmosphere(), mapId: selectedMapId,
   maxPlayers: Number($('capacity').value), mode: $('race-mode').value
 }));
 $('join').addEventListener('click', () => {
@@ -308,6 +340,13 @@ $('join').addEventListener('click', () => {
 });
 $('code-input').addEventListener('keydown', e => { if (e.key === 'Enter') $('join').click(); });
 $('start').addEventListener('click', () => send({ type: 'start' }));
+$('apply-atmosphere').addEventListener('click',()=>{
+  if(!room || room.hostId!==myId || room.status!=='waiting')return;
+  send({type:'atmosphere',atmosphere:{
+    weather:$('room-weather').value,timeOfDay:$('room-time').value,
+    cycle:$('room-cycle').checked
+  }});
+});
 $('rematch').addEventListener('click', () => send({ type: 'rematch' }));
 $('copy').addEventListener('click', async () => {
   if (!room) return;
@@ -548,10 +587,12 @@ function environment(mapId = 'neon-harbor') {
     renderer.toneMappingExposure = 1.6;
     window.addEventListener('resize', resize);
   }
-  scene.add(new THREE.HemisphereLight(0xa2c4e9, TRACK.ground, TRACK.biome === 'desert' ? 2.4 : 1.95));
+  const hemi=new THREE.HemisphereLight(0xa2c4e9, TRACK.ground, TRACK.biome === 'desert' ? 2.4 : 1.95);
+  scene.add(hemi);
   const sun = new THREE.DirectionalLight(TRACK.biome === 'desert' ? 0xffd7a5 : 0xc7e2ff, 1.9);
   sun.position.set(-130, 180, 80);
   scene.add(sun);
+  atmosphereFx=createAtmosphere(scene,hemi,sun,chooseGraphicsQuality($('graphics').value));
   scene.add(box(1400, .12, 1400,
     new THREE.MeshStandardMaterial({ color: TRACK.ground, roughness: 1 }), 0, -.16, 0));
   scene.add(new THREE.Mesh(ringGeometry(TRACK.width), makeRoadMaterial(TRACK)));
@@ -639,6 +680,10 @@ function frame(time) {
   const dt = Math.min(.06, (time - lastFrame) / 1000 || .016);
   lastFrame = time;
   roadClock += dt;
+  if(atmosphereFx){
+    const hour=progressedHour(latestAtmosphere,performance.now()-lastAtmosphereAt);
+    atmosphereFx.update({...latestAtmosphere,hour},dt,camera);
+  }
   framesCount++;framesElapsed+=dt;
   if(framesElapsed>=1){
     $('fps-value').textContent='FPS '+Math.round(framesCount/framesElapsed);
