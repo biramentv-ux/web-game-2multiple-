@@ -17,12 +17,15 @@ function resolveVehicleContacts(cars) {
       let distance = Math.hypot(dx, dz);
       const minimum = COLLISION_RADIUS_M * 2;
       if (distance >= minimum) continue;
+      // Coincident centers still have the full penetration depth.
+      // Use a deterministic normal, but never substitute a fake distance.
       if (distance < .00001) {
         dx = 1;
-        dz = .32;
-        distance = Math.hypot(dx, dz);
+        dz = 0;
+        distance = 0;
       }
-      const nx = dx / distance, nz = dz / distance;
+      const denominator = Math.hypot(dx, dz) || 1;
+      const nx = dx / denominator, nz = dz / denominator;
       const ma = Math.max(600, Number.isFinite(a.massKg) ? a.massKg : DEFAULT_MASS_KG);
       const mb = Math.max(600, Number.isFinite(b.massKg) ? b.massKg : DEFAULT_MASS_KG);
       const invA = 1 / ma, invB = 1 / mb;
