@@ -3,7 +3,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { once } = require('node:events');
 const { WebSocket } = require('ws');
-const { server, wss, rooms } = require('../server');
+const { server, wss, rooms, simulateRoom } = require('../server');
+const { checkpointPosition, MAPS } = require('../src/maps');
 
 function waitFor(ws, type, predicate = () => true) {
   return new Promise((resolve, reject) => {
@@ -51,6 +52,12 @@ test('ten real WebSocket drivers share one chosen map, private QR code, countdow
     assert.equal(meta.cityGraph.edges.length, 84);
     assert.ok(meta.maps.some(map => map.id === 'metro-core'));
     assert.equal(meta.maxPlayers, 10);
+    const catalogResponse = await fetch(origin + '/api/garage');
+    assert.equal(catalogResponse.status, 200);
+    const catalog = await catalogResponse.json();
+    assert.equal(catalog.vehicles.length, 3);
+    assert.equal(catalog.modes.length, 6);
+    assert.equal(catalog.storage, 'local-browser-demo');
 
     const first = waitFor(sockets[0], 'welcome');
     send(sockets[0], {
@@ -76,6 +83,15 @@ test('ten real WebSocket drivers share one chosen map, private QR code, countdow
       assert.equal(joined.code, roomCode);
       assert.equal(joined.slot, slot);
     }
+    const garageUpdate = waitFor(sockets[9], 'room',
+      data => data.players.some(p => p.slot === 9 && p.vehicle === 'aero-r'));
+    send(sockets[9], {type:'garage',vehicle:'aero-r',
+      upgrades:{engine:999,tires:2,brakes:1}});
+    const garageRoom=await garageUpdate;
+    const modified=garageRoom.players.find(p=>p.slot===9);
+    assert.equal(modified.upgrades.engine,0);
+    assert.equal(modified.upgrades.tires,2);
+    assert.equal(modified.upgrades.brakes,1);
     assert.equal(rooms.get(roomCode).players.size, 10);
     assert.deepEqual(Array.from(rooms.get(roomCode).players.values(), p => p.car.slot),
       Array.from({ length: 10 }, (_, i) => i));
@@ -115,6 +131,25 @@ test('ten real WebSocket drivers share one chosen map, private QR code, countdow
     assert.ok(sa.cars[0].wheels.FL.contact !== undefined);
     assert.ok(Number.isFinite(sa.cars[0].wheels.RR.load));
     assert.equal(sa.cars[0].paint, 'red');
+
+    // This result is produced from authoritative map checkpoints, not client x/z.
+    const liveRoom=rooms.get(roomCode);
+    liveRoom.status='racing';
+    liveRoom.raceStartAt=Date.now()-3000;
+    const leader=liveRoom.players.get(created.id).car;
+    leader.checkpoint=7;
+    const finish=checkpointPosition(MAPS['alpine-pass'],7);
+    leader.x=finish.x;
+    leader.z=finish.z;
+    const rewardPromise=waitFor(sockets[0],'career_reward');
+    const resultPromise=waitFor(sockets[9],'room',data=>data.status==='finished');
+    simulateRoom(liveRoom,1/60,Date.now());
+    const [reward,results]=await Promise.all([rewardPromise,resultPromise]);
+    assert.equal(results.winnerId,created.id);
+    assert.equal(results.results.length,10);
+    assert.ok(reward.credits>0);
+    assert.match(reward.rewardId,/^[0-9]{6}:/);
+    assert.equal(liveRoom.status,'finished');
 
     const invalidHostChange = waitFor(sockets[1], 'error');
     send(sockets[1], { type: 'configure', maxPlayers: 2, mapId: 'neon-harbor' });
