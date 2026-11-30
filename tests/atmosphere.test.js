@@ -88,8 +88,7 @@ test('real two-player WebSocket lobby synchronizes weather; only host may edit, 
     const joined=waitFor(guest,'welcome');
     send(guest,{type:'join',code:created.code,name:'Guest'});
     await joined;
-    const incoming=waitFor(guest,'room',x=>x.atmosphere?.weather==='rain'&&x.players.length===2);
-    // Initial room broadcasts may arrive before the waitFor listener. Request host change.
+    // Initial room snapshot already delivered during join; assert host-controlled change below.
     const rejected=waitFor(guest,'error');
     send(guest,{type:'atmosphere',atmosphere:{weather:'clear'}});
     assert.match((await rejected).message,/домакинът/);
