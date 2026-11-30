@@ -36,10 +36,10 @@ const MAPS = Object.freeze({
 });
 
 const TUNINGS = Object.freeze({
-  balanced: Object.freeze({ id: 'balanced', name: 'Баланс', speed: 1, accel: 1, grip: 1, boost: 1 }),
-  grip: Object.freeze({ id: 'grip', name: 'Завои', speed: .96, accel: 1, grip: 1.2, boost: .95 }),
-  speed: Object.freeze({ id: 'speed', name: 'Скорост', speed: 1.13, accel: .92, grip: .86, boost: 1 }),
-  drift: Object.freeze({ id: 'drift', name: 'Дрифт', speed: 1, accel: 1.05, grip: .78, boost: 1.05 })
+  balanced: Object.freeze({ id: 'balanced', name: 'Баланс', speed: 1, accel: 1, grip: 1, boost: 1, suspension: 1, tireGrip: 1, differential: 'lsd' }),
+  grip: Object.freeze({ id: 'grip', name: 'Завои', speed: .96, accel: 1, grip: 1.2, boost: .95, suspension: 1.17, tireGrip: 1.12, differential: 'lsd' }),
+  speed: Object.freeze({ id: 'speed', name: 'Скорост', speed: 1.13, accel: .92, grip: .86, boost: 1, suspension: 1.05, tireGrip: .98, differential: 'open' }),
+  drift: Object.freeze({ id: 'drift', name: 'Дрифт', speed: 1, accel: 1.05, grip: .78, boost: 1.05, suspension: .88, tireGrip: .9, differential: 'locked' })
 });
 const PAINTS = Object.freeze({
   cyan: 0x00e5ff, amber: 0xffc44d, red: 0xff5368, violet: 0xa77bff,
