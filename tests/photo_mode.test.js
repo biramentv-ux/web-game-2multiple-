@@ -54,10 +54,11 @@ test('photo controls are accessible in lobby/waiting/finish; bundled for web and
   for(const id of ['photo-toggle','photo-tools','photo-wide','photo-close','photo-top','photo-capture'])
     assert.match(html,new RegExp('id="'+id+'"'));
   assert.match(app,/from '\/photo_mode\.js'/);
-  assert.match(app,/room\.status==='waiting' \|\| room\.status==='finished'/);
+  assert.match(app,/room\.status\s*===\s*'waiting'\s*\|\|\s*room\.status\s*===\s*'finished'/);
   assert.match(app,/toBlob\(/);
   assert.match(css,/\.photo-mode-active #world/);
   assert.match(worker,/\'\/photo_mode\.js\'/);
   const bundle=fs.readFileSync(path.join(root,'scripts','build_native.mjs'),'utf8');
   assert.match(bundle,/cp\(source,output/);
+  assert.ok(fs.statSync(path.join(root,'mobile','www','photo_mode.js')).size>500);
 });
