@@ -93,8 +93,8 @@ function suspensionStep(p, dt, forwardAccel = 0, lateralAccel = 0, tune = {}, of
   const roadGrip = offroad ? .66 : 1;
   const k = SPRING_N_M * springScale;
   const damper = DAMPER_N_S_M * Math.sqrt(springScale);
-  const frontWeightTransfer = MASS_KG * clamp(finite(forwardAccel), -40, 40) * CG_HEIGHT_M / WHEELBASE_M;
-  const sideWeightTransfer = MASS_KG * clamp(finite(lateralAccel), -40, 40) * CG_HEIGHT_M / TRACK_WIDTH_M;
+  const frontWeightTransfer = MASS_KG * clamp(finite(forwardAccel), -16, 16) * CG_HEIGHT_M / WHEELBASE_M;
+  const sideWeightTransfer = MASS_KG * clamp(finite(lateralAccel), -14, 14) * CG_HEIGHT_M / TRACK_WIDTH_M;
   let totalSpringForce = 0;
   let contactCount = 0;
 
@@ -138,8 +138,8 @@ function suspensionStep(p, dt, forwardAccel = 0, lateralAccel = 0, tune = {}, of
   const grip = clamp(tireGrip * roadGrip * (allLoad / (MASS_KG * GRAVITY)), .18, 2.0);
 
   const alpha = 1 - Math.exp(-dt * 5);
-  p.pitch += (clamp(-forwardAccel * .0048, -.10, .10) - p.pitch) * alpha;
-  p.roll += (clamp(-lateralAccel * .0045, -.14, .14) - p.roll) * alpha;
+  p.pitch += (clamp(forwardAccel * .0011, -.08, .08) - p.pitch) * alpha;
+  p.roll += (clamp(lateralAccel * .0013, -.10, .10) - p.roll) * alpha;
   for (const wheel of WHEELS) {
     const w = p.wheels[wheel.id];
     w.spin += finite(p.speed) * dt / TIRE_RADIUS_M;
