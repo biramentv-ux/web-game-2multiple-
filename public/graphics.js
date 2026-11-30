@@ -65,7 +65,7 @@ function buildDetailedCar(color, kind = 'player') {
     const rim = new THREE.Mesh(rimGeometry,rims);
     rim.rotation.z=Math.PI/2;
     pivot.add(rim);
-    wheels.push({ pivot, tire, rim, front: z>0, turn: 0 });
+    wheels.push({ pivot, tire, rim, front: z>0, id: (z>0 ? 'F' : 'R') + (side<0 ? 'L' : 'R'), turn: 0 });
   }
   if(kind==='police'){
     const lightbar=new THREE.Group();
@@ -83,14 +83,23 @@ function animateCarModel(group, telemetry, dt, seconds) {
   if (!group?.userData?.wheels) return;
   const spin=(telemetry.speed||0)*dt/.48;
   const steer=telemetry.wheelAngle||0;
+  const smoothing=Math.min(1,dt*12);
+  const wheelStates=telemetry.wheels||{};
   for(const w of group.userData.wheels){
     w.tire.rotation.x -= spin;
     w.rim.rotation.x -= spin;
     if(w.front) w.pivot.rotation.y = -steer;
+    const wheel=wheelStates[w.id];
+    if(wheel){
+      const desiredY=.47+(.13-wheel.compression)*.62;
+      w.pivot.position.y=THREE.MathUtils.lerp(w.pivot.position.y,desiredY,smoothing);
+    }
   }
-  // Roll and pitch signal grip loss and acceleration without changing the authoritative transform.
-  const lean=THREE.MathUtils.clamp((telemetry.slip||0)/180,-.085,.085);
-  group.rotation.z=THREE.MathUtils.lerp(group.rotation.z,lean,Math.min(1,dt*6));
+  const lean=THREE.MathUtils.clamp((telemetry.roll||0)+(telemetry.slip||0)/900,-.15,.15);
+  const pitch=THREE.MathUtils.clamp(telemetry.pitch||0,-.12,.12);
+  group.rotation.z=THREE.MathUtils.lerp(group.rotation.z,lean,Math.min(1,dt*7));
+  group.rotation.x=THREE.MathUtils.lerp(group.rotation.x,pitch,Math.min(1,dt*7));
+  group.position.y=THREE.MathUtils.lerp(group.position.y,((telemetry.rideHeight??.69)-.69)*.45,smoothing);
   if(group.userData.kind==='police'){
     const on=Math.floor(seconds*5)%2===0;
     group.userData.lights[0].visible=on;
