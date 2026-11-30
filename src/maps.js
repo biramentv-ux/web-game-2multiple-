@@ -78,12 +78,22 @@ function spawnPosition(mapOrId, slot) {
     yaw: tangent.yaw
   };
 }
+const roadSampleCache = new WeakMap();
+function roadSamples(map) {
+  let points = roadSampleCache.get(map);
+  if (!points) {
+    points = Array.from({ length: 97 }, (_, i) => pointOnTrack(map, i * TAU / 96));
+    roadSampleCache.set(map, points);
+  }
+  return points;
+}
 function nearestRoadPoint(mapOrId, x, z) {
   const map = typeof mapOrId === 'string' ? resolveMap(mapOrId) : mapOrId;
   let best = { distance: Infinity, x: 0, z: 0, progress: 0 };
-  let old = pointOnTrack(map, 0);
-  for (let i = 1; i <= 96; i++) {
-    const next = pointOnTrack(map, i * TAU / 96);
+  const samples = roadSamples(map);
+  let old = samples[0];
+  for (let i = 1; i < samples.length; i++) {
+    const next = samples[i];
     const dx = next.x - old.x, dz = next.z - old.z;
     const lengthSquared = dx * dx + dz * dz || 1;
     const t = clamp(((x - old.x) * dx + (z - old.z) * dz) / lengthSquared, 0, 1);
