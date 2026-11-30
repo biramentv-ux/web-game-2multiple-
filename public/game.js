@@ -2,7 +2,36 @@ import * as THREE from '/vendor/three.module.js';
 
 const $ = id => document.getElementById(id);
 const TAU = Math.PI * 2;
-const TRACK = { rx: 140, rz: 95, width: 27 };
+const FALLBACK_TRACK = { id: 'neon-harbor', name: 'NEON HARBOR', subtitle: 'Нощно пристанище', biome: 'city',
+  rx: 148, rz: 102, width: 30, warp: .08, warp2: .04, lobes: 3, phase: .4, laps: 2,
+  sky: 0x0b1725, ground: 0x182832, road: 0x273440, accent: 0x00e5ff, buildings: 145 };
+const mapCatalog = { [FALLBACK_TRACK.id]: FALLBACK_TRACK };
+let TRACK = FALLBACK_TRACK, selectedMapId = FALLBACK_TRACK.id, renderedMapId = '';
+let latestNPCs = [];
+async function loadMaps() {
+  const response = await fetch('/api/maps', { cache: 'no-store' });
+  if (!response.ok) throw new Error('Maps API unavailable');
+  const data = await response.json();
+  if (!Array.isArray(data.maps) || data.maps.length < 4) throw new Error('Missing map configs');
+  for (const item of data.maps) mapCatalog[item.id] = item;
+}
+function getMap(id) { return mapCatalog[id] || FALLBACK_TRACK; }
+function playerOptions() {
+  return { name: saveName(), paint: $('paint').value, tune: $('tune').value };
+}
+function selectMap(id) {
+  if (!Object.hasOwn(mapCatalog, id) && !document.querySelector('[data-map="' + id + '"]')) return;
+  selectedMapId = id;
+  for (const button of document.querySelectorAll('[data-map]')) {
+    const active = button.dataset.map === id;
+    button.classList.toggle('selected', active);
+    button.setAttribute('aria-pressed', String(active));
+  }
+  if (!room && renderer) environment(id);
+}
+for (const button of document.querySelectorAll('[data-map]')) {
+  button.addEventListener('click', () => selectMap(button.dataset.map));
+}
 let socket, myId = null, room = null, latestCars = [], cameraMode = 0, tiltEnabled = false, tiltSteer = 0;
 let lastFrame = performance.now(), toastTimer, joinedFromUrl = false, scene, camera, renderer, roadClock = 0;
 const carMeshes = new Map();
@@ -36,21 +65,38 @@ function showStage() {
   $('controls').classList.toggle('hidden', !active || room.status === 'finished');
   $('countdown').classList.toggle('hidden', !room || room.status !== 'countdown');
   $('result').classList.toggle('hidden', !room || room.status !== 'finished');
+  $('rematch').classList.toggle('hidden', !room || room.status !== 'finished' || room.hostId !== myId);
   if (!room) return;
+  const map = getMap(room.mapId);
   const players = room.players || [];
-  for (let slot = 0; slot < 2; slot++) {
+  $('roster').replaceChildren();
+  for (let slot = 0; slot < room.maxPlayers; slot++) {
     const player = players.find(p => p.slot === slot);
-    $('seat' + slot).textContent = player ? player.name : 'Изчакване...';
-    $('seat' + slot + '-state').textContent = player ? '●' : '○';
+    const seat = document.createElement('div');
+    seat.className = 'seat' + (!player ? ' unfilled' : '');
+    const idx = document.createElement('span');
+    idx.className = 'seat-index'; idx.textContent = String(slot + 1).padStart(2, '0');
+    const data = document.createElement('div');
+    const label = document.createElement('small'); label.textContent = 'ИГРАЧ ' + (slot + 1);
+    const name = document.createElement('strong'); name.textContent = player ? player.name : 'Свободно място';
+    data.append(label, name);
+    const indicator = document.createElement('span'); indicator.textContent = player ? '●' : '○';
+    seat.append(idx, data, indicator);
+    $('roster').append(seat);
   }
-  $('waiting-message').textContent = players.length === 2
-    ? (room.hostId === myId ? 'И двамата сте готови. Стартирай състезанието!' : 'Свързани сте. Домакинът стартира състезанието.')
-    : 'Изчакване на втори играч...';
-  $('start').disabled = players.length !== 2 || room.hostId !== myId;
+  $('room-spec').textContent = map.name + ' · ' + players.length + '/' + room.maxPlayers +
+    ' играчи · ' + map.laps + ' обиколки · ' + (room.mode === 'pursuit' ? 'POLICE CHASE' : 'CIRCUIT');
+  $('waiting-message').textContent = players.length >= 2
+    ? (room.hostId === myId
+      ? 'Готови сте! Може да започнете или да поканите още хора.'
+      : 'Свързани сте. Изчакване домакинът да стартира.')
+    : 'Изчакване на още поне един играч...';
+  $('start').disabled = players.length < 2 || room.hostId !== myId;
   $('start').textContent = room.hostId === myId ? 'СТАРТИРАЙ СЪСТЕЗАНИЕТО →' : 'ИЗЧАКВАНЕ НА ДОМАКИНА';
-  $('hud-mode').textContent = room.status === 'finished' ? 'FINISH' : room.status === 'countdown' ? 'GET READY' : 'CIRCUIT RACE';
-  const opponent = players.find(p => p.id !== myId);
-  $('opponent').textContent = opponent ? 'RIVAL: ' + opponent.name : 'ЧАКАМЕ ПРОТИВНИК';
+  $('race-map').textContent = 'DYRAK // ' + map.name;
+  $('hud-mode').textContent = room.status === 'finished' ? 'FINISH' :
+    room.status === 'countdown' ? 'GET READY' : (room.mode === 'pursuit' ? 'POLICE PURSUIT' : 'CIRCUIT RACE');
+  $('opponent').textContent = players.length + ' / ' + room.maxPlayers + ' СЪСТЕЗАТЕЛИ';
   if (room.status === 'finished') {
     $('result').textContent = room.winnerId === myId ? '🏁 ПОБЕДА!' : '🏁 ФИНАЛ';
   }
@@ -73,7 +119,7 @@ function connect() {
       if (!joinedFromUrl && /^[0-9]{6}$/.test(code || '')) {
         joinedFromUrl = true;
         $('code-input').value = code;
-        send({ type: 'join', code, name: saveName() });
+        send({ type: 'join', code, ...playerOptions() });
       }
     } else if (data.type === 'welcome') {
       myId = data.id;
@@ -81,9 +127,11 @@ function connect() {
       history.replaceState(null, '', '?room=' + encodeURIComponent(data.code));
     } else if (data.type === 'room') {
       room = data;
+      if (renderedMapId !== data.mapId) environment(data.mapId);
       showStage();
     } else if (data.type === 'state') {
-      latestCars = data.cars;
+      latestCars = data.cars || [];
+      latestNPCs = data.npcs || [];
       refreshHud();
     } else if (data.type === 'error') {
       toast(data.message);
@@ -91,7 +139,7 @@ function connect() {
     }
   };
   socket.onclose = () => {
-    room = null; latestCars = []; myId = null;
+    room = null; latestCars = []; latestNPCs = []; myId = null;
     $('network').classList.remove('online');
     $('network').lastChild.textContent = ' OFFLINE';
     showStage();
@@ -102,20 +150,27 @@ function connect() {
 }
 function refreshHud() {
   const self = latestCars.find(p => p.id === myId);
-  if (self) {
-    $('speed').textContent = String(Math.round(Math.abs(self.speed) * 3.6)).padStart(3, '0');
-    $('nitro-fill').style.width = self.nitro + '%';
-    $('progress').textContent = self.checkpoint + ' / 4';
-  }
+  if (!self) return;
+  $('speed').textContent = String(Math.round(Math.abs(self.speed) * 3.6)).padStart(3, '0');
+  $('nitro-fill').style.width = self.nitro + '%';
+  $('progress').textContent = self.checkpoint + ' / ' + (getMap(room?.mapId).laps * 4);
+  $('damage').textContent = 'ЩЕТИ: ' + self.damage + '%';
+  const position = latestCars.slice().sort((a, b) =>
+    b.checkpoint - a.checkpoint || b.speed - a.speed).findIndex(p => p.id === myId) + 1;
+  $('position').textContent = 'ПОЗИЦИЯ: ' + position + ' / ' + latestCars.length;
 }
-$('create').addEventListener('click', () => send({ type: 'create', name: saveName() }));
+$('create').addEventListener('click', () => send({
+  type: 'create', ...playerOptions(), mapId: selectedMapId,
+  maxPlayers: Number($('capacity').value), mode: $('race-mode').value
+}));
 $('join').addEventListener('click', () => {
   const code = $('code-input').value.trim();
   if (!/^[0-9]{6}$/.test(code)) return toast('Въведи точно 6 цифри.');
-  send({ type: 'join', code, name: saveName() });
+  send({ type: 'join', code, ...playerOptions() });
 });
 $('code-input').addEventListener('keydown', e => { if (e.key === 'Enter') $('join').click(); });
 $('start').addEventListener('click', () => send({ type: 'start' }));
+$('rematch').addEventListener('click', () => send({ type: 'rematch' }));
 $('copy').addEventListener('click', async () => {
   if (!room) return;
   try { await navigator.clipboard.writeText(linkForRoom(room.code)); toast('Линкът е копиран.'); }
@@ -123,7 +178,7 @@ $('copy').addEventListener('click', async () => {
 });
 function leave() {
   send({ type: 'leave' });
-  room = null; latestCars = []; joinedFromUrl = true;
+  room = null; latestCars = []; latestNPCs = []; joinedFromUrl = true;
   history.replaceState(null, '', location.pathname);
   showStage();
 }
@@ -376,9 +431,17 @@ function frame(time) {
   requestAnimationFrame(frame);
 }
 try {
-  environment();
-  requestAnimationFrame(frame);
-  connect();
+  loadMaps().then(() => {
+    environment(selectedMapId);
+    requestAnimationFrame(frame);
+    connect();
+  }).catch(err => {
+    console.error(err);
+    environment(selectedMapId);
+    requestAnimationFrame(frame);
+    connect();
+    toast('Не успях да заредя картите. Проверете сървъра.');
+  });
 } catch (err) {
   console.error(err);
   toast('Устройството не поддържа WebGL или 3D визуализацията е блокирана.');
