@@ -7,6 +7,7 @@ import { createNetworkMeter, readGamepad, extrapolateCar, createAdaptiveQuality 
 import { createRacingAudio } from '/audio.js';
 import { createSettings } from '/settings.js';
 import { createAtmosphere, readAtmosphere, progressedHour } from '/atmosphere.js';
+import { createPhotoMode } from '/photo_mode.js';
 
 const $ = id => document.getElementById(id);
 const TAU = Math.PI * 2;
@@ -77,6 +78,8 @@ const careerUI = createCareerUI({
 });
 const audio=createRacingAudio();
 const settings=createSettings($);
+const photoMode=createPhotoMode();
+const photoPointers=new Map();
 const netMeter=createNetworkMeter();
 let inputSequence=0,pingNonce=0,reconnectAttempts=0,lastSnapshotAt=0,framesCount=0,framesElapsed=0;
 let snapshotHistory=[];
@@ -127,6 +130,17 @@ function setRoomCode(code) {
   $('hud-code').textContent = code;
   $('qr').src = apiUrl('/api/qr?room=' + encodeURIComponent(code));
 }
+function syncPhotoAvailability() {
+  // Photo mode is client-only and does not pause a live authoritative race.
+  const allowed=!room || room.status === 'waiting' || room.status === 'finished';
+  if(!allowed && photoMode.active)photoMode.exit();
+  if(!photoMode.active)photoPointers.clear();
+  document.body.classList.toggle('photo-mode-active',photoMode.active);
+  $('photo-toggle').classList.toggle('hidden',!allowed);
+  $('photo-toggle').setAttribute('aria-expanded',String(photoMode.active));
+  $('photo-toggle').textContent=photoMode.active?'✕ ЗАТВОРИ ФОТО РЕЖИМА':'📸 ФОТО РЕЖИМ';
+  $('photo-tools').classList.toggle('hidden',!photoMode.active);
+}
 function showStage() {
   const active = !!room && ['countdown', 'racing', 'finished'].includes(room.status);
   $('lobby').classList.toggle('hidden', !!room);
@@ -137,6 +151,7 @@ function showStage() {
   $('result').classList.toggle('hidden', !room || room.status !== 'finished');
   $('rematch').classList.toggle('hidden', !room || room.status !== 'finished' || room.hostId !== myId);
   $('pursuit-banner').classList.toggle('hidden', !room || !active || room.mode !== 'pursuit');
+  syncPhotoAvailability();
   if (!room) return;
   const map = getMap(room.mapId);
   const players = room.players || [];
@@ -354,6 +369,7 @@ $('copy').addEventListener('click', async () => {
   catch { toast(linkForRoom(room.code)); }
 });
 function leave() {
+  photoMode.exit();
   clearSession();
   send({ type: 'leave' });
   room = null; latestCars = []; latestNPCs = []; lastBusted = false; joinedFromUrl = true;
@@ -363,6 +379,88 @@ function leave() {
 $('leave').addEventListener('click', leave);
 $('hud-menu').addEventListener('click', leave);
 $('camera').addEventListener('click', () => { cameraMode = (cameraMode + 1) % 3; });
+
+// The world canvas receives gestures only while photo mode is active.
+// Race controls and authoritative simulation are unchanged.
+$('photo-toggle').addEventListener('click',()=>{
+  if(photoMode.active)photoMode.exit();
+  else if(!room || room.status==='waiting' || room.status==='finished')
+    photoMode.enter(room?.status==='finished' && carMeshes.has(myId));
+  syncPhotoAvailability();
+});
+for(const [id,preset] of [['photo-wide','wide'],['photo-close','close'],['photo-top','top']]){
+  $(id).addEventListener('click',()=>{
+    photoMode.preset(preset,room?.status==='finished' && carMeshes.has(myId));
+  });
+}
+const photoCanvas=$('world');
+photoCanvas.addEventListener('pointerdown',event=>{
+  if(!photoMode.active)return;
+  event.preventDefault();
+  photoCanvas.setPointerCapture(event.pointerId);
+  photoPointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
+});
+photoCanvas.addEventListener('pointermove',event=>{
+  const previous=photoPointers.get(event.pointerId);
+  if(!photoMode.active || !previous)return;
+  event.preventDefault();
+  if(photoPointers.size===1)
+    photoMode.orbit(event.clientX-previous.x,event.clientY-previous.y);
+  else if(photoPointers.size>=2){
+    const other=[...photoPointers.entries()].find(([id])=>id!==event.pointerId)?.[1];
+    if(other){
+      const oldGap=Math.hypot(previous.x-other.x,previous.y-other.y);
+      const newGap=Math.hypot(event.clientX-other.x,event.clientY-other.y);
+      photoMode.zoom((oldGap-newGap)*.45);
+    }
+  }
+  photoPointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
+});
+for(const name of ['pointerup','pointercancel','lostpointercapture']){
+  photoCanvas.addEventListener(name,event=>photoPointers.delete(event.pointerId));
+}
+photoCanvas.addEventListener('wheel',event=>{
+  if(!photoMode.active)return;
+  event.preventDefault();
+  photoMode.zoom(event.deltaY*.23);
+},{passive:false});
+window.addEventListener('keydown',event=>{
+  if(event.code==='Escape' && photoMode.active){
+    event.preventDefault();
+    photoMode.exit();
+    syncPhotoAvailability();
+  }
+});
+$('photo-capture').addEventListener('click',()=>{
+  if(!photoMode.active || !renderer || !scene || !camera)return;
+  // Render immediately before reading the frame. Nothing is sent to the server.
+  try {
+    renderer.render(scene,camera);
+    renderer.domElement.toBlob(async blob=>{
+      if(!blob){toast('Браузърът не успя да създаде снимка.');return;}
+      const name='DyrakRacing-'+new Date().toISOString().replaceAll(':','-')+'.png';
+      try {
+        if(typeof File==='function' && typeof navigator.share==='function' &&
+            typeof navigator.canShare==='function'){
+          const file=new File([blob],name,{type:'image/png'});
+          if(navigator.canShare({files:[file]})){
+            try{
+              await navigator.share({files:[file],title:'Dyrak Racing'});
+              toast('Снимката е споделена.');
+              return;
+            }catch(error){if(error?.name==='AbortError')return;}
+          }
+        }
+        const url=URL.createObjectURL(blob);
+        const link=document.createElement('a');
+        link.href=url;link.download=name;
+        document.body.append(link);link.click();link.remove();
+        setTimeout(()=>URL.revokeObjectURL(url),30000);
+        toast('PNG изображението е подготвено за изтегляне.');
+      }catch{toast('Браузърът блокира запазването на снимката.');}
+    },'image/png');
+  }catch{toast('Създаването на снимка не се поддържа на това устройство.');}
+});
 $('audio').addEventListener('click', async()=>{
   try{
     const enabled=await audio.toggle();
@@ -695,7 +793,15 @@ function frame(time) {
   const self = carMeshes.get(myId);
   const desired = new THREE.Vector3();
   const focus = new THREE.Vector3();
-  if (self && room && ['racing', 'countdown', 'finished'].includes(room.status)) {
+  if(photoMode.active){
+    const anchor=(room?.status==='finished' && self)
+      ? {x:self.position.x,y:2,z:self.position.z} : {x:0,y:10,z:0};
+    const shot=photoMode.view(anchor);
+    desired.set(shot.x,shot.y,shot.z);
+    focus.set(shot.target.x,shot.target.y,shot.target.z);
+    camera.fov+=(56-camera.fov)*Math.min(1,dt*4);
+    camera.updateProjectionMatrix();
+  } else if (self && room && ['racing', 'countdown', 'finished'].includes(room.status)) {
     const yaw = self.rotation.y;
     const far = cameraMode === 2 ? 3 : cameraMode === 1 ? 22 : 15;
     const up = cameraMode === 2 ? 2.5 : cameraMode === 1 ? 12 : 7;
