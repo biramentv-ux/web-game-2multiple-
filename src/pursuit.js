@@ -45,7 +45,7 @@ function updatePursuit(npcs,dt,map,players){
       p.pursuitState='chase';p.escaped=false;p.escapeProgress=0;
       p.heat=clamp(p.heat+.09*dt,0,5);
       p.pursuitScore+=Math.abs(p.speed||0)*dt*.045;
-    }else if(p.heat>0){
+    }else if(p.heat>0||p.pursuitState==='search'){
       if(!visible||nearest>75){
         p.pursuitState='search';
         p.escapeProgress=clamp(p.escapeProgress+dt,0,10);
