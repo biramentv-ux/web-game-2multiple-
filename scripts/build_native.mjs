@@ -1,0 +1,25 @@
+import { cp, copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { resolve, join } from 'node:path';
+
+// This script packages FIRST-PARTY web assets into a local native WebView.
+// Native WSS/API calls continue over HTTPS to the existing Render backend.
+// No Capacitor server.url: remote code is not the native app entrypoint.
+const root=resolve(import.meta.dirname,'..');
+const source=join(root,'public');
+const output=join(root,'mobile','www');
+const server=(process.env.DYRAK_PUBLIC_ORIGIN || 'https://dyrak-racing-multiplayer.onrender.com')
+  .replace(/\/$/,'');
+if(!/^https:\/\/[a-z0-9.-]+(?::443)?$/i.test(server))
+  throw new Error('DYRAK_PUBLIC_ORIGIN must be an HTTPS origin without path or credentials');
+await rm(output,{recursive:true,force:true});
+await mkdir(output,{recursive:true});
+await cp(source,output,{recursive:true,force:true});
+await mkdir(join(output,'vendor'),{recursive:true});
+await copyFile(join(root,'node_modules','three','build','three.module.js'),
+  join(output,'vendor','three.module.js'));
+const htmlPath=join(output,'index.html');
+const html=await readFile(htmlPath,'utf8');
+if(!html.includes('<head>'))throw new Error('Native app HTML has no <head>');
+const replacement=`<head><script>window.DYRAK_SERVER_ORIGIN=${JSON.stringify(server)};window.DYRAK_NATIVE_BUILD=true;</script>`;
+await writeFile(htmlPath,html.replace('<head>',replacement));
+console.log('Native web bundle ready: '+output+' | backend: '+server);
