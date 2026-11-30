@@ -1,3 +1,4 @@
+import { apiUrl } from '/runtime.js';
 /** Browser-only career demonstration. No accounts or trusted cloud economy yet. */
 const KEY='dyrak-career-v1';
 const STARTER='street-fox';
@@ -57,7 +58,7 @@ export function createCareerUI({onChange=()=>{}}={}) {
   function notify(){persist();render();onChange(loadout());}
   async function init() {
     try {
-      const resp=await fetch('/api/garage',{cache:'no-store'});
+      const resp=await fetch(apiUrl('/api/garage'),{cache:'no-store'});
       if(!resp.ok)throw Error('Garage unavailable');
       catalog=await resp.json();
       $('vehicle').replaceChildren();
