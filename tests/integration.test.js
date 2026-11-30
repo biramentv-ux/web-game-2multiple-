@@ -3,11 +3,11 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { once } = require('node:events');
 const { WebSocket } = require('ws');
-const { server, wss } = require('../server');
+const { server, wss, rooms } = require('../server');
 
 function waitFor(ws, type, predicate = () => true) {
   return new Promise((resolve, reject) => {
-    const timer = setTimeout(() => { cleanup(); reject(new Error('Timeout waiting for ' + type)); }, 5000);
+    const timer = setTimeout(() => { cleanup(); reject(new Error('Timeout waiting for ' + type)); }, 8000);
     function cleanup() { clearTimeout(timer); ws.off('message', onMessage); }
     function onMessage(buffer) {
       let value;
@@ -17,43 +17,87 @@ function waitFor(ws, type, predicate = () => true) {
     ws.on('message', onMessage);
   });
 }
-test('two real sockets join the same room, QR link exists, and countdown is shared', async () => {
+function send(ws, data) { ws.send(JSON.stringify(data)); }
+test('ten real WebSocket drivers share one chosen map, private QR code, countdown, and synchronized AI traffic', async () => {
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   const port = server.address().port;
   const origin = 'http://127.0.0.1:' + port;
-  const a = new WebSocket('ws://127.0.0.1:' + port + '/ws');
-  const b = new WebSocket('ws://127.0.0.1:' + port + '/ws');
+  const sockets = Array.from({ length: 11 }, () => new WebSocket('ws://127.0.0.1:' + port + '/ws'));
   try {
-    await Promise.all([once(a, 'open'), once(b, 'open')]);
-    const first = waitFor(a, 'welcome');
-    a.send(JSON.stringify({ type: 'create', name: 'Alpha' }));
+    await Promise.all(sockets.map(s => once(s, 'open')));
+    const mapsResponse = await fetch(origin + '/api/maps');
+    assert.equal(mapsResponse.status, 200);
+    const meta = await mapsResponse.json();
+    assert.equal(meta.maps.length, 4);
+    assert.equal(meta.maxPlayers, 10);
+
+    const first = waitFor(sockets[0], 'welcome');
+    send(sockets[0], {
+      type: 'create', name: 'HOST', mapId: 'red-canyon', maxPlayers: 10,
+      mode: 'pursuit', paint: 'red', tune: 'speed'
+    });
     const created = await first;
     assert.match(created.code, /^[0-9]{6}$/);
-    const second = waitFor(b, 'welcome');
-    b.send(JSON.stringify({ type: 'join', name: 'Beta', code: created.code }));
-    const joined = await second;
-    assert.equal(joined.code, created.code);
-    const qr = await fetch(origin + '/api/qr?room=' + created.code);
+    const roomCode = created.code;
+    assert.equal(rooms.get(roomCode).maxPlayers, 10);
+    assert.equal(rooms.get(roomCode).mapId, 'red-canyon');
+
+    const qr = await fetch(origin + '/api/qr?room=' + roomCode);
     assert.equal(qr.status, 200);
     assert.match(await qr.text(), /<svg/);
-    const roomA = waitFor(a, 'room', r => r.status === 'countdown');
-    const roomB = waitFor(b, 'room', r => r.status === 'countdown');
-    a.send(JSON.stringify({ type: 'start' }));
-    const [r1, r2] = await Promise.all([roomA, roomB]);
-    assert.equal(r1.players.length, 2);
-    assert.equal(r2.countdownUntil, r1.countdownUntil);
-    const stateA = waitFor(a, 'state', s => s.cars.length === 2);
-    const stateB = waitFor(b, 'state', s => s.cars.length === 2);
-    a.send(JSON.stringify({ type: 'input', input: { throttle: 1, steer: .2 } }));
-    const [s1, s2] = await Promise.all([stateA, stateB]);
-    assert.deepEqual(s1.cars.map(c => c.id), s2.cars.map(c => c.id));
-    const missing = await fetch(origin + '/api/qr?room=000000');
-    // The random room number could itself be 000000, so only reject if not the issued code.
-    if (created.code !== '000000') assert.equal(missing.status, 404);
+    const missing = await fetch(origin + '/api/qr?room=not-a-code');
+    assert.equal(missing.status, 404);
+
+    for (let slot = 1; slot < 10; slot++) {
+      const promised = waitFor(sockets[slot], 'welcome');
+      send(sockets[slot], { type: 'join', name: 'RACER-' + slot, code: roomCode });
+      const joined = await promised;
+      assert.equal(joined.code, roomCode);
+      assert.equal(joined.slot, slot);
+    }
+    assert.equal(rooms.get(roomCode).players.size, 10);
+    assert.deepEqual(Array.from(rooms.get(roomCode).players.values(), p => p.car.slot),
+      Array.from({ length: 10 }, (_, i) => i));
+    const denied = waitFor(sockets[10], 'error');
+    send(sockets[10], { type: 'join', name: 'OVERFLOW', code: roomCode });
+    assert.match((await denied).message, /пълна/);
+
+    // The host can switch the course before start. Everyone gets one shared selection.
+    const changed = waitFor(sockets[9], 'room', data => data.mapId === 'alpine-pass');
+    send(sockets[0], { type: 'configure', maxPlayers: 10, mapId: 'alpine-pass', mode: 'pursuit' });
+    const config = await changed;
+    assert.equal(config.players.length, 10);
+    assert.equal(config.laps, 2);
+    assert.equal(config.mode, 'pursuit');
+
+    const countdownHost = waitFor(sockets[0], 'room', data => data.status === 'countdown');
+    const countdownLast = waitFor(sockets[9], 'room', data => data.status === 'countdown');
+    send(sockets[0], { type: 'start' });
+    const [a, b] = await Promise.all([countdownHost, countdownLast]);
+    assert.equal(a.players.length, 10);
+    assert.equal(a.countdownUntil, b.countdownUntil);
+    assert.equal(a.mapId, b.mapId);
+
+    const rejectedLate = waitFor(sockets[10], 'error');
+    send(sockets[10], { type: 'join', name: 'TOO LATE', code: roomCode });
+    assert.match((await rejectedLate).message, /започнало/);
+
+    const stateHost = waitFor(sockets[0], 'state', data => data.cars.length === 10 && data.npcs.length === 7);
+    const stateLast = waitFor(sockets[9], 'state', data => data.cars.length === 10 && data.npcs.length === 7);
+    send(sockets[9], { type: 'input', input: { throttle: 1, steer: .2, nitro: true } });
+    const [sa, sb] = await Promise.all([stateHost, stateLast]);
+    assert.deepEqual(sa.cars.map(car => car.id), sb.cars.map(car => car.id));
+    assert.equal(sa.npcs.filter(n => n.kind === 'police').length, 2);
+    assert.equal(sa.cars[0].tune, 'speed');
+    assert.equal(sa.cars[0].paint, 'red');
+
+    const invalidHostChange = waitFor(sockets[1], 'error');
+    send(sockets[1], { type: 'configure', maxPlayers: 2, mapId: 'neon-harbor' });
+    assert.match((await invalidHostChange).message, /домакинът/);
   } finally {
-    a.close(); b.close();
-    await Promise.all([once(a, 'close'), once(b, 'close')]);
+    for (const ws of sockets) if (ws.readyState === WebSocket.OPEN) ws.close();
+    await Promise.all(sockets.map(ws => ws.readyState === WebSocket.CLOSED ? Promise.resolve() : once(ws, 'close')));
     await new Promise(resolve => wss.close(resolve));
     await new Promise(resolve => server.close(resolve));
   }
