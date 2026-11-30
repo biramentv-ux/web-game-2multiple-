@@ -6,6 +6,8 @@ const {
   spawnPosition, distanceToRoad, checkpointPosition
 } = require('./maps');
 
+const { stepVehicle } = require('./vehicle_engine');
+
 const TAU = 2 * Math.PI;
 const MAX_NAME = 18;
 function clamp(value, low, high) { return Math.min(high, Math.max(low, value)); }
@@ -20,7 +22,8 @@ function safeInput(value) {
     brake: clamp(Number.isFinite(v.brake) ? v.brake : 0, 0, 1),
     steer: clamp(Number.isFinite(v.steer) ? v.steer : 0, -1, 1),
     nitro: v.nitro === true,
-    handbrake: v.handbrake === true
+    handbrake: v.handbrake === true,
+    focus: v.focus === true
   };
 }
 function makePlayer(id, name, slot, mapId = DEFAULT_MAP_ID, paint, tune) {
@@ -31,6 +34,8 @@ function makePlayer(id, name, slot, mapId = DEFAULT_MAP_ID, paint, tune) {
   return {
     id, name: safeName(name), slot, mapId, paint: paintId, tune: tuneId,
     color: PAINTS[paintId], ...pos, speed: 0, nitro: 100, damage: 0,
+    vx: 0, vz: 0, yawRate: 0, wheelAngle: 0, slip: 0, focus: 100, gear: 1, rpm: 950,
+    impact: 0, heat: 0, bustProgress: 0, busted: false,
     checkpoint: 0, finishedAt: null, input: safeInput()
   };
 }
@@ -40,38 +45,11 @@ function resetPlayer(player, mapId = player.mapId) {
   ));
 }
 function stepPlayer(p, dt, map = resolveMap(p.mapId)) {
-  dt = clamp(dt, 0, .07);
-  const input = safeInput(p.input);
-  const tune = TUNINGS[p.tune] || TUNINGS.balanced;
-  const offroad = distanceToRoad(map, p.x, p.z) > map.width / 2 + 2;
-  const boosting = input.nitro && p.nitro > 0 && input.throttle > .1;
-  const maxSpeed = (boosting ? 88 : 67) * tune.speed * (1 - p.damage * .001);
-  const acceleration = (boosting ? 41 * tune.boost : 27) * tune.accel;
-  const resistance = Math.abs(p.speed) * .22 + 3.5;
-  if (input.throttle) p.speed += (acceleration * input.throttle - resistance) * dt;
-  else if (input.brake && p.speed < 2) p.speed -= 11 * input.brake * dt;
-  else p.speed -= Math.sign(p.speed) * Math.min(Math.abs(p.speed), resistance * dt);
-  if (input.brake && p.speed > 0) p.speed = Math.max(0, p.speed - 49 * input.brake * dt);
-  p.speed = clamp(p.speed, -12, maxSpeed);
-
-  const steerScale = .25 + .75 * clamp(Math.abs(p.speed) / 24, 0, 1);
-  p.yaw += input.steer * (input.handbrake ? 2.75 : 1.7) * tune.grip
-    * steerScale * dt * (p.speed >= 0 ? 1 : -1);
-  p.yaw = ((p.yaw % TAU) + TAU) % TAU;
-  p.x += Math.sin(p.yaw) * p.speed * dt;
-  p.z += Math.cos(p.yaw) * p.speed * dt;
-  p.x = clamp(p.x, -580, 580);
-  p.z = clamp(p.z, -480, 480);
-
-  if (offroad) {
-    p.speed *= (1 - 1.2 * dt);
-    p.damage = clamp(p.damage + .025 * dt, 0, 100);
-  }
-  p.nitro = clamp(p.nitro + (boosting ? -32 : 9) * dt, 0, 100);
+  return stepVehicle(p, safeInput(p.input), dt, map, TUNINGS[p.tune] || TUNINGS.balanced);
 }
 function updateCheckpoint(p, map = resolveMap(p.mapId)) {
   const total = CHECKPOINT_ANGLES.length * map.laps;
-  if (p.finishedAt !== null || p.checkpoint >= total) return false;
+  if (p.finishedAt !== null || p.busted || p.checkpoint >= total) return false;
   const point = checkpointPosition(map, p.checkpoint);
   if (Math.hypot(p.x - point.x, p.z - point.z) < Math.max(22, map.width * .74)) {
     p.checkpoint++;
@@ -83,7 +61,10 @@ function publicPlayer(p) {
   return {
     id: p.id, name: p.name, slot: p.slot, color: p.color, paint: p.paint, tune: p.tune,
     x: p.x, z: p.z, yaw: p.yaw, speed: p.speed, damage: Math.round(p.damage),
-    nitro: Math.round(p.nitro), checkpoint: p.checkpoint, finishedAt: p.finishedAt
+    nitro: Math.round(p.nitro), focus: Math.round(p.focus), heat: Number(p.heat.toFixed(1)),
+    bustProgress: Math.round(p.bustProgress), busted: !!p.busted,
+    rpm: Math.round(p.rpm), gear: p.gear, slip: Math.round(p.slip), impact: Math.round(p.impact),
+    wheelAngle: Number(p.wheelAngle.toFixed(3)), checkpoint: p.checkpoint, finishedAt: p.finishedAt
   };
 }
 function createNPCs(mapOrId, mode = 'circuit') {
@@ -126,13 +107,33 @@ function stepNPCs(npcs, dt, map, players) {
       npc.z += Math.cos(npc.yaw) * npc.speed * dt;
     }
   }
-  // Lightweight contact response for traffic/pursuit. Not rigid-body physics.
+  // Simplified police heat and bust mechanic. Heat is per-driver, server-owned.
   for (const p of players) {
+    let nearestPolice = Infinity;
     for (const npc of npcs) {
-      if (Math.hypot(p.x - npc.x, p.z - npc.z) < 3.9) {
-        p.speed *= (1 - 2 * dt);
-        p.damage = clamp(p.damage + 4 * dt, 0, 100);
+      if (npc.kind === 'police') {
+        nearestPolice = Math.min(nearestPolice, Math.hypot(p.x - npc.x, p.z - npc.z));
       }
+      if (Math.hypot(p.x - npc.x, p.z - npc.z) < 3.9) {
+        const impact = Math.max(0, Math.abs(p.speed - npc.speed));
+        p.vx *= 1 - .55 * dt;
+        p.vz *= 1 - .55 * dt;
+        p.damage = clamp(p.damage + (3 + impact * .3) * dt, 0, 100);
+        p.impact = Math.max(p.impact, clamp(impact / 45 * 100, 0, 100));
+      }
+    }
+    if (nearestPolice === Infinity) {
+      p.heat = Math.max(0, p.heat - .10 * dt);
+      p.bustProgress = 0;
+      continue;
+    }
+    const wanted = nearestPolice < 145 && Math.abs(p.speed) > 12;
+    p.heat = clamp(p.heat + (wanted ? .043 : -.13) * dt, 0, 5);
+    if (nearestPolice < 8 && Math.abs(p.speed) < 4 && !p.busted) {
+      p.bustProgress = clamp(p.bustProgress + 23 * dt, 0, 100);
+      if (p.bustProgress >= 100) { p.busted = true; p.speed = 0; p.vx = 0; p.vz = 0; }
+    } else {
+      p.bustProgress = clamp(p.bustProgress - 18 * dt, 0, 100);
     }
   }
 }
@@ -146,7 +147,9 @@ function separateCars(players) {
       const push = (3.2 - d) * .5;
       a.x += x * push; a.z += z * push;
       b.x -= x * push; b.z -= z * push;
-      a.speed *= .97; b.speed *= .97;
+      a.vx *= .94; a.vz *= .94; b.vx *= .94; b.vz *= .94;
+      a.damage = clamp(a.damage + .08, 0, 100);
+      b.damage = clamp(b.damage + .08, 0, 100);
     }
   }
 }
