@@ -40,7 +40,7 @@ const pressed = {
   left: false, right: false, throttle: false, brake: false,
   nitro: false, handbrake: false, focus: false
 };
-let radarTick = 0, soundContext = null, soundOscillator = null, soundGain = null, soundActive = false;
+let radarTick = 0, soundContext = null, soundOscillator = null, soundGain = null, soundActive = false, lastBusted = false;
 
 function toast(message) {
   $('toast').textContent = message;
@@ -147,7 +147,7 @@ function connect() {
     }
   };
   socket.onclose = () => {
-    room = null; latestCars = []; latestNPCs = []; myId = null;
+    room = null; latestCars = []; latestNPCs = []; myId = null; lastBusted = false;
     $('network').classList.remove('online');
     $('network').lastChild.textContent = ' OFFLINE';
     showStage();
@@ -169,7 +169,8 @@ function refreshHud() {
   $('heat-fill').style.width = Math.min(100, (self.heat || 0) * 20) + '%';
   $('focus-value').textContent = (self.focus ?? 100) + '%';
   $('focus-fill').style.width = (self.focus ?? 100) + '%';
-  if (self.busted && room?.status === 'racing') toast('Полицията те залови. Изчакай финала.');
+  if (self.busted && !lastBusted && room?.status === 'racing') toast('Полицията те залови. Изчакай финала.');
+  lastBusted = !!self.busted;
   if (soundActive && soundOscillator && soundContext && soundGain) {
     const t = soundContext.currentTime;
     soundOscillator.frequency.setTargetAtTime(40 + (self.rpm || 950) / 52, t, .06);
@@ -198,7 +199,7 @@ $('copy').addEventListener('click', async () => {
 });
 function leave() {
   send({ type: 'leave' });
-  room = null; latestCars = []; latestNPCs = []; joinedFromUrl = true;
+  room = null; latestCars = []; latestNPCs = []; lastBusted = false; joinedFromUrl = true;
   history.replaceState(null, '', location.pathname);
   showStage();
 }
@@ -411,7 +412,10 @@ function clearOldScene() {
     if (object.geometry) object.geometry.dispose();
     if (object.material) {
       const materials = Array.isArray(object.material) ? object.material : [object.material];
-      for (const material of materials) material.dispose();
+      for (const material of materials) {
+        if (material.map) material.map.dispose();
+        material.dispose();
+      }
     }
   });
   carMeshes.clear();
