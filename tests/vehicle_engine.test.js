@@ -15,6 +15,7 @@ test('vehicle acceleration, nitro boost, wheel angle and braking use finite velo
   const boosted = makePlayer('boost', 'Boost', 0);
   run(base, 70, { throttle: 1 });
   run(boosted, 70, { throttle: 1, nitro: true });
+  console.log('PHYSICS_DEBUG', JSON.stringify({base,boosted,road:roadSurface(MAPS[base.mapId],base.x,base.z)}));
   assert.ok(base.speed > 2, 'engine must accelerate');
   assert.ok(boosted.speed > base.speed, 'nitro adds acceleration');
   assert.ok(boosted.nitro < 100);
