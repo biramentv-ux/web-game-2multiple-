@@ -25,6 +25,13 @@ const ROOM_TTL_MS = 90 * 60 * 1000;
 const publicDir = path.join(__dirname, 'public');
 const rooms = new Map();
 const buckets = new Map();
+const MOBILE_WEBVIEW_ORIGINS=new Set([
+  'capacitor://localhost','http://localhost','https://localhost'
+]);
+function corsHeader(req){
+  const origin=req.headers.origin;
+  return MOBILE_WEBVIEW_ORIGINS.has(origin) ? origin : null;
+}
 const MIME = {
   '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml',
   '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json',
@@ -73,8 +80,10 @@ function clientOrigin(req) {
   if (!/^[a-z0-9.-]+(?::[0-9]{1,5})?$/i.test(rawHost)) throw new Error('Invalid Host');
   return (req.socket.encrypted || req.headers['x-forwarded-proto'] === 'https' ? 'https://' : 'http://') + rawHost;
 }
-function json(res, status, data) {
+function json(res, status, data, req = null) {
+  const nativeOrigin=req&&corsHeader(req);
   res.writeHead(status, {
+    ...(nativeOrigin ? {'access-control-allow-origin':nativeOrigin,'vary':'Origin'} : {}),
     'content-type': 'application/json; charset=utf-8',
     'cache-control': 'no-store', 'x-content-type-options': 'nosniff'
   });
@@ -104,20 +113,29 @@ function serveFile(req, res) {
   });
 }
 const server = http.createServer(async (req, res) => {
+  if(req.method==='OPTIONS' && req.url.startsWith('/api/')) {
+    const nativeOrigin=corsHeader(req);
+    res.writeHead(nativeOrigin?204:403,{
+      ...(nativeOrigin?{'access-control-allow-origin':nativeOrigin}:{}),
+      'access-control-allow-methods':'GET, HEAD, OPTIONS',
+      'access-control-allow-headers':'content-type',
+      'vary':'Origin'
+    });return res.end();
+  }
   if (req.method !== 'GET' && req.method !== 'HEAD') return json(res, 405, { error: 'Method not allowed' });
   let url;
   try { url = new URL(req.url, 'http://localhost'); }
   catch { return json(res, 400, { error: 'Bad URL' }); }
-  if (url.pathname === '/api/health') return json(res, 200, { ok: true, rooms: rooms.size });
+  if (url.pathname === '/api/health') return json(res, 200, { ok: true, rooms: rooms.size }, req);
   if (url.pathname === '/api/garage') return json(res, 200, {
     vehicles: Object.values(VEHICLES), parts: PARTS, upgradePrices: PRICES,
     modes: Object.values(MODES), storage: 'local-browser-demo'
-  });
+  },req);
   if (url.pathname === '/api/maps') return json(res, 200, {
     defaultMapId: DEFAULT_MAP_ID, minPlayers: MIN_PLAYERS, maxPlayers: MAX_PLAYERS,
     maps: Object.values(MAPS), tunings: Object.values(TUNINGS), paints: PAINTS,
     cityGraph: CITY_GRAPH
-  });
+  },req);
   if (url.pathname === '/api/qr') {
     const code = url.searchParams.get('room');
     if (!/^[0-9]{6}$/.test(code || '') || !rooms.has(code)) return json(res, 404, { error: 'Session not found' });
@@ -128,7 +146,8 @@ const server = http.createServer(async (req, res) => {
       });
       res.writeHead(200, {
         'content-type': 'image/svg+xml; charset=utf-8',
-        'cache-control': 'no-store', 'x-content-type-options': 'nosniff'
+        'cache-control': 'no-store', 'x-content-type-options': 'nosniff',
+        ...(corsHeader(req)?{'access-control-allow-origin':corsHeader(req),'vary':'Origin'}:{})
       });
       return res.end(req.method === 'HEAD' ? '' : svg);
     } catch {
@@ -140,6 +159,7 @@ const server = http.createServer(async (req, res) => {
 });
 
 const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 2048, perMessageDeflate: false });
+wss.on('headers',()=>{}); // network protocol stays WebSocket, never HTTP polling
 function assignSlot(room) {
   const used = new Set(Array.from(room.players.values(), entry => entry.car.slot));
   for (let i = 0; i < room.maxPlayers; i++) if (!used.has(i)) return i;
