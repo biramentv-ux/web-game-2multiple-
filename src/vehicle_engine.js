@@ -59,7 +59,7 @@ function stepVehicle(p, input, seconds, map, tune) {
 
     const surface = roadSurface(map, p.x, p.z);
     const grip = tune.grip * (surface.offroad ? .57 : 1);
-    const frontX = Math.sin(p.yaw), frontZ = Math.cos(p.y);
+    const frontX = Math.sin(p.yaw), frontZ = Math.cos(p.yaw);
     const rightX = Math.cos(p.yaw), rightZ = -Math.sin(p.yaw);
     const localForward = p.vx * frontX + p.vz * frontZ;
     let localLateral = p.vx * rightX + p.vz * rightZ;
