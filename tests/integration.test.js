@@ -46,7 +46,10 @@ test('ten real WebSocket drivers share one chosen map, private QR code, countdow
     assert.match(vendor.headers.get('content-type'), /javascript/);
 
     const meta = await mapsResponse.json();
-    assert.equal(meta.maps.length, 4);
+    assert.equal(meta.maps.length, 5);
+    assert.equal(meta.cityGraph.nodes.length, 49);
+    assert.equal(meta.cityGraph.edges.length, 84);
+    assert.ok(meta.maps.some(map => map.id === 'metro-core'));
     assert.equal(meta.maxPlayers, 10);
 
     const first = waitFor(sockets[0], 'welcome');
