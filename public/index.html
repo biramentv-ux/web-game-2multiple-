@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="bg">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+  <meta name="theme-color" content="#08101c">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="Dyrak Racing: оригинална 3D multiplayer racing игра за двама с QR и 6-цифрен код.">
+  <title>Dyrak Racing | Multiplayer</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <main id="app">
+    <canvas id="world" aria-label="3D автомобилно състезание"></canvas>
+    <div class="grain" aria-hidden="true"></div>
+    <div class="topbar">
+      <div class="brand"><span class="brand-glyph">D<span>R</span></span><div><strong>DYRAK<span>RACING</span></strong><small>MULTIPLAYER // STREET SERIES</small></div></div>
+      <div class="top-right"><span id="network" class="net"><span class="net-dot"></span> СВЪРЗВАНЕ</span><span class="build-label">ALPHA 0.1</span></div>
+    </div>
+
+    <section id="lobby" class="lobby" aria-label="Създаване или присъединяване към сесия">
+      <div class="lobby-heading"><span class="eyebrow">STREET LEGENDS ARE MADE HERE</span><h1>ТВОЯТ ГРАД.<br><em>ТВОИТЕ ПРАВИЛА.</em></h1><p>Създай стая, изпрати QR код или покани приятел с 6 цифри. Два автомобила. Един маршрут. Един победител.</p></div>
+      <div class="lobby-card">
+        <div class="pill"><span class="live-pulse"></span> LIVE MULTIPLAYER</div>
+        <label for="nickname">ИМЕ НА ИГРАЧА</label>
+        <input id="nickname" type="text" autocomplete="nickname" maxlength="18" placeholder="Твоят псевдоним" value="Racer">
+        <button id="create" class="primary">+ СЪЗДАЙ СЕСИЯ <span>→</span></button>
+        <div class="divider"><span>ИЛИ ВЛЕЗ В СТАЯ</span></div>
+        <div class="join-row"><input id="code-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="000000" aria-label="Шестцифрен код"><button id="join" class="secondary">ВЛЕЗ →</button></div>
+        <p class="hint">Работи през интернет на iPhone, Android и компютър. Не се изисква инсталиране.</p>
+      </div>
+      <div class="lobby-footer"><span>⚡ ARCADE PHYSICS</span><span>◎ LIVE SYNC</span><span>▣ MOBILE CONTROLS</span></div>
+    </section>
+
+    <section id="waiting" class="waiting hidden" aria-label="Стая за двама">
+      <div class="waiting-inner">
+        <span class="eyebrow">PRIVATE RACE SESSION</span>
+        <h2>ПРИЯТЕЛИ НА<br><em>СТАРТОВАТА ЛИНИЯ.</em></h2>
+        <p class="sub">Сподели кода или QR изображението. Вторият играч ще се появи в твоя свят веднага след свързване.</p>
+        <div class="pair-card">
+          <div class="pair-info"><label>КОД НА СТАЯТА</label><div id="room-code" class="room-code">------</div><button id="copy" class="text-button">⎘ КОПИРАЙ ЛИНКА</button></div>
+          <div class="qr-shell"><img id="qr" width="145" height="145" alt="QR код за присъединяване"></div>
+        </div>
+        <div class="seat-row"><div class="seat"><span class="seat-index">01</span><div><small>ИГРАЧ 1</small><strong id="seat0">Изчакване...</strong></div><span id="seat0-state">●</span></div><div class="seat"><span class="seat-index">02</span><div><small>ИГРАЧ 2</small><strong id="seat1">Изчакване...</strong></div><span id="seat1-state">○</span></div></div>
+        <div id="waiting-message" class="waiting-message">Изчакване на втори играч...</div>
+        <button id="start" class="primary" disabled>СТАРТИРАЙ СЪСТЕЗАНИЕТО →</button>
+        <button id="leave" class="text-button leave">НАПУСНИ СТАЯТА</button>
+      </div>
+    </section>
+
+    <section id="hud" class="hud hidden" aria-label="Информация за състезанието">
+      <div class="hud-top"><div class="hud-status"><span class="race-label">DYRAK // CIRCUIT 01</span><strong id="hud-mode">FREE ROAM</strong></div><div class="hud-pos"><small>ПРОГРЕС</small><b id="progress">0 / 4</b></div><div class="hud-time"><small>СЪСТЕЗАНИЕ</small><b id="timer">00:00</b></div></div>
+      <div id="countdown" class="countdown hidden" aria-live="polite">3</div>
+      <div id="result" class="result hidden" role="status"></div>
+      <div class="hud-bottom"><div class="hud-left"><span class="hud-room">ROOM <b id="hud-code">------</b></span><span class="hud-player" id="opponent">ЧАКАМЕ ПРОТИВНИК</span></div><div class="speed-cluster"><div class="speed-ring"><strong id="speed">000</strong><small>KM/H</small></div><div class="nitro-meter"><span>N₂O</span><div class="nitro-track"><div id="nitro-fill"></div></div></div></div></div>
+      <button id="hud-menu" class="hud-exit" aria-label="Върни се в стаята">✕</button>
+    </section>
+
+    <section id="controls" class="controls hidden" aria-label="Сензорно управление">
+      <div class="steering"><button class="touch-button steer" data-control="left" aria-label="Ляв завой">◀</button><button class="touch-button steer" data-control="right" aria-label="Десен завой">▶</button></div>
+      <div class="misc-controls"><button id="tilt" class="mini-control" aria-pressed="false">GYRO</button><button id="camera" class="mini-control">CAM</button><button class="mini-control" data-control="handbrake">DRIFT</button></div>
+      <div class="pedals"><button class="touch-button nitro" data-control="nitro">N₂O</button><button class="touch-button brake" data-control="brake">BRAKE</button><button class="touch-button gas" data-control="throttle">GAS</button></div>
+    </section>
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  </main>
+  <script type="module" src="/game.js"></script>
+</body>
+</html>
