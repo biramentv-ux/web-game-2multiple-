@@ -10,7 +10,7 @@ function clamp(value, low, high) {
 
 function safeName(value) {
   if (typeof value !== 'string') return 'Шофьор';
-  return value.replace(/[<>\u0000-\u001f]/g, '').trim().slice(0, MAX_NAME) || 'Шофьор';
+  return value.replace(/[<>\u0000-\u001f]/g, '').replaceAll('/', '').trim().slice(0, MAX_NAME) || 'Шофьор';
 }
 
 function safeInput(value) {
