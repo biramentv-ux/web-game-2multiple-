@@ -97,7 +97,7 @@ function stepVehicle(p, input, seconds, map, tune) {
       localLateral += steer * Math.abs(nextForward) * .30 * dt;
       nextForward *= 1 - 1.25 * dt;
     }
-    const fx = Math.sin(p.yaw), fz = Math.cos(p.y);
+    const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw);
     const rx = Math.cos(p.yaw), rz = -Math.sin(p.yaw);
     p.vx = fx * nextForward + rx * localLateral;
     p.vz = fz * nextForward + rz * localLateral;
