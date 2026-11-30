@@ -33,7 +33,7 @@ The default interface proposes capacity 10; hosts can select any limit between 2
 
 ## Local development
 
-Node.js 20+:
+Node.js 22+ (Capacitor 8 tooling; the Node backend itself remains Node-compatible):
 
 ```bash
 npm install
@@ -101,3 +101,15 @@ See [пълния поетапен инженерeн план](docs/ENGINE_ROADM
 **Career demo**: three original names/vehicle stat groups (Street Fox, Iron V8, Aero R), 0–3 upgrades to engine, tires and brakes, local credits/XP/win counts, plus server-issued race-finish rewards. The browser records purchased items in localStorage, but credits/ownership are not protected from tampering. Do not use this economy for real-money, fair ranked competition or cross-device persistent accounts.
 
 **Remaining**: account system, durable database saves, secure server-authoritative ownership, time-trial leaderboards, licensed audio, comprehensive 3D police AI, roadblocks with full collision shapes, dedicated drag track, online anticheat, 10-phone thermal and network QA.
+
+## Stage 7–9: reconnect, native-ready packaging and professional settings (v0.7)
+
+**Multiplayer reconnect**: disconnects retain the driver and car slot for 45 seconds, with an isolated random 256-bit recovery token kept in browser sessionStorage, rotated on each successful recovery. A WebSocket ping/pong exchange measures RTT and jitter; client input frames carry strictly increasing sequence IDs. Visual steering prediction is a bounded **120ms extrapolation**, not physics rollback or correction. Accounts, durable rooms, distributed hosting and robust ranked anti-cheat are **not** implemented.
+
+**Mobile**: touch and gyroscope remain available, with newly supported Gamepad API sticks/triggers, live FPS/ping/jitter metrics and adaptive pixel ratio at low FPS. The PWA worker caches only same-origin game-shell resources, never room data or tokens. Multiplayer needs a live WSS backend even if the shell loads offline.
+
+**Native wrapper scaffold**: Capacitor 8 project config + `npm run mobile:bundle` which locally packages HTML/JS/Three.js and sets an HTTPS/WSS backend URL. Native Android/iOS projects require `npm run mobile:add:android` or `npm run mobile:add:ios` with the platform SDKs installed; no signed native binaries were created. A remote `server.url` is deliberately **not used** for the packaged app. See [BG native build instructions and 10-device QA gates](docs/MOBILE_RELEASE_QA_BG.md).
+
+**Audio/localisation**: optional, original procedural engine/skid/siren audio with a volume slider and BG/EN primary UI labels. This is not a professional mastered soundtrack or complete bilingual catalogue.
+
+Release gates remain: production server authentication and anti-cheat, durable cloud career, iOS/Android real-device QA, profiling 10 racers for 30 minutes, signing, rights/privacy review and App Store/Google Play approval.
