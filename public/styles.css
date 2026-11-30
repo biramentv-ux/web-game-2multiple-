@@ -12,3 +12,33 @@
 @media (max-width:980px){.lobby{grid-template-columns:1fr;gap:10px;align-content:center;padding:20px 25px 55px}.lobby-heading{max-width:100%}h1{font-size:clamp(55px,10vw,95px);margin:12px 0}.lobby-heading p{font-size:14px;max-width:550px}.lobby-card{max-width:450px;padding:18px 20px}.lobby-footer{left:25px;bottom:10px;font-size:10px}.topbar{padding:13px 24px}.topbar .brand-glyph{width:40px;height:40px;font-size:23px}.brand strong{font-size:19px}.lobby{top:65px}.hud-top{top:65px}.hud-exit{top:78px}}
 @media (max-height:650px){.lobby{overflow-y:auto;align-items:center;padding-top:10px;padding-bottom:45px}.lobby h1{font-size:clamp(46px,8vw,72px)}.lobby-heading p{margin:5px 0}.lobby-card{padding:12px 18px}.lobby-card .pill{margin-bottom:7px}.lobby-card .divider{margin:9px 0}.lobby-card .hint{margin-top:6px}.lobby-footer{display:none}.waiting{place-items:start center}.waiting h2{font-size:45px}.waiting .sub{display:none}.pair-card{margin:7px 0;padding:10px}.qr-shell{min-height:110px;min-width:110px}.qr-shell img{max-width:100px;max-height:100px}.seat{padding:8px}.waiting-message{margin:5px 0}.hud-top{top:64px;gap:8px}.hud-top>div{padding:5px 10px}.hud-status strong{font-size:19px}.hud-top b{font-size:22px}.hud-bottom{bottom:10px}.speed-ring{width:104px;height:104px;border-width:6px}.speed-ring strong{font-size:44px}.steering,.pedals{bottom:12px}.touch-button{height:65px;min-width:62px}.pedals .gas{height:90px;min-width:65px}.pedals .brake,.pedals .nitro{height:60px;min-width:58px}.misc-controls{bottom:12px}.mini-control{padding:9px}}
 @media (max-width:620px) and (orientation:portrait){.topbar{padding:10px 14px}.top-right .build-label,.brand small{display:none}.lobby{padding:15px 18px 27px;justify-content:center;align-content:center}.lobby h1{font-size:clamp(48px,13vw,75px)}.lobby-card{width:100%}.lobby-footer{display:none}.waiting{padding-top:70px}.waiting h2{font-size:52px}.waiting .sub{font-size:14px;display:block}.pair-card{padding:12px}.room-code{font-size:43px}.seat-row{gap:5px}.seat{padding:9px 6px}.seat-index{font-size:20px}.seat strong{font-size:13px}.hud-top{top:57px;left:12px;gap:5px}.hud-top>div{padding:5px}.hud-status{min-width:0}.race-label{font-size:8px}.hud-status strong{font-size:16px}.hud-top b{font-size:20px}.hud-top small{font-size:8px}.hud-exit{top:100px}.hud-bottom{left:12px;right:12px;bottom:177px}.speed-ring{width:98px;height:98px}.speed-ring strong{font-size:40px}.speed-cluster{gap:8px}.nitro-meter{width:50px}.steering{left:10px;bottom:15px}.pedals{right:10px;bottom:15px;gap:4px}.touch-button{min-width:54px;height:75px;font-size:18px}.pedals .gas{min-width:60px;height:100px}.pedals .brake,.pedals .nitro{min-width:49px;height:70px;font-size:14px}.misc-controls{bottom:126px;left:12px;transform:none}.mini-control{padding:9px}}
+
+
+/* Multiplayer 2-10 / four-track garage and map selection */
+.lobby-card{max-height:calc(100dvh - 142px);overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--cyan) transparent}
+.track-select{margin-top:18px}
+.map-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.map-card{border:1px solid var(--line);background:rgba(3,14,27,.78);color:var(--white);padding:10px 8px;text-align:left;min-height:78px;display:flex;flex-direction:column;align-items:flex-start;gap:3px;transition:border-color .15s,background .15s}
+.map-card .map-icon{font-size:18px}
+.map-card strong{font:800 15px 'Barlow Condensed',sans-serif;letter-spacing:1.2px}
+.map-card small{font-size:11px;color:#a9bed1}
+.map-card.selected,.map-card[aria-pressed=true]{border-color:var(--cyan);background:rgba(0,229,255,.13);box-shadow:inset 0 0 14px rgba(0,229,255,.08)}
+.option-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+.option-columns>div{min-width:0}
+.option-columns select{min-width:0;width:100%;border:1px solid var(--line);background:#071b2a;color:#effaff;padding:11px 8px;font-weight:700;font-size:13px}
+.option-columns select option{background:#071b2a}
+.roster{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;max-height:min(31dvh,260px);overflow:auto;scrollbar-color:var(--cyan) transparent}
+.roster .seat{min-width:0;min-height:52px;padding:9px}
+.roster .seat-index{font-size:21px}
+.roster .seat strong{font-size:14px}
+.roster .seat>span:last-child{font-size:11px}
+.roster .seat.unfilled{opacity:.48}
+.room-spec{margin:11px 0;font-size:13px;letter-spacing:1.2px;color:var(--cyan);font-weight:800;text-align:center}
+.rematch{position:absolute;top:60%;left:50%;transform:translateX(-50%);pointer-events:auto;border:1px solid var(--cyan);background:rgba(4,27,41,.88);color:var(--cyan);padding:13px 25px;font:800 22px 'Barlow Condensed';letter-spacing:1.2px;white-space:nowrap}
+.hud-left{gap:5px}
+.hud-left .hud-player{font-size:11px;letter-spacing:1.1px}
+.waiting-inner{padding-bottom:20px}
+@media (max-width:980px){.lobby{grid-template-columns:1fr 390px;gap:10px;padding:15px 25px 35px}.lobby-heading h1{font-size:clamp(44px,6vw,68px)}.lobby-card{max-height:calc(100dvh - 100px);padding:13px}.lobby-card .pill{margin-bottom:8px}.lobby-card .divider{margin:9px 0}.lobby-card .hint{margin-top:7px}.lobby-card>.primary{margin-top:10px}}
+@media (max-width:750px){.lobby{display:block;overflow-y:auto;top:64px;padding:12px 16px 45px}.lobby-heading h1{font-size:clamp(45px,10vw,75px);margin:12px 0}.lobby-heading p{font-size:14px;line-height:1.3}.lobby-card{width:100%;max-width:540px;max-height:none;margin:16px 0 0}.lobby-footer{display:none}.waiting{overflow-y:auto;place-items:start center}.waiting-inner{max-width:500px}}
+@media (max-width:620px) and (orientation:portrait){.lobby{padding:9px 12px 35px}.lobby h1{font-size:clamp(42px,11vw,70px)}.lobby-card{margin:7px 0}.roster{max-height:min(28dvh,225px)}.roster .seat{padding:5px}.roster .seat-index{font-size:16px}.roster .seat strong{font-size:12px}.hud-left .hud-player{font-size:10px}}
+@media (max-height:620px) and (orientation:landscape){.lobby{display:grid;grid-template-columns:.7fr 1fr;gap:12px;padding:5px 18px 12px}.lobby-heading h1{font-size:clamp(40px,6vw,65px)}.lobby-heading p{display:none}.lobby-card{max-height:calc(100dvh - 85px);max-width:none}.waiting-inner{max-width:520px}.roster{max-height:130px}}
