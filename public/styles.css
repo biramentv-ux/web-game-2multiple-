@@ -82,3 +82,33 @@
 .biome-metro .grain{background:linear-gradient(90deg,rgba(1,12,20,.72),rgba(1,9,21,.02) 83%),linear-gradient(0deg,rgba(6,10,21,.46),transparent 36%)}
 .biome-metro .hud-status .race-label{color:#ffc66e}
 @media(max-width:700px){.graphics-row{margin-top:8px}.city-card{min-height:68px}}
+
+
+/* Phase 4–6: career and police UI. Distinct original arcade styling. */
+.career-panel{margin:15px 0 8px;border:1px solid rgba(246,172,58,.42);padding:13px;
+  background:linear-gradient(125deg,rgba(34,39,44,.94),rgba(8,20,32,.96));
+  box-shadow:inset 0 0 28px rgba(239,170,56,.06)}
+.career-head{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:5px}
+.career-head strong{font:800 16px 'Barlow Condensed',sans-serif;letter-spacing:1px;color:#fbd39b}
+.career-head b{white-space:nowrap;color:#ffd16d;font:900 18px 'Barlow Condensed',sans-serif}
+.career-stats{color:#9db4c2;font:600 11px Rajdhani,sans-serif;letter-spacing:.5px;margin-bottom:9px}
+.career-panel>label{display:block;font-size:10px;letter-spacing:1px;color:#b9c9d5;margin:9px 0 5px}
+.career-panel select{width:100%;padding:9px;background:#102737;color:#fff;border:1px solid #44576a}
+.career-purchase{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:7px 0}
+.career-purchase small{font-size:11px;color:#d3decf}
+.career-purchase button,.upgrade-row button{padding:7px 8px;border:1px solid #70818b;background:#243746;color:#f7f2dd;
+  font:800 11px Rajdhani,sans-serif;letter-spacing:.4px}
+.career-purchase button:disabled,.upgrade-row button:disabled{opacity:.48;cursor:not-allowed}
+.upgrade-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.upgrade-row button:not(:disabled):hover,.career-purchase button:not(:disabled):hover{border-color:#ffd06b;color:#ffe0a0}
+.career-disclaimer{display:block;font:500 10px Rajdhani,sans-serif;color:#a7b8bf;margin-top:9px;line-height:1.35}
+.race-results{position:absolute;top:calc(50% + 65px);left:50%;transform:translateX(-50%);
+  z-index:5;max-height:28vh;overflow-y:auto;min-width:225px;max-width:90vw;
+  background:rgba(4,15,26,.87);padding:7px 13px;border:1px solid rgba(119,176,203,.55);
+  color:#f0f7fb;font:700 13px Rajdhani,sans-serif;letter-spacing:.4px;text-align:left}
+.race-results>div{padding:3px 4px;border-bottom:1px solid rgba(132,155,175,.16)}
+#pursuit-state,#race-objective{color:#f2b977}
+@media(max-width:620px){.career-panel{padding:9px;margin-top:9px}.career-head strong{font-size:14px}
+  .career-head b{font-size:15px}.upgrade-row button{font-size:10px;padding:6px 3px}
+  .race-results{top:calc(50% + 55px);max-height:18vh;font-size:11px}
+  #pursuit-state,#race-objective{font-size:10px}}

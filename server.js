@@ -15,6 +15,9 @@ const {
   resolveMap, safeMapId, safeCapacity, safeTune, safePaint, safeMode
 } = require('./src/maps');
 
+const { VEHICLES, PARTS, PRICES, careerReward, safeLoadout } = require('./src/garage');
+const { MODES, modeInfo, advanceRace, resultOrder, checkpointGoal } = require('./src/race_modes');
+
 const PORT = Number(process.env.PORT || 3000);
 const MAX_ROOMS = 1500;
 const ROOM_TTL_MS = 90 * 60 * 1000;
@@ -37,10 +40,13 @@ function roomPublic(room) {
   return {
     type: 'room', code: room.code, status: room.status,
     hostId: room.hostId, mapId: room.mapId, maxPlayers: room.maxPlayers, mode: room.mode,
-    laps: resolveMap(room.mapId).laps, countdownUntil: room.countdownUntil, winnerId: room.winnerId,
+    laps: modeInfo(room.mode).laps ?? resolveMap(room.mapId).laps,
+    countdownUntil: room.countdownUntil, raceStartAt: room.raceStartAt,
+    winnerId: room.winnerId, results: room.results || [],
     players: Array.from(room.players.values(), entry => ({
       id: entry.car.id, name: entry.car.name, slot: entry.car.slot,
-      color: entry.car.color, paint: entry.car.paint, tune: entry.car.tune
+      color: entry.car.color, paint: entry.car.paint, tune: entry.car.tune,
+      vehicle: entry.car.vehicle, upgrades: entry.car.upgrades
     }))
   };
 }
@@ -101,6 +107,10 @@ const server = http.createServer(async (req, res) => {
   try { url = new URL(req.url, 'http://localhost'); }
   catch { return json(res, 400, { error: 'Bad URL' }); }
   if (url.pathname === '/api/health') return json(res, 200, { ok: true, rooms: rooms.size });
+  if (url.pathname === '/api/garage') return json(res, 200, {
+    vehicles: Object.values(VEHICLES), parts: PARTS, upgradePrices: PRICES,
+    modes: Object.values(MODES), storage: 'local-browser-demo'
+  });
   if (url.pathname === '/api/maps') return json(res, 200, {
     defaultMapId: DEFAULT_MAP_ID, minPlayers: MIN_PLAYERS, maxPlayers: MAX_PLAYERS,
     maps: Object.values(MAPS), tunings: Object.values(TUNINGS), paints: PAINTS,
@@ -181,10 +191,11 @@ wss.on('connection', (ws, req) => {
       const mode = safeMode(data.mode);
       const room = {
         code, hostId: ws.id, mapId, maxPlayers, mode, players: new Map(), npcs: [],
-        status: 'waiting', countdownUntil: null, winnerId: null, lastActive: Date.now()
+        status: 'waiting', countdownUntil: null, winnerId: null,
+        results: [], raceNumber: 0, raceStartAt: null, lastActive: Date.now()
       };
       rooms.set(code, room);
-      room.players.set(ws.id, { ws, car: makePlayer(ws.id, safeName(data.name), 0, mapId, data.paint, data.tune) });
+      room.players.set(ws.id, { ws, car: makePlayer(ws.id, safeName(data.name), 0, mapId, data.paint, data.tune, data.vehicle, data.upgrades) });
       ws.room = room;
       send(ws, { type: 'welcome', id: ws.id, code, slot: 0 });
       broadcast(room, roomPublic(room));
@@ -201,11 +212,22 @@ wss.on('connection', (ws, req) => {
       const slot = assignSlot(room);
       if (slot === -1) return send(ws, { type: 'error', message: 'Няма свободни места.' });
       leave(ws);
-      room.players.set(ws.id, { ws, car: makePlayer(ws.id, safeName(data.name), slot, room.mapId, data.paint, data.tune) });
+      room.players.set(ws.id, { ws, car: makePlayer(ws.id, safeName(data.name), slot, room.mapId, data.paint, data.tune, data.vehicle, data.upgrades) });
       ws.room = room;
       room.lastActive = Date.now();
       send(ws, { type: 'welcome', id: ws.id, code, slot });
       broadcast(room, roomPublic(room));
+      return;
+    }
+    if (data.type === 'garage' && ws.room) {
+      const room = ws.room;
+      if (room.status !== 'waiting') return send(ws,{type:'error',message:'Гаражът се настройва преди старта.'});
+      const entry = room.players.get(ws.id);
+      if (!entry) return;
+      const loadout = safeLoadout(data.vehicle,data.upgrades);
+      entry.car.vehicle=loadout.vehicle;
+      entry.car.upgrades=loadout.upgrades;
+      broadcast(room,roomPublic(room));
       return;
     }
     if (data.type === 'configure' && ws.room) {
@@ -230,7 +252,8 @@ wss.on('connection', (ws, req) => {
       for (const entry of room.players.values()) resetPlayer(entry.car, room.mapId);
       room.npcs = createNPCs(room.mapId, room.mode);
       room.status = 'countdown';
-      room.winnerId = null;
+      room.winnerId = null; room.results=[]; room.raceNumber++;
+      room.raceStartAt=null;
       room.countdownUntil = Date.now() + 4000;
       room.lastActive = Date.now();
       broadcast(room, roomPublic(room));
@@ -239,7 +262,8 @@ wss.on('connection', (ws, req) => {
     if (data.type === 'rematch' && ws.room) {
       const room = ws.room;
       if (room.hostId !== ws.id || room.status !== 'finished') return;
-      room.status = 'waiting'; room.countdownUntil = null; room.winnerId = null; room.npcs = [];
+      room.status = 'waiting'; room.countdownUntil = null; room.winnerId = null;
+      room.raceStartAt=null; room.results=[]; room.npcs = [];
       for (const entry of room.players.values()) resetPlayer(entry.car, room.mapId);
       broadcast(room, roomPublic(room));
     }
@@ -255,27 +279,54 @@ let lastTick = process.hrtime.bigint();
 let lag = 0;
 let tick = 0;
 
+function finishRoom(room, now) {
+  if(room.status==='finished')return;
+  const ranked=resultOrder(Array.from(room.players.values(),entry=>entry.car),room.mode);
+  room.winnerId=ranked.find(p=>p.finishedAt!==null&&!p.busted)?.id||null;
+  room.results=ranked.map((p,i)=>({
+    id:p.id,name:p.name,rank:i+1,finished:p.finishedAt!==null,
+    busted:!!p.busted,timeMs:p.raceTimeMs,score:Math.round(p.pursuitScore||0)
+  }));
+  room.status='finished';
+  for(const entry of room.players.values()){
+    const p=entry.car;
+    const credits=careerReward(room.mode,p.id===room.winnerId,!!p.busted);
+    send(entry.ws,{type:'career_reward',rewardId:room.code+':'+room.raceNumber+':'+p.id,
+      credits,xp:credits?Math.max(30,Math.round(credits/3)):0,
+      won:p.id===room.winnerId,mode:room.mode});
+  }
+  broadcast(room,roomPublic(room));
+}
 function simulateRoom(room, dt, now) {
   if (room.status !== 'racing') return;
-  const map = resolveMap(room.mapId);
-  const players = Array.from(room.players.values(), entry => entry.car);
-  for (const p of players) {
-    if (p.finishedAt !== null) continue;
-    stepPlayer(p, dt, map);
-    if (room.mode !== 'explore' && updateCheckpoint(p, map)) {
-      p.finishedAt = now;
-      room.winnerId = p.id;
-      room.status = 'finished';
-      broadcast(room, roomPublic(room));
-      break;
-    }
+  const map=resolveMap(room.mapId);
+  const players=Array.from(room.players.values(),entry=>entry.car);
+  for(const p of players){
+    if(p.finishedAt!==null||p.busted)continue;
+    stepPlayer(p,dt,map);
+    advanceRace(p,map,room.mode,dt,now,room.raceStartAt);
   }
   separateCars(players);
-  stepNPCs(room.npcs, dt, map, players);
-  if (players.every(p => p.busted)) {
-    room.winnerId = null;
-    room.status = 'finished';
-    broadcast(room, roomPublic(room));
+  stepNPCs(room.npcs,dt,map,players);
+  if(room.mode==='pursuit'){
+    const escaped=players.find(p=>p.escaped&&!p.busted);
+    if(escaped){
+      escaped.finishedAt=now;
+      escaped.raceTimeMs=Math.max(0,now-(room.raceStartAt||now));
+      finishRoom(room,now);
+      return;
+    }
+  }
+  if(players.every(p=>p.busted)){
+    finishRoom(room,now);
+    return;
+  }
+  if(room.mode==='time-attack'){
+    const elapsed=now-(room.raceStartAt||now);
+    if(players.every(p=>p.finishedAt!==null||p.busted)||elapsed>=180000)
+      finishRoom(room,now);
+  } else if(players.some(p=>p.finishedAt!==null)) {
+    finishRoom(room,now);
   }
 }
 
@@ -296,7 +347,7 @@ const timer = setInterval(() => {
       continue;
     }
     if (room.status === 'countdown' && now >= room.countdownUntil) {
-      room.status = 'racing';
+      room.status = 'racing'; room.raceStartAt=now;
       broadcast(room, roomPublic(room));
     }
   }
@@ -337,4 +388,4 @@ watchdog.unref();
 if (require.main === module) server.listen(PORT, '0.0.0.0', () => {
   console.log('Dyrak Racing listening on port ' + PORT);
 });
-module.exports = { server, wss, rooms, roomPublic, assignSlot, simulateRoom };
+module.exports = { server, wss, rooms, roomPublic, assignSlot, simulateRoom, finishRoom };

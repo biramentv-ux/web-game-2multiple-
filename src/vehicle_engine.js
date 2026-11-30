@@ -75,17 +75,17 @@ function stepVehicle(p, input, seconds, map, tune) {
     const aeroDrag = .0027 * localForward * Math.abs(localForward);
     const rollDrag = Math.sign(localForward) * (.85 + (surface.offroad ? 6 : 0));
     let accel = throttle * (engineAccel + nitroAccel) - aeroDrag - rollDrag;
-    if (brake) accel -= Math.sign(localForward || 1) * brake * 26;
+    if (brake) accel -= Math.sign(localForward || 1) * brake * 26 * (tune.brakeForce||1);
     // Braking to a stop must not engage reverse gear automatically.
     if (throttle === 0 && brake > 0 && Math.abs(localForward) < 1.2) {
-      accel = -Math.sign(localForward) * Math.min(26 * brake, Math.abs(localForward) / dt);
+      accel = -Math.sign(localForward) * Math.min(26 * brake * (tune.brakeForce||1), Math.abs(localForward) / dt);
     }
     // Four independent spring/damper probes generate axle and corner normal loads.
     // LSD/open/locked differential and tire contact bound the usable engine torque.
     const lateralAcceleration = p.yawRate * localForward;
     const suspension = suspensionStep(p, dt, accel, lateralAcceleration, tune, surface.offroad);
     if (accel > 0) accel = Math.min(accel, suspension.driveTraction * (boosting ? 1.28 : 1));
-    else if (accel < 0 && brake) accel = Math.max(accel, -suspension.brakeTraction);
+    else if (accel < 0 && brake) accel = Math.max(accel, -suspension.brakeTraction * (tune.brakeForce||1));
     let nextForward = clamp(localForward + accel * dt, REVERSE_SPEED_MPS, topSpeed);
     if (brake && localForward > 0 && nextForward < 0) nextForward = 0;
     if (brake && !throttle && localForward < 0 && nextForward > 0) nextForward = 0;

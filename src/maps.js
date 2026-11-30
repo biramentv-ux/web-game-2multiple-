@@ -1,6 +1,7 @@
 'use strict';
 
 const { CITY_GRAPH, CITY_ID, closestStreetPoint } = require('./city');
+const { safeMode } = require('./race_modes');
 const TAU = Math.PI * 2;
 const MIN_PLAYERS = 2;
 const MAX_PLAYERS = 10;
@@ -58,7 +59,7 @@ function safePaint(id, slot = 0) {
   if (Object.hasOwn(PAINTS, id)) return id;
   return Object.keys(PAINTS)[slot % Object.keys(PAINTS).length];
 }
-function safeMode(mode) { return ['circuit', 'pursuit', 'explore'].includes(mode) ? mode : 'circuit'; }
+
 function pointOnTrack(mapOrId, angle) {
   const m = typeof mapOrId === 'string' ? resolveMap(mapOrId) : mapOrId;
   const k = 1 + m.warp * Math.sin(m.lobes * angle + m.phase)

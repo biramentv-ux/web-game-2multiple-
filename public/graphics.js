@@ -15,6 +15,20 @@ function cube(parent, size, material, x, y, z) {
 }
 function buildDetailedCar(color, kind = 'player') {
   const group = new THREE.Group();
+  if(kind==='roadblock') {
+    const warning=new THREE.MeshStandardMaterial({color:0xe8b24c,roughness:.62});
+    const dark=new THREE.MeshStandardMaterial({color:0x181e29,roughness:.9});
+    for(let i=-1;i<=1;i++) {
+      const base=new THREE.Mesh(new THREE.BoxGeometry(1.85,.7,.48),i===0?warning:dark);
+      base.position.set(i*1.8,.38,0);
+      group.add(base);
+      const stripe=new THREE.Mesh(new THREE.BoxGeometry(1.8,.12,.51),warning);
+      stripe.position.set(i*1.8,.68,0);
+      group.add(stripe);
+    }
+    group.userData={wheels:[],kind,lights:[]};
+    return group;
+  }
   const paint = new THREE.MeshPhysicalMaterial({
     color, metalness: .65, roughness: .24, clearcoat: .8, clearcoatRoughness: .17
   });

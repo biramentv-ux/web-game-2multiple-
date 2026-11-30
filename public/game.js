@@ -1,6 +1,7 @@
 import * as THREE from '/vendor/three.module.js';
 import { buildDetailedCar, animateCarModel, makeRoadMaterial, drawRadar } from '/graphics.js';
 import { buildCityWorld, chooseGraphicsQuality } from '/city_world.js';
+import { createCareerUI } from '/career.js';
 
 const $ = id => document.getElementById(id);
 const TAU = Math.PI * 2;
@@ -21,19 +22,12 @@ async function loadMaps() {
 }
 function getMap(id) { return mapCatalog[id] || FALLBACK_TRACK; }
 function playerOptions() {
-  return { name: saveName(), paint: $('paint').value, tune: $('tune').value };
+  return { name: saveName(), paint: $('paint').value, tune: $('tune').value,
+    ...careerUI.loadout() };
 }
 function selectMap(id) {
   if (!Object.hasOwn(mapCatalog, id) && !document.querySelector('[data-map="' + id + '"]')) return;
   selectedMapId = id;
-  $('graphics').addEventListener('change', () => {
-  try { localStorage.setItem('dyrak-graphics-profile', $('graphics').value); } catch {}
-  if (renderer) { renderedMapId = ''; environment(room?.mapId || selectedMapId); }
-});
-try {
-  const profile = localStorage.getItem('dyrak-graphics-profile');
-  if (['auto', 'low', 'medium', 'high'].includes(profile)) $('graphics').value = profile;
-} catch {}
 for (const button of document.querySelectorAll('[data-map]')) {
     const active = button.dataset.map === id;
     button.classList.toggle('selected', active);
@@ -44,6 +38,15 @@ for (const button of document.querySelectorAll('[data-map]')) {
 for (const button of document.querySelectorAll('[data-map]')) {
   button.addEventListener('click', () => selectMap(button.dataset.map));
 }
+$('graphics').addEventListener('change', () => {
+  try { localStorage.setItem('dyrak-graphics-profile', $('graphics').value); } catch {}
+  if (renderer) { renderedMapId = ''; environment(room?.mapId || selectedMapId); }
+});
+try {
+  const profile = localStorage.getItem('dyrak-graphics-profile');
+  if (['auto', 'low', 'medium', 'high'].includes(profile)) $('graphics').value = profile;
+} catch {}
+
 let socket, myId = null, room = null, latestCars = [], cameraMode = 0, tiltEnabled = false, tiltSteer = 0;
 let lastFrame = performance.now(), toastTimer, joinedFromUrl = false, scene, camera, renderer, roadClock = 0;
 const carMeshes = new Map();
@@ -51,6 +54,9 @@ const pressed = {
   left: false, right: false, throttle: false, brake: false,
   nitro: false, handbrake: false, focus: false
 };
+const careerUI = createCareerUI({
+  onChange: loadout => { if (room?.status === 'waiting') send({type:'garage',...loadout}); }
+});
 let radarTick = 0, soundContext = null, soundOscillator = null, soundGain = null, soundActive = false, lastBusted = false;
 
 function toast(message) {
@@ -101,9 +107,14 @@ function showStage() {
     seat.append(idx, data, indicator);
     $('roster').append(seat);
   }
-  $('room-spec').textContent = map.name + ' · ' + players.length + '/' + room.maxPlayers +
-    ' играчи · ' + (room.mode === 'explore' ? 'СВОБОДНО ШОФИРАНЕ' : map.laps + ' обиколки') + ' · ' +
-    (room.mode === 'pursuit' ? 'POLICE CHASE' : room.mode === 'explore' ? 'FREE ROAM' : 'CIRCUIT');
+  const modeLabel = {
+    circuit:'CIRCUIT',sprint:'SPRINT','time-attack':'TIME ATTACK',
+    drag:'500M DRAG',pursuit:'POLICE PURSUIT',explore:'FREE ROAM'
+  };
+  $('room-spec').textContent = map.name+' · '+players.length+'/'+room.maxPlayers+
+    ' играчи · '+(room.mode==='explore'?'СВОБОДНО ШОФИРАНЕ':
+      room.mode==='drag'?'500 МЕТРА':(room.laps||map.laps)+' ОБИКОЛКИ')+
+    ' · '+(modeLabel[room.mode]||'CIRCUIT');
   $('waiting-message').textContent = players.length >= 2
     ? (room.hostId === myId
       ? 'Готови сте! Може да започнете или да поканите още хора.'
@@ -112,11 +123,19 @@ function showStage() {
   $('start').disabled = players.length < 2 || room.hostId !== myId;
   $('start').textContent = room.hostId === myId ? 'СТАРТИРАЙ СЪСТЕЗАНИЕТО →' : 'ИЗЧАКВАНЕ НА ДОМАКИНА';
   $('race-map').textContent = 'DYRAK // ' + map.name;
-  $('hud-mode').textContent = room.status === 'finished' ? 'FINISH' :
-    room.status === 'countdown' ? 'GET READY' :
-    (room.mode === 'pursuit' ? 'POLICE PURSUIT' : room.mode === 'explore' ? 'FREE ROAM' : 'CIRCUIT RACE');
+  $('hud-mode').textContent=room.status==='finished'?'FINISH':
+    room.status==='countdown'?'GET READY':(modeLabel[room.mode]||'CIRCUIT RACE');
   $('opponent').textContent = players.length + ' / ' + room.maxPlayers + ' СЪСТЕЗАТЕЛИ';
-  if (room.status === 'finished') {
+  $('race-results').classList.toggle('hidden',room.status!=='finished');
+  if(room.status==='finished') {
+    $('race-results').replaceChildren();
+    for(const result of (room.results||[])) {
+      const row=document.createElement('div');
+      row.textContent=result.rank+'. '+result.name+' · '+
+        (result.busted?'ЗАЛОВЕН':result.timeMs!==null&&result.timeMs!==undefined
+          ? (result.timeMs/1000).toFixed(1)+' s':'БЕЗ ФИНАЛ');
+      $('race-results').append(row);
+    }
     const self = latestCars.find(car => car.id === myId);
     $('result').textContent = room.winnerId === myId ? '🏁 ПОБЕДА!' :
       self?.busted ? '🚨 ЗАЛОВЕН!' : room.winnerId === null ? '🏁 КРАЙ НА ПРЕСЛЕДВАНЕТО' : '🏁 ФИНАЛ';
@@ -154,6 +173,9 @@ function connect() {
       latestCars = data.cars || [];
       latestNPCs = data.npcs || [];
       refreshHud();
+    } else if (data.type === 'career_reward') {
+      const earned=careerUI.reward(data);
+      if(earned!==false) toast('🏆 КАРИЕРА: +'+earned+' CR · ЗАПАЗЕНО НА УСТРОЙСТВОТО');
     } else if (data.type === 'error') {
       toast(data.message);
       if (!room) { $('lobby').classList.remove('hidden'); $('waiting').classList.add('hidden'); }
@@ -174,7 +196,17 @@ function refreshHud() {
   if (!self) return;
   $('speed').textContent = String(Math.round(Math.abs(self.speed) * 3.6)).padStart(3, '0');
   $('nitro-fill').style.width = self.nitro + '%';
-  $('progress').textContent = room?.mode === 'explore' ? 'CITY' : self.checkpoint + ' / ' + (getMap(room?.mapId).laps * 4);
+  const goal=room?.mode==='drag'?'500 М':room?.mode==='explore'?'CITY':
+    self.checkpoint+' / '+(4*(room?.laps||getMap(room?.mapId).laps));
+  $('progress').textContent=room?.mode==='drag'?Math.round(self.distanceM||0)+' / '+goal:goal;
+  const objectives={
+    circuit:'2 обиколки',sprint:'1 обиколка','time-attack':'1 обиколка · 180 сек',
+    drag:'500 метра',pursuit:'Измъкни се от полицията',explore:'Свободно шофиране'
+  };
+  $('race-objective').textContent='ЦЕЛ: '+(objectives[room?.mode]||'СЪСТЕЗАНИЕ');
+  const policeLabel={clear:'СПОКОЙНО',chase:'ПРЕСЛЕДВАНЕ',
+    search:'ИЗДИРВАНЕ',escaped:'ИЗМЪКВАНЕ',busted:'ЗАЛОВЕН'};
+  $('pursuit-state').textContent='ПОЛИЦИЯ: '+(policeLabel[self.pursuitState]||'СПОКОЙНО');
   $('damage').textContent = 'ЩЕТИ: ' + self.damage + '%';
   const wheels = self.wheels || {};
   const contactCount = Object.values(wheels).filter(w => w && w.contact).length;

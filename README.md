@@ -12,12 +12,12 @@ Original game inspired by arcade street racing, **not** an EA / NFS Most Wanted 
 | Invite | Cryptographically random six-digit code; shareable join URL; server-generated SVG QR |
 | Maps | **Neon Harbor** (city waterfront), **Red Canyon** (desert), **Industrial Night** (industrial district), **Alpine Pass** (mountain road), **Metro Core** (open urban road network) |
 | Tracks | Five original map environments including Metro Core with **49 intersections and 84 navigable road links**. Circuit mode: 2 laps/4 ordered gates per lap. |
-| Game modes | Circuit race, prototype pursuit and **free-roam/explore** without checkpoint finish. Metro Core traffic navigates intersections on the street graph. |
-| Garage | 10 paint options and 4 handling presets (balanced/grip/speed/drift), now with independent suspension stiffness, tire compound and open/limited-slip/locked differential behavior |
+| Game modes | Circuit (2 laps), Sprint (1 lap), Time Attack (1 lap / 180s limit), arcade 500m distance Drag, prototype Pursuit/escape and Free Roam. |
+| Garage | 3 original models, 10 paint colours, 4 handling presets, engine/tires/brakes upgrade trees (0–3). Browser-local demo credits, XP, wins and purchases; server validates loadout bounds. |
 | Race | 60 Hz server simulation, 15 Hz snapshots, simplified independent four-corner spring/damper ground contact, weight transfer, impulse-based player-car collision and host rematch |
 | Controls | Touch steering, gas, brake, nitro, drift, focus steering assist, camera, optional gyroscope; desktop WASD/arrows/Shift/Space/E |
 | Hosting | One Node service for static files, QR endpoints, APIs, WebSocket rooms; Render deployment, automatic Git push deployments |
-| QA | Unit tests for five maps, connected city graph, traffic junction turns, car physics and real 11-socket WebSocket integration. |
+| QA | Unit tests for five maps, garage upgrades, six rule sets, pursuit escape/bust/roadblock and authoritative 10-player WebSocket + reward snapshots. |
 
 ## Public URL
 
@@ -53,11 +53,15 @@ Public server variables: `PORT` (assigned by hosting platform), optional `PUBLIC
 - `src/race.js`: rules, garage, finish validation, NPC traffic/police heat and simplified contact response.
 - `src/vehicle_engine.js`: original Dyrak Drive handling, throttle, brake, drag, grip, drift, bounded nitro/focus and road guardrails.
 - `src/suspension.js`: independent four-corner analytical vertical ground probes, chassis heave/roll/pitch, spring/damper forces, dynamic loads and differential traction.
-- `src/collisions.js`: simplified momentum-based player-player contact impulses and damage, not production-grade 3D rigid bodies.
+- `src/collisions.js`: simplified 2D momentum collision impulses.
+- `src/race_modes.js`: authoritative lap/distance/timing and race ranking rules for six modes.
+- `src/pursuit.js`: chase/search/escaped/busted police states, heat and finite roadblock dispatch.
+- `src/garage.js`: original three-car catalogue, bounded tuning loadouts, part prices and race reward rules.
 - `server.js`: room creation/join, 10-seat capacity, host controls, 60 Hz fixed-step simulation, 15 Hz snapshots and QR endpoint.
 - `public/index.html`: lobby, map selection, capacity, garage, 10-seat roster and race HUD.
 - `public/game.js`: Three.js world, cameras, WSS snapshots, radar/HUD, driving input and opt-in Web Audio.
-- `public/graphics.js`: original 3D coupe with individually animated wheel compression/body pitch and roll, asphalt and city/circuit minimap.
+- `public/graphics.js`: original 3D coupe, animated independent wheel suspension, police roadblock obstacles, asphalt and minimap.
+- `public/career.js`: **device-only localStorage progress** (credits, XP, wins, unlocked cars and parts); no authenticated cloud profile.
 - `public/city_world.js`: original city streets, intersection visuals, four districts, instanced towers and mobile graphic presets.
 - `tests/`: unit and 11-WebSocket integration scenarios.
 
@@ -68,8 +72,8 @@ This is an **alpha**, not an independently certified iOS/Android production rele
 - No shared persistence or handoff of an active race between servers. **Run one service instance** until room-routing/distributed simulation exists.
 - Six-digit codes are convenience pairing, **not an identity or security boundary**. Joining the lobby requires knowing the code; rate limits are rudimentary. Never use codes as a substitute for proper accounts, moderation and authenticated invites.
 - Reconnections currently create new identities; active races do not support late joins. Friends who disconnect mid-race need a new room/rematch.
-- Police have prototype per-driver heat and bust counters, but **not** a complete tactical heat/roadblock/escape system. Traffic is scripted; car collisions use 2D circular contact impulses, not full mesh collision or a 3D rigid-body solver.
-- Garage is paint/handling presets, not a vehicle catalogue with licensed models, upgrades or persistent progression.
+- Police have prototype chase/search/escape/bust and simplified barrier dispatch, but **not** realistic multi-unit tactics, search grids, police radio, career missions or authoritative city-wide strategic AI. Traffic is scripted; car collisions use 2D circular contact impulses, not full mesh collision or a 3D rigid-body solver.
+- Garage now has three original vehicles and upgrades, but **purchases/progress live in localStorage only**. The server bounds vehicle IDs and upgrade levels, NOT ownership or credits. This is a casual demo economy, not anti-cheat-safe ranked progression or durable multi-device accounts.
 - Worlds are original procedural circuits and a prototype connected urban grid; these are **not** recreations of any copyrighted commercial map.
 - Opt-in engine sound is a minimal browser oscillator, not a recorded sound engine. No advanced vehicle damage mesh, full AI career mode, backend analytics, lag compensation, anti-cheat, accessibility/device matrix or guaranteed 60fps across all mobile phones.
 - Public Render free-tier hosting can sleep or pause when idle, introducing cold-start delays. Ten-player mobile performance needs device/network load tests; automated tests alone do not certify it.
@@ -87,3 +91,13 @@ This is an **alpha**, not an independently certified iOS/Android production rele
 7. Device QA on iOS Safari/Android Chrome and production operation with HTTPS/observability.
 
 See [пълния поетапен инженерeн план](docs/ENGINE_ROADMAP_BG.md) for release gates. All assets must remain original or properly licensed. Repository code is Apache-2.0; third-party dependencies retain their own licenses.
+
+## Phase 4–6 additional features (v0.6 alpha)
+
+**Six multiplayer modes** can be chosen from the lobby: Circuit (2 laps), Sprint (1 lap), Time Attack (1 lap, 180-second shared limit), Drag (cumulative 500 meters travelled rather than a dedicated straight drag strip), Pursuit (escape from police or complete the track), Free Roam (no timed finish). Finish time, winner and results come from authoritative server simulation.
+
+**Police** use per-driver heat, chasing, searching, escaping and busted states. At higher heat the server deploys one temporary static roadblock, broadcast to all racers. The implementation is a lightweight arcade state machine, not a full police game.
+
+**Career demo**: three original names/vehicle stat groups (Street Fox, Iron V8, Aero R), 0–3 upgrades to engine, tires and brakes, local credits/XP/win counts, plus server-issued race-finish rewards. The browser records purchased items in localStorage, but credits/ownership are not protected from tampering. Do not use this economy for real-money, fair ranked competition or cross-device persistent accounts.
+
+**Remaining**: account system, durable database saves, secure server-authoritative ownership, time-trial leaderboards, licensed audio, comprehensive 3D police AI, roadblocks with full collision shapes, dedicated drag track, online anticheat, 10-phone thermal and network QA.

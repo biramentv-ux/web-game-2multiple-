@@ -10,6 +10,8 @@ const { stepVehicle } = require('./vehicle_engine');
 const { publicSuspension, MASS_KG } = require('./suspension');
 const { resolveVehicleContacts } = require('./collisions');
 const { CITY_ID, makeCityTraffic, stepCityTraffic } = require('./city');
+const { safeLoadout, handlingFor } = require('./garage');
+const { updatePursuit } = require('./pursuit');
 
 const TAU = 2 * Math.PI;
 const MAX_NAME = 18;
@@ -29,26 +31,29 @@ function safeInput(value) {
     focus: v.focus === true
   };
 }
-function makePlayer(id, name, slot, mapId = DEFAULT_MAP_ID, paint, tune) {
+function makePlayer(id, name, slot, mapId = DEFAULT_MAP_ID, paint, tune, vehicle, upgrades) {
   mapId = safeMapId(mapId);
   const pos = spawnPosition(mapId, slot);
   const paintId = safePaint(paint, slot);
   const tuneId = safeTune(tune);
+  const loadout = safeLoadout(vehicle, upgrades);
   return {
-    id, name: safeName(name), slot, mapId, paint: paintId, tune: tuneId,
+    id, name: safeName(name), slot, mapId, paint: paintId, tune: tuneId, ...loadout,
     color: PAINTS[paintId], ...pos, massKg: MASS_KG, speed: 0, nitro: 100, damage: 0,
     vx: 0, vz: 0, yawRate: 0, wheelAngle: 0, slip: 0, focus: 100, gear: 1, rpm: 950,
     impact: 0, heat: 0, bustProgress: 0, busted: false,
-    checkpoint: 0, finishedAt: null, input: safeInput()
+    pursuitState: 'clear', escaped: false, escapeProgress: 0, pursuitScore: 0, dispatchCooldown: 0,
+    distanceM: 0, raceTimeMs: null, checkpoint: 0, finishedAt: null, input: safeInput()
   };
 }
 function resetPlayer(player, mapId = player.mapId) {
   Object.assign(player, makePlayer(
-    player.id, player.name, player.slot, mapId, player.paint, player.tune
+    player.id, player.name, player.slot, mapId, player.paint, player.tune, player.vehicle, player.upgrades
   ));
 }
 function stepPlayer(p, dt, map = resolveMap(p.mapId)) {
-  return stepVehicle(p, safeInput(p.input), dt, map, TUNINGS[p.tune] || TUNINGS.balanced);
+  return stepVehicle(p, safeInput(p.input), dt, map,
+    handlingFor(TUNINGS[p.tune] || TUNINGS.balanced, p.vehicle, p.upgrades));
 }
 function updateCheckpoint(p, map = resolveMap(p.mapId)) {
   const total = CHECKPOINT_ANGLES.length * map.laps;
@@ -63,9 +68,13 @@ function updateCheckpoint(p, map = resolveMap(p.mapId)) {
 function publicPlayer(p) {
   return {
     id: p.id, name: p.name, slot: p.slot, color: p.color, paint: p.paint, tune: p.tune,
+    vehicle: p.vehicle, upgrades: p.upgrades,
     x: p.x, z: p.z, yaw: p.yaw, speed: p.speed, damage: Math.round(p.damage),
     nitro: Math.round(p.nitro), focus: Math.round(p.focus), heat: Number(p.heat.toFixed(1)),
     bustProgress: Math.round(p.bustProgress), busted: !!p.busted,
+    pursuitState: p.pursuitState, escaped: !!p.escaped,
+    escapeProgress: Math.round(p.escapeProgress||0), pursuitScore: Math.round(p.pursuitScore||0),
+    raceTimeMs: p.raceTimeMs, distanceM: Math.round(p.distanceM||0),
     rpm: Math.round(p.rpm), gear: p.gear, slip: Math.round(p.slip), impact: Math.round(p.impact),
     wheelAngle: Number(p.wheelAngle.toFixed(3)), checkpoint: p.checkpoint, finishedAt: p.finishedAt,
     ...publicSuspension(p)
@@ -115,35 +124,18 @@ function stepNPCs(npcs, dt, map, players) {
       npc.z += Math.cos(npc.yaw) * npc.speed * dt;
     }
   }
-  // Simplified police heat and bust mechanic. Heat is per-driver, server-owned.
+  // Contact with roadblocks, traffic and police stays authoritative.
   for (const p of players) {
-    let nearestPolice = Infinity;
     for (const npc of npcs) {
-      if (npc.kind === 'police') {
-        nearestPolice = Math.min(nearestPolice, Math.hypot(p.x - npc.x, p.z - npc.z));
+      if (Math.hypot(p.x-npc.x,p.z-npc.z) < (npc.kind==='roadblock'?6:3.9)) {
+        const impact=Math.max(0,Math.abs(p.speed-(npc.speed||0)));
+        p.vx*=1-.55*dt; p.vz*=1-.55*dt;
+        p.damage=clamp(p.damage+(3+impact*.3)*dt,0,100);
+        p.impact=Math.max(p.impact,clamp(impact/45*100,0,100));
       }
-      if (Math.hypot(p.x - npc.x, p.z - npc.z) < 3.9) {
-        const impact = Math.max(0, Math.abs(p.speed - npc.speed));
-        p.vx *= 1 - .55 * dt;
-        p.vz *= 1 - .55 * dt;
-        p.damage = clamp(p.damage + (3 + impact * .3) * dt, 0, 100);
-        p.impact = Math.max(p.impact, clamp(impact / 45 * 100, 0, 100));
-      }
-    }
-    if (nearestPolice === Infinity) {
-      p.heat = Math.max(0, p.heat - .10 * dt);
-      p.bustProgress = 0;
-      continue;
-    }
-    const wanted = nearestPolice < 145 && Math.abs(p.speed) > 12;
-    p.heat = clamp(p.heat + (wanted ? .043 : -.13) * dt, 0, 5);
-    if (nearestPolice < 8 && Math.abs(p.speed) < 4 && !p.busted) {
-      p.bustProgress = clamp(p.bustProgress + 23 * dt, 0, 100);
-      if (p.bustProgress >= 100) { p.busted = true; p.speed = 0; p.vx = 0; p.vz = 0; }
-    } else {
-      p.bustProgress = clamp(p.bustProgress - 18 * dt, 0, 100);
     }
   }
+  if (npcs.some(n=>n.kind==='police')) updatePursuit(npcs,dt,map,players);
 }
 function separateCars(players) {
   return resolveVehicleContacts(players);
