@@ -28,6 +28,23 @@ test('ten real WebSocket drivers share one chosen map, private QR code, countdow
     await Promise.all(sockets.map(s => once(s, 'open')));
     const mapsResponse = await fetch(origin + '/api/maps');
     assert.equal(mapsResponse.status, 200);
+    // Regression: all browser UI modules and the control HUD are actually served.
+    const [home, gameplay, graphics, vendor] = await Promise.all([
+      fetch(origin + '/'), fetch(origin + '/game.js'),
+      fetch(origin + '/graphics.js'), fetch(origin + '/vendor/three.module.js')
+    ]);
+    assert.equal(home.status, 200);
+    const html = await home.text();
+    assert.match(html, /id="radar"/);
+    assert.match(html, /data-control="focus"/);
+    assert.match(html, /id="audio"/);
+    assert.equal(gameplay.status, 200);
+    assert.match(await gameplay.text(), /buildDetailedCar/);
+    assert.equal(graphics.status, 200);
+    assert.match(await graphics.text(), /function buildDetailedCar/);
+    assert.equal(vendor.status, 200);
+    assert.match(vendor.headers.get('content-type'), /javascript/);
+
     const meta = await mapsResponse.json();
     assert.equal(meta.maps.length, 4);
     assert.equal(meta.maxPlayers, 10);

@@ -18,7 +18,7 @@
     <div class="grain" aria-hidden="true"></div>
     <div class="topbar">
       <div class="brand"><span class="brand-glyph">D<span>R</span></span><div><strong>DYRAK<span>RACING</span></strong><small>MULTIPLAYER // STREET SERIES</small></div></div>
-      <div class="top-right"><span id="network" class="net"><span class="net-dot"></span> СВЪРЗВАНЕ</span><span class="build-label">ALPHA 0.1</span></div>
+      <div class="top-right"><span id="network" class="net"><span class="net-dot"></span> СВЪРЗВАНЕ</span><span class="build-label">ALPHA 0.3</span></div>
     </div>
 
     <section id="lobby" class="lobby" aria-label="Създаване или присъединяване към сесия">
@@ -71,15 +71,17 @@
 
     <section id="hud" class="hud hidden" aria-label="Информация за състезанието">
       <div class="hud-top"><div class="hud-status"><span id="race-map" class="race-label">DYRAK // NEON HARBOR</span><strong id="hud-mode">FREE ROAM</strong></div><div class="hud-pos"><small>ПРОГРЕС</small><b id="progress">0 / 8</b></div><div class="hud-time"><small>СЪСТЕЗАНИЕ</small><b id="timer">00:00</b></div></div>
+      <div id="pursuit-banner" class="pursuit-banner hidden">🚨 ПОЛИЦЕЙСКО ПРЕСЛЕДВАНЕ</div>
       <div id="countdown" class="countdown hidden" aria-live="polite">3</div>
       <div id="result" class="result hidden" role="status"></div>
-      <div class="hud-bottom"><div class="hud-left"><span class="hud-room">ROOM <b id="hud-code">------</b></span><span class="hud-player" id="opponent">ПРИЯТЕЛИ В СЕСИЯТА</span><span class="hud-player" id="position">ПОЗИЦИЯ: --</span><span class="hud-player" id="damage">ЩЕТИ: 0%</span></div><div class="speed-cluster"><div class="speed-ring"><strong id="speed">000</strong><small>KM/H</small></div><div class="nitro-meter"><span>N₂O</span><div class="nitro-track"><div id="nitro-fill"></div></div></div></div></div>
+      <div class="radar-wrap"><canvas id="radar" width="190" height="190" aria-label="Миникарта на трасето"></canvas><span class="radar-label">РАДАР</span></div>
+      <div class="hud-bottom"><div class="hud-left"><span class="hud-room">ROOM <b id="hud-code">------</b></span><span class="hud-player" id="opponent">ПРИЯТЕЛИ В СЕСИЯТА</span><span class="hud-player" id="position">ПОЗИЦИЯ: --</span><span class="hud-player" id="damage">ЩЕТИ: 0%</span><div class="heat-line"><span>HEAT <b id="heat">0.0</b></span><div class="heat-track"><i id="heat-fill"></i></div></div><div class="heat-line"><span>FOCUS <b id="focus-value">100%</b></span><div class="heat-track focus-track"><i id="focus-fill"></i></div></div></div><div class="speed-cluster"><div class="speed-ring"><span class="speed-needle"></span><strong id="speed">000</strong><small>KM/H</small><div class="rpm-data"><span id="gear">1</span> <span id="rpm">950 RPM</span></div></div><div class="nitro-meter"><span>N₂O</span><div class="nitro-track"><div id="nitro-fill"></div></div></div></div></div>
       <button id="hud-menu" class="hud-exit" aria-label="Напусни стаята">✕</button><button id="rematch" class="rematch hidden">↻ НОВО СЪСТЕЗАНИЕ</button>
     </section>
 
     <section id="controls" class="controls hidden" aria-label="Сензорно управление">
       <div class="steering"><button class="touch-button steer" data-control="left" aria-label="Ляв завой">◀</button><button class="touch-button steer" data-control="right" aria-label="Десен завой">▶</button></div>
-      <div class="misc-controls"><button id="tilt" class="mini-control" aria-pressed="false">GYRO</button><button id="camera" class="mini-control">CAM</button><button class="mini-control" data-control="handbrake">DRIFT</button></div>
+      <div class="misc-controls"><button id="tilt" class="mini-control" aria-pressed="false">GYRO</button><button id="camera" class="mini-control">CAM</button><button id="audio" class="mini-control" aria-pressed="false">🔈 SOUND</button><button class="mini-control" data-control="handbrake">DRIFT</button><button class="mini-control" data-control="focus">FOCUS</button></div>
       <div class="pedals"><button class="touch-button nitro" data-control="nitro">N₂O</button><button class="touch-button brake" data-control="brake">BRAKE</button><button class="touch-button gas" data-control="throttle">GAS</button></div>
     </section>
     <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>

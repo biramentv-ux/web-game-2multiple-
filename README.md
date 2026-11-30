@@ -14,10 +14,10 @@ Original game inspired by arcade street racing, **not** an EA / NFS Most Wanted 
 | Tracks | Four distinct original curved closed-circuit geometries; 2 laps, 4 ordered gates per lap |
 | Game modes | Circuit race with AI traffic; prototype pursuit mode additionally has 2 chasing police cars |
 | Garage | 10 paint options and 4 handling presets: balanced, grip, speed, drift |
-| Race | Shared countdown, authoritative physics, 30 Hz server step, 15 Hz snapshots, leaderboard position, collision/contact effects, first-place result, host rematch |
-| Controls | Touch steering, gas, brake, nitro, drift, camera switch, optional mobile gyroscope; desktop WASD/arrows/Shift/Space |
+| Race | Shared countdown, authoritative physics, 60 Hz fixed-step server simulation, 15 Hz snapshots, leaderboard position, collision/contact effects, first-place result, host rematch |
+| Controls | Touch steering, gas, brake, nitro, drift, focus steering assist, camera, optional gyroscope; desktop WASD/arrows/Shift/Space/E |
 | Hosting | One Node service for static files, QR endpoints, APIs, WebSocket rooms; Render deployment, automatic Git push deployments |
-| QA | Unit tests on all four maps, ten unique spawn slots, tuning, checkpoints, NPCs, plus real 11-socket integration test |
+| QA | Unit tests for four maps, 10 starts, physics, nitro, grip/drift, focus, guardrails and police heat; real 11-socket WebSocket + web UI smoke integration |
 
 ## Public URL
 
@@ -49,10 +49,12 @@ Public server variables: `PORT` (assigned by hosting platform), optional `PUBLIC
 ## Data-flow and boundaries
 
 - `src/maps.js`: immutable track definitions, world curve, checkpoints, grid starts, garage limits.
-- `src/race.js`: input sanitation, tuning, acceleration, non-rigid car separation and simplified traffic/police NPCs.
-- `server.js`: room creation/join, capacity and map enforcement, host-only start/settings/rematch, 30 Hz authoritative simulation, 15 Hz state snapshots, QR endpoint.
+- `src/race.js`: rules, garage, finish validation, NPC traffic/police heat and simplified contact response.
+- `src/vehicle_engine.js`: original Dyrak Drive handling, throttle, brake, drag, grip, lateral slip, controlled boost/focus and road guardrails.
+- `server.js`: room creation/join, 10-seat capacity, host controls, 60 Hz fixed-step simulation, 15 Hz snapshots and QR endpoint.
 - `public/index.html`: lobby, map selection, capacity, garage, 10-seat roster and race HUD.
-- `public/game.js`: Three.js map renderer with biome-specific geometry, controls, network snapshots and cameras.
+- `public/game.js`: Three.js world, cameras, WSS snapshots, radar/HUD, driving input and opt-in Web Audio.
+- `public/graphics.js`: original procedural coupe with animated wheels and police lamps, texture generator and 2D radar.
 - `tests/`: unit and 11-WebSocket integration scenarios.
 
 ## Security, performance and acknowledged limitations
@@ -62,15 +64,15 @@ This is an **alpha**, not an independently certified iOS/Android production rele
 - No shared persistence or handoff of an active race between servers. **Run one service instance** until room-routing/distributed simulation exists.
 - Six-digit codes are convenience pairing, **not an identity or security boundary**. Joining the lobby requires knowing the code; rate limits are rudimentary. Never use codes as a substitute for proper accounts, moderation and authenticated invites.
 - Reconnections currently create new identities; active races do not support late joins. Friends who disconnect mid-race need a new room/rematch.
-- Police are simplified chase agents, not a full heat/wanted/roadblock/escape system. Traffic is scripted and collisions approximate; not full rigid-body physics.
+- Police have prototype per-driver heat and bust counters, but **not** a complete tactical heat/roadblock/escape system. Traffic is scripted and collisions approximate; not full rigid-body physics.
 - Garage is paint/handling presets, not a vehicle catalogue with licensed models, upgrades or persistent progression.
 - Worlds are procedural visual circuits, **not** faithful recreations of a copyrighted map.
-- No audio engine, advanced vehicle damage mesh, AI career mode, backend analytics, lag compensation, anti-cheat, accessibility/device matrix or guaranteed 60fps across all mobile phones.
+- Opt-in engine sound is a minimal browser oscillator, not a recorded sound engine. No advanced vehicle damage mesh, full AI career mode, backend analytics, lag compensation, anti-cheat, accessibility/device matrix or guaranteed 60fps across all mobile phones.
 - Public Render free-tier hosting can sleep or pause when idle, introducing cold-start delays. Ten-player mobile performance needs device/network load tests; automated tests alone do not certify it.
 
 ## Follow-up development priorities
 
-1. Vehicle physics upgrade: tire grip, skidding, collision shapes, damage response, smooth client interpolation.
+1. Vehicle physics phase 2: four-wheel tire/suspension models, realistic obstacles, telemetry tuning, camera interpolation and full deterministic replays.
 2. Multiple race modes: sprint / lap variants / team pursuit / optional AI opponents.
 3. Pursuit system: heat levels, roadblocks, escaping and multiplayer police events.
 4. Garage progression: upgrade parts, original vehicle bodies, saved configurations.
@@ -78,4 +80,4 @@ This is an **alpha**, not an independently certified iOS/Android production rele
 6. Reconnect tokens, non-guessable lobby invitations, persistent matchmaking, anti-cheat and rigorous tests.
 7. Device QA on iOS Safari/Android Chrome and production operation with HTTPS/observability.
 
-All assets must remain original or properly licensed. Repository code is Apache-2.0; third-party dependencies retain their own licenses.
+See [пълния поетапен инженерeн план](docs/ENGINE_ROADMAP_BG.md) for release gates. All assets must remain original or properly licensed. Repository code is Apache-2.0; third-party dependencies retain their own licenses.

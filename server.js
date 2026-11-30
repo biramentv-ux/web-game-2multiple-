@@ -247,13 +247,43 @@ wss.on('connection', (ws, req) => {
   ws.on('error', () => leave(ws));
 });
 
+// Fixed-step authoritative simulation: 60 Hz physics, 15 Hz state snapshots.
+const STEP_SECONDS = 1 / 60;
+const SNAPSHOT_INTERVAL = 4;
 let lastTick = process.hrtime.bigint();
+let lag = 0;
 let tick = 0;
+
+function simulateRoom(room, dt, now) {
+  if (room.status !== 'racing') return;
+  const map = resolveMap(room.mapId);
+  const players = Array.from(room.players.values(), entry => entry.car);
+  for (const p of players) {
+    if (p.finishedAt !== null) continue;
+    stepPlayer(p, dt, map);
+    if (updateCheckpoint(p, map)) {
+      p.finishedAt = now;
+      room.winnerId = p.id;
+      room.status = 'finished';
+      broadcast(room, roomPublic(room));
+      break;
+    }
+  }
+  separateCars(players);
+  stepNPCs(room.npcs, dt, map, players);
+  if (players.every(p => p.busted)) {
+    room.winnerId = null;
+    room.status = 'finished';
+    broadcast(room, roomPublic(room));
+  }
+}
+
 const timer = setInterval(() => {
-  const nowClock = process.hrtime.bigint();
-  const dt = Math.max(0, Math.min(.07, Number(nowClock - lastTick) / 1e9));
-  lastTick = nowClock;
+  const current = process.hrtime.bigint();
+  lag += Math.max(0, Math.min(.1, Number(current - lastTick) / 1e9));
+  lastTick = current;
   const now = Date.now();
+
   for (const room of rooms.values()) {
     if (now - room.lastActive > ROOM_TTL_MS) {
       broadcast(room, { type: 'error', message: 'Сесията изтече.' });
@@ -268,34 +298,29 @@ const timer = setInterval(() => {
       room.status = 'racing';
       broadcast(room, roomPublic(room));
     }
-    if (room.status === 'racing') {
-      const map = resolveMap(room.mapId);
-      const players = Array.from(room.players.values(), entry => entry.car);
-      for (const p of players) {
-        stepPlayer(p, dt, map);
-        if (updateCheckpoint(p, map)) {
-          p.finishedAt = now;
-          room.winnerId = p.id;
-          room.status = 'finished';
-          broadcast(room, roomPublic(room));
-          break;
-        }
+  }
+  let steps = 0;
+  while (lag >= STEP_SECONDS && steps < 5) {
+    for (const room of rooms.values()) simulateRoom(room, STEP_SECONDS, now);
+    lag -= STEP_SECONDS;
+    steps++;
+    tick++;
+    if (tick % SNAPSHOT_INTERVAL === 0) {
+      for (const room of rooms.values()) {
+        broadcast(room, {
+          type: 'state', at: now, serverTick: tick, status: room.status, mapId: room.mapId,
+          cars: Array.from(room.players.values(), entry => publicPlayer(entry.car)),
+          npcs: room.npcs.map(npc => ({
+            id: npc.id, kind: npc.kind, x: npc.x, z: npc.z, yaw: npc.yaw,
+            speed: npc.speed, color: npc.color
+          }))
+        });
       }
-      separateCars(players);
-      stepNPCs(room.npcs, dt, map, players);
-    }
-    if (tick % 2 === 0) {
-      broadcast(room, {
-        type: 'state', at: now, status: room.status, mapId: room.mapId,
-        cars: Array.from(room.players.values(), entry => publicPlayer(entry.car)),
-        npcs: room.npcs.map(npc => ({
-          id: npc.id, kind: npc.kind, x: npc.x, z: npc.z, yaw: npc.yaw, color: npc.color
-        }))
-      });
     }
   }
-  tick++;
-}, 33);
+  // Avoid spiral-of-death under load; host is the authority even with dropped frames.
+  if (steps === 5) lag = Math.min(lag, STEP_SECONDS);
+}, 1000 / 60);
 timer.unref();
 
 const watchdog = setInterval(() => {
@@ -311,4 +336,4 @@ watchdog.unref();
 if (require.main === module) server.listen(PORT, '0.0.0.0', () => {
   console.log('Dyrak Racing listening on port ' + PORT);
 });
-module.exports = { server, wss, rooms, roomPublic, assignSlot };
+module.exports = { server, wss, rooms, roomPublic, assignSlot, simulateRoom };
