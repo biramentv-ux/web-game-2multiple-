@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
   <meta name="theme-color" content="#08101c">
   <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="description" content="Dyrak Racing: оригинална 3D multiplayer racing игра за до 10 души с QR и 6-цифрен код.">
   <title>Dyrak Racing | Multiplayer</title>
@@ -18,7 +19,7 @@
     <div class="grain" aria-hidden="true"></div>
     <div class="topbar">
       <div class="brand"><span class="brand-glyph">D<span>R</span></span><div><strong>DYRAK<span>RACING</span></strong><small>MULTIPLAYER // STREET SERIES</small></div></div>
-      <div class="top-right"><span id="network" class="net"><span class="net-dot"></span> СВЪРЗВАНЕ</span><span class="build-label">ALPHA 0.6 / STREET</span></div>
+      <div class="top-right"><span id="network" class="net"><span class="net-dot"></span> СВЪРЗВАНЕ</span><span class="build-label">ALPHA 0.7 / MOBILE</span></div>
     </div>
 
     <section id="lobby" class="lobby" aria-label="Създаване или присъединяване към сесия">
@@ -55,6 +56,12 @@
           <div class="upgrade-row"><button id="upgrade-engine" type="button">ENGINE</button><button id="upgrade-tires" type="button">TIRES</button><button id="upgrade-brakes" type="button">BRAKES</button></div>
           <small class="career-disclaimer">Кариерата се съхранява само в този браузър. Онлайн акаунти и защитена икономика предстоят.</small>
         </div>
+        <div class="runtime-settings">
+          <label for="language">ЕЗИК / LANGUAGE</label>
+          <select id="language" aria-label="Език"><option value="bg">Български</option><option value="en">English</option></select>
+          <label for="volume">ЗВУК / AUDIO <output id="volume-value">35%</output></label>
+          <input id="volume" type="range" min="0" max="100" value="35" aria-label="Сила на звука">
+        </div>
         <div class="graphics-row"><label for="graphics">КАЧЕСТВО НА ГРАФИКАТА</label>
           <select id="graphics" aria-label="Качество на графиката"><option value="auto">Автоматично (мобилно)</option><option value="low">Low · Производителност</option><option value="medium">Medium · Баланс</option><option value="high">High · Детайли</option></select>
         </div>
@@ -89,6 +96,10 @@
       <div id="countdown" class="countdown hidden" aria-live="polite">3</div>
       <div id="result" class="result hidden" role="status"></div>
       <div id="race-results" class="race-results hidden" aria-live="polite"></div>
+      <div class="connection-metrics" id="connection-metrics" aria-live="off">
+        <span id="ping-value">PING -- ms</span><span id="jitter-value">JITTER -- ms</span>
+        <span id="fps-value">FPS --</span><span id="gamepad-status">GAMEPAD: --</span>
+      </div>
       <div class="radar-wrap"><canvas id="radar" width="190" height="190" aria-label="Миникарта на трасето"></canvas><span class="radar-label">РАДАР</span></div>
       <div class="hud-bottom"><div class="hud-left"><span class="hud-room">ROOM <b id="hud-code">------</b></span><span class="hud-player" id="opponent">ПРИЯТЕЛИ В СЕСИЯТА</span><span class="hud-player" id="position">ПОЗИЦИЯ: --</span><span class="hud-player" id="damage">ЩЕТИ: 0%</span><span class="hud-player" id="pursuit-state">ПОЛИЦИЯ: СПОКОЙНО</span><span class="hud-player" id="race-objective">ЦЕЛ: 2 ОБИКОЛКИ</span><span class="hud-player physics-telemetry" id="tire-telemetry">ГУМИ: 4/4 · LSD</span><div class="heat-line"><span>HEAT <b id="heat">0.0</b></span><div class="heat-track"><i id="heat-fill"></i></div></div><div class="heat-line"><span>FOCUS <b id="focus-value">100%</b></span><div class="heat-track focus-track"><i id="focus-fill"></i></div></div></div><div class="speed-cluster"><div class="speed-ring"><span class="speed-needle"></span><strong id="speed">000</strong><small>KM/H</small><div class="rpm-data"><span id="gear">1</span> <span id="rpm">950 RPM</span></div></div><div class="nitro-meter"><span>N₂O</span><div class="nitro-track"><div id="nitro-fill"></div></div></div></div></div>
       <button id="hud-menu" class="hud-exit" aria-label="Напусни стаята">✕</button><button id="rematch" class="rematch hidden">↻ НОВО СЪСТЕЗАНИЕ</button>
@@ -99,6 +110,7 @@
       <div class="misc-controls"><button id="tilt" class="mini-control" aria-pressed="false">GYRO</button><button id="camera" class="mini-control">CAM</button><button id="audio" class="mini-control" aria-pressed="false">🔈 SOUND</button><button class="mini-control" data-control="handbrake">DRIFT</button><button class="mini-control" data-control="focus">FOCUS</button></div>
       <div class="pedals"><button class="touch-button nitro" data-control="nitro">N₂O</button><button class="touch-button brake" data-control="brake">BRAKE</button><button class="touch-button gas" data-control="throttle">GAS</button></div>
     </section>
+    <div id="connection-overlay" class="connection-overlay hidden" role="status">⚠ ВРЪЗКАТА Е ПРЕКЪСНАТА · АВТОМАТИЧНО ВЪЗСТАНОВЯВАНЕ</div>
     <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
   </main>
   <script type="module" src="/game.js"></script>
