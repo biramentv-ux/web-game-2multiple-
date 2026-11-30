@@ -126,3 +126,15 @@ After reviewing [Estella](https://github.com/esengine/estella) (Apache-2.0) we s
 - All new code is original. The Estella editor, physics dependencies, proprietary components, trademarks and third-party assets are **not included**.
 
 Source pin, licence check, selected modules, skipped dependencies and acceptance criteria: [docs/ESTELLA_ADAPTATION_BG.md](docs/ESTELLA_ADAPTATION_BG.md). This is **not** a migration to the Estella game engine or a claim that the new client executes its proprietary visual editor.
+
+## v0.8.1: Dyrak Scene Studio (Estella-inspired local photo mode)
+
+The existing v0.8 shared atmosphere is followed by a **first-party interactive photo camera**, inspired by Estella's documented play / viewport inspection and screenshot workflows. This is **not** an Estella runtime/editor embedding.
+
+- Tap **📸 ФОТО РЕЖИМ** from the lobby, room waiting area, or after a finished race. It is intentionally unavailable during countdown/active racing.
+- Drag on the 3D world to orbit; pinch with two fingers or use the mouse wheel to zoom. Choose **ШИРОКО / БЛИЗКО / ОТГОРЕ** for one-tap viewpoints.
+- Export a local PNG. On supported mobile browsers, the device share sheet can open at your request. Images are never sent to the game server.
+- **No server pause, map edits, race clock changes or extra multiplayer messages.** The server remains authoritative, and all players keep racing normally.
+- First-party `public/photo_mode.js` is part of the PWA shell and copied to Capacitor's local web bundle. No Estella SDK, C++/WASM renderer, editor, assets, paid APIs, or unreviewed physics dependencies are bundled.
+
+See [selective Estella integration details and QA gates](docs/ESTELLA_ADAPTATION_BG.md). Verify screenshot export and gestures on physical iOS/Android devices before calling this release-ready.
