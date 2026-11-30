@@ -1,0 +1,12 @@
+{
+  "appId": "online.dyrakarmy.racing",
+  "appName": "Dyrak Racing",
+  "webDir": "mobile/www",
+  "backgroundColor": "#07111d",
+  "ios": {
+    "contentInset": "automatic"
+  },
+  "android": {
+    "allowMixedContent": false
+  }
+}
