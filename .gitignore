@@ -3,3 +3,11 @@ node_modules/
 .DS_Store
 npm-debug.log*
 coverage/
+
+# Generated native web assets and IDE build outputs
+mobile/www/
+ios/Pods/
+ios/DerivedData/
+android/.gradle/
+android/build/
+android/app/build/
