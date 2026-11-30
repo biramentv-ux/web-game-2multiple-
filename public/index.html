@@ -19,7 +19,7 @@
     <div class="grain" aria-hidden="true"></div>
     <div class="topbar">
       <div class="brand"><span class="brand-glyph">D<span>R</span></span><div><strong>DYRAK<span>RACING</span></strong><small>MULTIPLAYER // STREET SERIES</small></div></div>
-      <div class="top-right"><span id="network" class="net"><span class="net-dot"></span> СВЪРЗВАНЕ</span><span class="build-label">ALPHA 0.8 / ATMOSPHERE</span></div>
+      <div class="top-right"><span id="network" class="net"><span class="net-dot"></span> СВЪРЗВАНЕ</span><span class="build-label">ALPHA 0.8.1 / SCENE STUDIO</span></div>
     </div>
 
     <section id="lobby" class="lobby" aria-label="Създаване или присъединяване към сесия">
@@ -143,6 +143,18 @@
       <div class="steering"><button class="touch-button steer" data-control="left" aria-label="Ляв завой">◀</button><button class="touch-button steer" data-control="right" aria-label="Десен завой">▶</button></div>
       <div class="misc-controls"><button id="tilt" class="mini-control" aria-pressed="false">GYRO</button><button id="camera" class="mini-control">CAM</button><button id="audio" class="mini-control" aria-pressed="false">🔈 SOUND</button><button class="mini-control" data-control="handbrake">DRIFT</button><button class="mini-control" data-control="focus">FOCUS</button></div>
       <div class="pedals"><button class="touch-button nitro" data-control="nitro">N₂O</button><button class="touch-button brake" data-control="brake">BRAKE</button><button class="touch-button gas" data-control="throttle">GAS</button></div>
+    </section>
+    <button id="photo-toggle" class="photo-toggle" type="button" aria-controls="photo-tools" aria-expanded="false">📸 ФОТО РЕЖИМ</button>
+    <section id="photo-tools" class="photo-tools hidden" aria-label="Интерактивен фото режим">
+      <strong>📸 DYRAK SCENE STUDIO</strong>
+      <p>Плъзни върху 3D сцената, за да завъртиш камерата. Използвай два пръста или колелцето на мишката за приближаване.</p>
+      <div class="photo-actions">
+        <button id="photo-wide" type="button">🌆 ШИРОКО</button>
+        <button id="photo-close" type="button">🚗 БЛИЗКО</button>
+        <button id="photo-top" type="button">🛰 ОТГОРЕ</button>
+        <button id="photo-capture" type="button" class="photo-save">⬇ PNG / SHARE</button>
+      </div>
+      <small>Без пауза на сървъра. Снимките остават на устройството, освен ако сам не ги споделиш. Натисни Esc за изход.</small>
     </section>
     <div id="connection-overlay" class="connection-overlay hidden" role="status">⚠ ВРЪЗКАТА Е ПРЕКЪСНАТА · АВТОМАТИЧНО ВЪЗСТАНОВЯВАНЕ</div>
     <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
