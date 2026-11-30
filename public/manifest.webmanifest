@@ -1,0 +1,12 @@
+{
+  "id": "/",
+  "name": "Dyrak Racing Multiplayer",
+  "short_name": "Dyrak Racing",
+  "description": "3D arcade multiplayer racing. Two drivers, one race.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#07111d",
+  "theme_color": "#08101c",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
