@@ -34,7 +34,7 @@ export function readGamepad(){
 }
 export function extrapolateCar(car,elapsedMs){
   // Presentation only. Authoritative server never accepts x,z from browser.
-  const t=Math.max(0,Math.min(.12,Number(elapsedMs)||0)/1000);
+  const t=Math.max(0,Math.min(.12,(Number(elapsedMs)||0)/1000));
   const speed=Math.max(-85,Math.min(85,Number(car?.speed)||0));
   const yaw=Number(car?.yaw)||0;
   return {x:(car?.x||0)+Math.sin(yaw)*speed*t,z:(car?.z||0)+Math.cos(yaw)*speed*t};
