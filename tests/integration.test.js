@@ -39,6 +39,9 @@ test('ten real WebSocket drivers share one chosen map, private QR code, countdow
     assert.match(html, /id="radar"/);
     assert.match(html, /data-control="focus"/);
     assert.match(html, /id="audio"/);
+    assert.match(html,/id="weather"/);
+    assert.match(html,/id="time-of-day"/);
+    assert.match(html,/id="apply-atmosphere"/);
     assert.equal(gameplay.status, 200);
     assert.match(await gameplay.text(), /buildDetailedCar/);
     assert.equal(graphics.status, 200);
@@ -52,6 +55,8 @@ test('ten real WebSocket drivers share one chosen map, private QR code, countdow
     assert.equal(meta.cityGraph.edges.length, 84);
     assert.ok(meta.maps.some(map => map.id === 'metro-core'));
     assert.equal(meta.maxPlayers, 10);
+    const wx=await (await fetch(origin+'/api/atmosphere')).json();
+    assert.equal(wx.weather.length,4);
     const catalogResponse = await fetch(origin + '/api/garage');
     assert.equal(catalogResponse.status, 200);
     const catalog = await catalogResponse.json();

@@ -19,7 +19,7 @@
     <div class="grain" aria-hidden="true"></div>
     <div class="topbar">
       <div class="brand"><span class="brand-glyph">D<span>R</span></span><div><strong>DYRAK<span>RACING</span></strong><small>MULTIPLAYER // STREET SERIES</small></div></div>
-      <div class="top-right"><span id="network" class="net"><span class="net-dot"></span> СВЪРЗВАНЕ</span><span class="build-label">ALPHA 0.7 / MOBILE</span></div>
+      <div class="top-right"><span id="network" class="net"><span class="net-dot"></span> СВЪРЗВАНЕ</span><span class="build-label">ALPHA 0.8 / ATMOSPHERE</span></div>
     </div>
 
     <section id="lobby" class="lobby" aria-label="Създаване или присъединяване към сесия">
@@ -41,6 +41,25 @@
         <div class="option-columns">
           <div><label for="capacity">МАКС. ИГРАЧИ</label><select id="capacity"><option value="2">2 играчи</option><option value="3">3 играчи</option><option value="4">4 играчи</option><option value="5">5 играчи</option><option value="6">6 играчи</option><option value="7">7 играчи</option><option value="8">8 играчи</option><option value="9">9 играчи</option><option value="10" selected>10 играчи</option></select></div>
           <div><label for="race-mode">РЕЖИМ</label><select id="race-mode"><option value="circuit">Състезание + трафик</option><option value="pursuit">Полицейско преследване</option><option value="explore">Свободно шофиране</option><option value="sprint">SPRINT • 1 обиколка</option><option value="time-attack">TIME ATTACK • срещу часовника</option><option value="drag">DRAG • 500 метра</option></select></div>
+        </div>
+        <div class="atmosphere-picker" aria-label="Интерактивно време и атмосферни условия">
+          <div class="atmosphere-title">☀️ DYRAK ATMOSPHERE · ДИНАМИЧЕН СВЯТ</div>
+          <div class="option-columns">
+            <div><label for="weather">ВРЕМЕ</label><select id="weather">
+              <option value="clear">☀️ Ясно</option>
+              <option value="rain">🌧️ Дъжд · по-малко сцепление</option>
+              <option value="fog">🌫️ Мъгла</option>
+              <option value="snow">❄️ Сняг · хлъзгаво</option>
+            </select></div>
+            <div><label for="time-of-day">ЧАС</label><select id="time-of-day">
+              <option value="dawn">🌅 Изгрев</option>
+              <option value="day">☀️ Ден</option>
+              <option value="dusk" selected>🌇 Залез</option>
+              <option value="night">🌙 Нощ</option>
+            </select></div>
+          </div>
+          <label class="atmosphere-cycle-label"><input type="checkbox" id="day-cycle"> Динамичен цикъл ден/нощ (30 минути)</label>
+          <small>Еднакви условия за всички играчи. Дъждът и снегът влияят на гумите.</small>
         </div>
         <div class="option-columns garage">
           <div><label for="paint">ГАРАЖ • ЦВЯТ</label><select id="paint"><option value="cyan">Неонов син</option><option value="amber">Златен</option><option value="red">Червен</option><option value="violet">Виолетов</option><option value="lime">Зелен</option><option value="white">Бял</option><option value="magenta">Розов</option><option value="blue">Кралско син</option><option value="orange">Оранжев</option><option value="silver">Сребрист</option></select></div>
@@ -83,6 +102,21 @@
           <div class="qr-shell"><img id="qr" width="145" height="145" alt="QR код за присъединяване"></div>
         </div>
         <div id="room-spec" class="room-spec">NEON HARBOR · 1/10 играчи · 2 обиколки</div>
+        <div id="room-atmosphere" class="room-atmosphere">
+          <strong>🌦️ АТМОСФЕРНИ УСЛОВИЯ</strong>
+          <div class="option-columns">
+            <div><label for="room-weather">ВРЕМЕ</label><select id="room-weather">
+              <option value="clear">☀️ Ясно</option><option value="rain">🌧️ Дъжд</option>
+              <option value="fog">🌫️ Мъгла</option><option value="snow">❄️ Сняг</option>
+            </select></div>
+            <div><label for="room-time">ЧАС</label><select id="room-time">
+              <option value="dawn">Изгрев</option><option value="day">Ден</option>
+              <option value="dusk">Залез</option><option value="night">Нощ</option>
+            </select></div>
+          </div>
+          <label class="atmosphere-cycle-label"><input id="room-cycle" type="checkbox"> Динамичен ден/нощ</label>
+          <button type="button" class="text-button apply-atmosphere" id="apply-atmosphere">ПРИЛОЖИ УСЛОВИЯТА</button>
+        </div>
         <div id="roster" class="roster" aria-live="polite"></div>
         <div id="waiting-message" class="waiting-message">Изчакване на играчи...</div>
         <button id="start" class="primary" disabled>СТАРТИРАЙ СЪСТЕЗАНИЕТО →</button>
@@ -101,7 +135,7 @@
         <span id="fps-value">FPS --</span><span id="gamepad-status">GAMEPAD: --</span>
       </div>
       <div class="radar-wrap"><canvas id="radar" width="190" height="190" aria-label="Миникарта на трасето"></canvas><span class="radar-label">РАДАР</span></div>
-      <div class="hud-bottom"><div class="hud-left"><span class="hud-room">ROOM <b id="hud-code">------</b></span><span class="hud-player" id="opponent">ПРИЯТЕЛИ В СЕСИЯТА</span><span class="hud-player" id="position">ПОЗИЦИЯ: --</span><span class="hud-player" id="damage">ЩЕТИ: 0%</span><span class="hud-player" id="pursuit-state">ПОЛИЦИЯ: СПОКОЙНО</span><span class="hud-player" id="race-objective">ЦЕЛ: 2 ОБИКОЛКИ</span><span class="hud-player physics-telemetry" id="tire-telemetry">ГУМИ: 4/4 · LSD</span><div class="heat-line"><span>HEAT <b id="heat">0.0</b></span><div class="heat-track"><i id="heat-fill"></i></div></div><div class="heat-line"><span>FOCUS <b id="focus-value">100%</b></span><div class="heat-track focus-track"><i id="focus-fill"></i></div></div></div><div class="speed-cluster"><div class="speed-ring"><span class="speed-needle"></span><strong id="speed">000</strong><small>KM/H</small><div class="rpm-data"><span id="gear">1</span> <span id="rpm">950 RPM</span></div></div><div class="nitro-meter"><span>N₂O</span><div class="nitro-track"><div id="nitro-fill"></div></div></div></div></div>
+      <div class="hud-bottom"><div class="hud-left"><span class="hud-room">ROOM <b id="hud-code">------</b></span><span class="hud-player" id="opponent">ПРИЯТЕЛИ В СЕСИЯТА</span><span class="hud-player" id="position">ПОЗИЦИЯ: --</span><span class="hud-player" id="damage">ЩЕТИ: 0%</span><span class="hud-player" id="pursuit-state">ПОЛИЦИЯ: СПОКОЙНО</span><span class="hud-player" id="race-objective">ЦЕЛ: 2 ОБИКОЛКИ</span><span class="hud-player" id="weather-hud">🌇 ЗАЛЕЗ · ☀️ ЯСНО</span><span class="hud-player physics-telemetry" id="tire-telemetry">ГУМИ: 4/4 · LSD</span><div class="heat-line"><span>HEAT <b id="heat">0.0</b></span><div class="heat-track"><i id="heat-fill"></i></div></div><div class="heat-line"><span>FOCUS <b id="focus-value">100%</b></span><div class="heat-track focus-track"><i id="focus-fill"></i></div></div></div><div class="speed-cluster"><div class="speed-ring"><span class="speed-needle"></span><strong id="speed">000</strong><small>KM/H</small><div class="rpm-data"><span id="gear">1</span> <span id="rpm">950 RPM</span></div></div><div class="nitro-meter"><span>N₂O</span><div class="nitro-track"><div id="nitro-fill"></div></div></div></div></div>
       <button id="hud-menu" class="hud-exit" aria-label="Напусни стаята">✕</button><button id="rematch" class="rematch hidden">↻ НОВО СЪСТЕЗАНИЕ</button>
     </section>
 

@@ -17,6 +17,7 @@ const {
 
 const { VEHICLES, PARTS, PRICES, careerReward, safeLoadout } = require('./src/garage');
 const { MODES, modeInfo, advanceRace, resultOrder, checkpointGoal } = require('./src/race_modes');
+const { WEATHER, DAY_TIMES, safeAtmosphere, publicAtmosphere } = require('./src/atmosphere');
 const { DISCONNECT_GRACE_MS, newResumeToken, validResumeToken, acceptInputSeq } = require('./src/network');
 
 const PORT = Number(process.env.PORT || 3000);
@@ -51,6 +52,7 @@ function roomPublic(room) {
     laps: modeInfo(room.mode).laps ?? resolveMap(room.mapId).laps,
     countdownUntil: room.countdownUntil, raceStartAt: room.raceStartAt,
     winnerId: room.winnerId, results: room.results || [],
+    atmosphere: publicAtmosphere(room),
     players: Array.from(room.players.values(), entry => ({
       id: entry.car.id, name: entry.car.name, slot: entry.car.slot,
       color: entry.car.color, paint: entry.car.paint, tune: entry.car.tune,
@@ -127,6 +129,10 @@ const server = http.createServer(async (req, res) => {
   try { url = new URL(req.url, 'http://localhost'); }
   catch { return json(res, 400, { error: 'Bad URL' }); }
   if (url.pathname === '/api/health') return json(res, 200, { ok: true, rooms: rooms.size }, req);
+  if (url.pathname === '/api/atmosphere') return json(res,200,{
+    weather:Object.values(WEATHER),times:Object.keys(DAY_TIMES),
+    sync:'authoritative-server',render:'original-threejs-compatible'
+  },req);
   if (url.pathname === '/api/garage') return json(res, 200, {
     vehicles: Object.values(VEHICLES), parts: PARTS, upgradePrices: PRICES,
     modes: Object.values(MODES), storage: 'local-browser-demo'
@@ -257,6 +263,7 @@ wss.on('connection', (ws, req) => {
       welcome(ws,room,match,true);
       broadcast(room,roomPublic(room));
       send(ws,{type:'state',at:Date.now(),status:room.status,mapId:room.mapId,
+        atmosphere:publicAtmosphere(room),
         cars:[...room.players.values()].map(e=>publicPlayer(e.car)),
         npcs:room.npcs.map(n=>({id:n.id,kind:n.kind,x:n.x,z:n.z,yaw:n.y,speed:n.speed,color:n.color}))});
       return;
@@ -271,7 +278,9 @@ wss.on('connection', (ws, req) => {
       const room = {
         code, hostId: ws.id, mapId, maxPlayers, mode, players: new Map(), npcs: [],
         status: 'waiting', countdownUntil: null, winnerId: null,
-        results: [], raceNumber: 0, raceStartAt: null, lastActive: Date.now()
+        results: [], raceNumber: 0, raceStartAt: null,
+        atmosphere:safeAtmosphere(data.atmosphere),atmosphereSetAt:Date.now(),
+        lastActive:Date.now()
       };
       rooms.set(code, room);
       const entry={ws,resumeToken:newResumeToken(),detachedUntil:null,
@@ -323,8 +332,22 @@ wss.on('connection', (ws, req) => {
         return send(ws, { type: 'error', message: 'Новият лимит е по-малък от заетите места.' });
       }
       room.maxPlayers = capacity; room.mapId = safeMapId(data.mapId); room.mode = safeMode(data.mode);
+      if(data.atmosphere){
+        room.atmosphere=safeAtmosphere(data.atmosphere);
+        room.atmosphereSetAt=Date.now();
+      }
       for (const entry of room.players.values()) resetPlayer(entry.car, room.mapId);
       broadcast(room, roomPublic(room));
+      return;
+    }
+    if (data.type === 'atmosphere' && ws.room) {
+      const room=ws.room;
+      if(room.hostId!==ws.id || room.status!=='waiting')
+        return send(ws,{type:'error',message:'Само домакинът може да променя условията преди старта.'});
+      room.atmosphere=safeAtmosphere(data.atmosphere);
+      room.atmosphereSetAt=Date.now();
+      room.lastActive=Date.now();
+      broadcast(room,roomPublic(room));
       return;
     }
     if (data.type === 'start' && ws.room) {
@@ -386,7 +409,7 @@ function simulateRoom(room, dt, now) {
   const players=Array.from(room.players.values(),entry=>entry.car);
   for(const p of players){
     if(p.finishedAt!==null||p.busted)continue;
-    stepPlayer(p,dt,map);
+    stepPlayer(p,dt,map,room.atmosphere);
     advanceRace(p,map,room.mode,dt,now,room.raceStartAt);
   }
   separateCars(players);
@@ -444,6 +467,7 @@ const timer = setInterval(() => {
       for (const room of rooms.values()) {
         broadcast(room, {
           type: 'state', at: now, serverTick: tick, status: room.status, mapId: room.mapId,
+          atmosphere: publicAtmosphere(room,now),
           cars: Array.from(room.players.values(), entry => publicPlayer(entry.car)),
           npcs: room.npcs.map(npc => ({
             id: npc.id, kind: npc.kind, x: npc.x, z: npc.z, yaw: npc.yaw,

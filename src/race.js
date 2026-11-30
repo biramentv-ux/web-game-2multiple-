@@ -12,6 +12,7 @@ const { resolveVehicleContacts } = require('./collisions');
 const { CITY_ID, makeCityTraffic, stepCityTraffic } = require('./city');
 const { safeLoadout, handlingFor } = require('./garage');
 const { updatePursuit } = require('./pursuit');
+const { tireWeatherModifiers } = require('./atmosphere');
 
 const TAU = 2 * Math.PI;
 const MAX_NAME = 18;
@@ -51,9 +52,15 @@ function resetPlayer(player, mapId = player.mapId) {
     player.id, player.name, player.slot, mapId, player.paint, player.tune, player.vehicle, player.upgrades
   ));
 }
-function stepPlayer(p, dt, map = resolveMap(p.mapId)) {
-  return stepVehicle(p, safeInput(p.input), dt, map,
-    handlingFor(TUNINGS[p.tune] || TUNINGS.balanced, p.vehicle, p.upgrades));
+function stepPlayer(p, dt, map = resolveMap(p.mapId), atmosphere = null) {
+  const tune=handlingFor(TUNINGS[p.tune] || TUNINGS.balanced, p.vehicle, p.upgrades);
+  if(atmosphere){
+    const conditions=tireWeatherModifiers(atmosphere.weather);
+    tune.grip*=conditions.grip;
+    tune.tireGrip*=conditions.grip;
+    tune.brakeForce*=conditions.braking;
+  }
+  return stepVehicle(p,safeInput(p.input),dt,map,tune);
 }
 function updateCheckpoint(p, map = resolveMap(p.mapId)) {
   const total = CHECKPOINT_ANGLES.length * map.laps;

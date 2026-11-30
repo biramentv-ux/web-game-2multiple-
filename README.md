@@ -113,3 +113,16 @@ See [пълния поетапен инженерeн план](docs/ENGINE_ROADM
 **Audio/localisation**: optional, original procedural engine/skid/siren audio with a volume slider and BG/EN primary UI labels. This is not a professional mastered soundtrack or complete bilingual catalogue.
 
 Release gates remain: production server authentication and anti-cheat, durable cloud career, iOS/Android real-device QA, profiling 10 racers for 30 minutes, signing, rights/privacy review and App Store/Google Play approval.
+
+## v0.8: Estella-inspired selective atmosphere integration
+
+After reviewing [Estella](https://github.com/esengine/estella) (Apache-2.0) we selectively adopted **its documented gameplay ideas**, not its native C++/WASM renderer, editor, SDK or assets. The existing Three.js/Node architecture stays intact.
+
+- **Interactive in lobby**: four weather types (clear/rain/fog/snow), dawn/day/dusk/night and an optional accelerated 30-minute day cycle.
+- **Host-only controls** in the waiting room; after racing begins the values are locked.
+- **Server authority**: synchronized sky hour, shared conditions for all 10 drivers, wet/snow tire grip and braking changes. Fog reduces visibility; it does not change physics.
+- **Mobile visuals**: changing procedural sky/light/fog and a single-draw-call particle precipitation system with quality-dependent budgets.
+- **Native & PWA**: first-party atmosphere JS included in the shell and bundle.
+- All new code is original. The Estella editor, physics dependencies, proprietary components, trademarks and third-party assets are **not included**.
+
+Source pin, licence check, selected modules, skipped dependencies and acceptance criteria: [docs/ESTELLA_ADAPTATION_BG.md](docs/ESTELLA_ADAPTATION_BG.md). This is **not** a migration to the Estella game engine or a claim that the new client executes its proprietary visual editor.
