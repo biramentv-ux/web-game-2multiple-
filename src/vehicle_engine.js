@@ -5,7 +5,7 @@
  * Coordinates: +Y up, heading yaw=0 toward +Z; meters, seconds, m/s.
  * This is an original handling model, not EA EAGL or an extracted NFS system.
  */
-const { distanceToRoad, nearestRoadPoint } = require('./maps');
+const { nearestRoadPoint } = require('./maps');
 
 const MAX_STEP = 1 / 30;
 const WHEELBASE = 2.72;
@@ -34,8 +34,9 @@ function ensureState(p) {
   p.bustProgress = clamp(finite(p.bustProgress), 0, 100);
 }
 function roadSurface(map, x, z) {
-  const distance = distanceToRoad(map, x, z);
-  return { distance, offroad: distance > map.width * .48 };
+  const nearest = nearestRoadPoint(map, x, z);
+  return { distance: nearest.distance, width: nearest.width, kind: nearest.kind,
+    offroad: nearest.distance > nearest.width * .48 };
 }
 function stepVehicle(p, input, seconds, map, tune) {
   ensureState(p);
@@ -106,7 +107,7 @@ function stepVehicle(p, input, seconds, map, tune) {
 
     // The circuit has soft guard rails; keep cars near the active drivable road.
     const nearest = nearestRoadPoint(map, p.x, p.z);
-    const barrier = map.width / 2 + 2.1;
+    const barrier = nearest.width / 2 + 2.1;
     if (nearest.distance > barrier) {
       const nx = (p.x - nearest.x) / nearest.distance;
       const nz = (p.z - nearest.z) / nearest.distance;
