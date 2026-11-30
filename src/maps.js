@@ -78,20 +78,24 @@ function spawnPosition(mapOrId, slot) {
     yaw: tangent.yaw
   };
 }
-function distanceToRoad(mapOrId, x, z) {
+function nearestRoadPoint(mapOrId, x, z) {
   const map = typeof mapOrId === 'string' ? resolveMap(mapOrId) : mapOrId;
-  let best = Infinity;
-  // Segment projection (not just sampled points) prevents false off-road penalties.
+  let best = { distance: Infinity, x: 0, z: 0, progress: 0 };
   let old = pointOnTrack(map, 0);
   for (let i = 1; i <= 96; i++) {
     const next = pointOnTrack(map, i * TAU / 96);
     const dx = next.x - old.x, dz = next.z - old.z;
-    const denom = dx * dx + dz * dz || 1;
-    const t = clamp(((x - old.x) * dx + (z - old.z) * dz) / denom, 0, 1);
-    best = Math.min(best, Math.hypot(x - old.x - dx * t, z - old.z - dz * t));
+    const lengthSquared = dx * dx + dz * dz || 1;
+    const t = clamp(((x - old.x) * dx + (z - old.z) * dz) / lengthSquared, 0, 1);
+    const px = old.x + dx * t, pz = old.z + dz * t;
+    const distance = Math.hypot(x - px, z - pz);
+    if (distance < best.distance) best = { distance, x: px, z: pz, progress: (i - 1 + t) / 96 };
     old = next;
   }
   return best;
+}
+function distanceToRoad(mapOrId, x, z) {
+  return nearestRoadPoint(mapOrId, x, z).distance;
 }
 function checkpointPosition(mapOrId, checkpoint) {
   const angle = CHECKPOINT_ANGLES[checkpoint % CHECKPOINT_ANGLES.length];
@@ -101,5 +105,5 @@ function checkpointPosition(mapOrId, checkpoint) {
 module.exports = {
   MAPS, TUNINGS, PAINTS, DEFAULT_MAP_ID, MIN_PLAYERS, MAX_PLAYERS, CHECKPOINT_ANGLES,
   resolveMap, safeMapId, safeCapacity, safeTune, safePaint, safeMode,
-  pointOnTrack, tangentOnTrack, spawnPosition, distanceToRoad, checkpointPosition
+  pointOnTrack, tangentOnTrack, spawnPosition, distanceToRoad, nearestRoadPoint, checkpointPosition
 };
