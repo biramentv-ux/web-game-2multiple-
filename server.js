@@ -6,15 +6,26 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { WebSocketServer, WebSocket } = require('ws');
 const QRCode = require('qrcode');
-const { makePlayer, resetPlayer, safeName, safeInput, stepPlayer, updateCheckpoint, publicPlayer } = require('./src/race');
+const {
+  makePlayer, resetPlayer, safeName, safeInput, stepPlayer, updateCheckpoint,
+  publicPlayer, createNPCs, stepNPCs, separateCars
+} = require('./src/race');
+const {
+  MAPS, TUNINGS, PAINTS, DEFAULT_MAP_ID, MIN_PLAYERS, MAX_PLAYERS,
+  resolveMap, safeMapId, safeCapacity, safeTune, safePaint, safeMode
+} = require('./src/maps');
 
 const PORT = Number(process.env.PORT || 3000);
-const MAX_ROOMS = 2000;
+const MAX_ROOMS = 1500;
 const ROOM_TTL_MS = 90 * 60 * 1000;
 const publicDir = path.join(__dirname, 'public');
 const rooms = new Map();
 const buckets = new Map();
-const MIME = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json' };
+const MIME = {
+  '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml',
+  '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json',
+  '.webmanifest': 'application/manifest+json'
+};
 
 function send(ws, payload) {
   if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(payload));
@@ -25,9 +36,12 @@ function broadcast(room, payload) {
 function roomPublic(room) {
   return {
     type: 'room', code: room.code, status: room.status,
-    hostId: room.hostId, countdownUntil: room.countdownUntil,
-    winnerId: room.winnerId,
-    players: Array.from(room.players.values(), entry => ({ id: entry.car.id, name: entry.car.name, slot: entry.car.slot }))
+    hostId: room.hostId, mapId: room.mapId, maxPlayers: room.maxPlayers, mode: room.mode,
+    laps: resolveMap(room.mapId).laps, countdownUntil: room.countdownUntil, winnerId: room.winnerId,
+    players: Array.from(room.players.values(), entry => ({
+      id: entry.car.id, name: entry.car.name, slot: entry.car.slot,
+      color: entry.car.color, paint: entry.car.paint, tune: entry.car.tune
+    }))
   };
 }
 function allowedAttempt(ip) {
@@ -52,20 +66,27 @@ function clientOrigin(req) {
   return (req.socket.encrypted || req.headers['x-forwarded-proto'] === 'https' ? 'https://' : 'http://') + rawHost;
 }
 function json(res, status, data) {
-  res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
+  res.writeHead(status, {
+    'content-type': 'application/json; charset=utf-8',
+    'cache-control': 'no-store', 'x-content-type-options': 'nosniff'
+  });
   res.end(JSON.stringify(data));
 }
 function serveFile(req, res) {
   const requestPath = new URL(req.url, 'http://localhost').pathname;
+  const vendorPath = path.join(__dirname, 'node_modules', 'three', 'build', 'three.module.js');
   const file = requestPath === '/vendor/three.module.js'
-    ? path.join(__dirname, 'node_modules', 'three', 'build', 'three.module.js')
+    ? vendorPath
     : path.resolve(publicDir, '.' + (requestPath === '/' ? '/index.html' : decodeURIComponent(requestPath)));
-  if (file !== path.join(__dirname, 'node_modules', 'three', 'build', 'three.module.js')
-      && file !== publicDir && !file.startsWith(publicDir + path.sep)) return json(res, 403, { error: 'Forbidden' });
+  if (file !== vendorPath && file !== publicDir && !file.startsWith(publicDir + path.sep)) {
+    return json(res, 403, { error: 'Forbidden' });
+  }
   fs.stat(file, (err, stat) => {
     if (err || !stat.isFile()) return json(res, 404, { error: 'Not found' });
+    const ext = path.extname(file);
     res.writeHead(200, {
-      'content-type': (MIME[path.extname(file)] || 'application/octet-stream') + (['.html', '.css', '.js', '.svg', '.json'].includes(path.extname(file)) ? '; charset=utf-8' : ''),
+      'content-type': (MIME[ext] || 'application/octet-stream') +
+        (['.html', '.css', '.js', '.svg', '.json', '.webmanifest'].includes(ext) ? '; charset=utf-8' : ''),
       'cache-control': 'public, max-age=300',
       'x-content-type-options': 'nosniff',
       'cross-origin-resource-policy': 'same-origin'
@@ -80,14 +101,23 @@ const server = http.createServer(async (req, res) => {
   try { url = new URL(req.url, 'http://localhost'); }
   catch { return json(res, 400, { error: 'Bad URL' }); }
   if (url.pathname === '/api/health') return json(res, 200, { ok: true, rooms: rooms.size });
+  if (url.pathname === '/api/maps') return json(res, 200, {
+    defaultMapId: DEFAULT_MAP_ID, minPlayers: MIN_PLAYERS, maxPlayers: MAX_PLAYERS,
+    maps: Object.values(MAPS), tunings: Object.values(TUNINGS), paints: PAINTS
+  });
   if (url.pathname === '/api/qr') {
     const code = url.searchParams.get('room');
     if (!/^[0-9]{6}$/.test(code || '') || !rooms.has(code)) return json(res, 404, { error: 'Session not found' });
     try {
       const target = clientOrigin(req) + '/?room=' + code;
-      const svg = await QRCode.toString(target, { type: 'svg', margin: 1, width: 240, color: { dark: '#092134', light: '#FFFFFFFF' } });
-      res.writeHead(200, { 'content-type': 'image/svg+xml; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' });
-      return res.end(svg);
+      const svg = await QRCode.toString(target, {
+        type: 'svg', margin: 1, width: 240, color: { dark: '#092134', light: '#FFFFFFFF' }
+      });
+      res.writeHead(200, {
+        'content-type': 'image/svg+xml; charset=utf-8',
+        'cache-control': 'no-store', 'x-content-type-options': 'nosniff'
+      });
+      return res.end(req.method === 'HEAD' ? '' : svg);
     } catch {
       return json(res, 500, { error: 'QR code unavailable' });
     }
@@ -97,25 +127,33 @@ const server = http.createServer(async (req, res) => {
 });
 
 const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 2048, perMessageDeflate: false });
-
+function assignSlot(room) {
+  const used = new Set(Array.from(room.players.values(), entry => entry.car.slot));
+  for (let i = 0; i < room.maxPlayers; i++) if (!used.has(i)) return i;
+  return -1;
+}
 function leave(ws) {
   if (!ws.room) return;
   const room = ws.room;
   ws.room = null;
   room.players.delete(ws.id);
-  if (!room.players.size) { rooms.delete(room.code); return; }
+  if (!room.players.size) {
+    rooms.delete(room.code);
+    return;
+  }
   if (room.hostId === ws.id) room.hostId = room.players.keys().next().value;
-  room.status = 'waiting';
-  room.countdownUntil = null;
-  room.winnerId = null;
+  // Disconnecting one of ten players should not cancel everybody else's race.
+  if (room.players.size < MIN_PLAYERS && room.status !== 'waiting') {
+    room.status = 'waiting'; room.countdownUntil = null; room.winnerId = null;
+  }
   broadcast(room, roomPublic(room));
 }
-
 wss.on('connection', (ws, req) => {
   ws.id = crypto.randomBytes(12).toString('hex');
   ws.ip = (req.socket.remoteAddress || 'unknown').slice(0, 64);
   ws.room = null;
   ws.lastPong = Date.now();
+  ws.lastInputAt = 0;
   ws.on('pong', () => { ws.lastPong = Date.now(); });
   send(ws, { type: 'connected', id: ws.id });
 
@@ -124,9 +162,12 @@ wss.on('connection', (ws, req) => {
     try { data = JSON.parse(raw.toString()); } catch { return send(ws, { type: 'error', message: 'Invalid JSON' }); }
     if (!data || typeof data.type !== 'string') return;
     if (data.type === 'input') {
+      const now = Date.now();
+      if (now - ws.lastInputAt < 25) return;
+      ws.lastInputAt = now;
       if (ws.room) {
         const me = ws.room.players.get(ws.id);
-        if (me) me.car.input = safeInput(data.input);
+        if (me) { me.car.input = safeInput(data.input); ws.room.lastActive = now; }
       }
       return;
     }
@@ -135,11 +176,14 @@ wss.on('connection', (ws, req) => {
       if (!allowedAttempt(ws.ip)) return send(ws, { type: 'error', message: 'Твърде много опити. Опитай по-късно.' });
       if (rooms.size >= MAX_ROOMS) return send(ws, { type: 'error', message: 'Няма свободни сесии.' });
       leave(ws);
-      const code = nextCode();
-      const room = { code, hostId: ws.id, players: new Map(), status: 'waiting', countdownUntil: null, winnerId: null, lastActive: Date.now() };
+      const code = nextCode(), mapId = safeMapId(data.mapId), maxPlayers = safeCapacity(data.maxPlayers);
+      const mode = safeMode(data.mode);
+      const room = {
+        code, hostId: ws.id, mapId, maxPlayers, mode, players: new Map(), npcs: [],
+        status: 'waiting', countdownUntil: null, winnerId: null, lastActive: Date.now()
+      };
       rooms.set(code, room);
-      const car = makePlayer(ws.id, safeName(data.name), 0);
-      room.players.set(ws.id, { ws, car });
+      room.players.set(ws.id, { ws, car: makePlayer(ws.id, safeName(data.name), 0, mapId, data.paint, data.tune) });
       ws.room = room;
       send(ws, { type: 'welcome', id: ws.id, code, slot: 0 });
       broadcast(room, roomPublic(room));
@@ -151,26 +195,51 @@ wss.on('connection', (ws, req) => {
       if (!/^[0-9]{6}$/.test(code) || !rooms.has(code)) return send(ws, { type: 'error', message: 'Не е намерена сесия с този код.' });
       const room = rooms.get(code);
       if (ws.room === room) return;
-      if (room.players.size >= 2) return send(ws, { type: 'error', message: 'Сесията вече има двама играчи.' });
+      if (room.status !== 'waiting') return send(ws, { type: 'error', message: 'Състезанието вече е започнало.' });
+      if (room.players.size >= room.maxPlayers) return send(ws, { type: 'error', message: 'Стаята е пълна.' });
+      const slot = assignSlot(room);
+      if (slot === -1) return send(ws, { type: 'error', message: 'Няма свободни места.' });
       leave(ws);
-      const occupied = new Set(Array.from(room.players.values(), x => x.car.slot));
-      const slot = occupied.has(0) ? 1 : 0;
-      room.players.set(ws.id, { ws, car: makePlayer(ws.id, safeName(data.name), slot) });
-      room.lastActive = Date.now();
+      room.players.set(ws.id, { ws, car: makePlayer(ws.id, safeName(data.name), slot, room.mapId, data.paint, data.tune) });
       ws.room = room;
+      room.lastActive = Date.now();
       send(ws, { type: 'welcome', id: ws.id, code, slot });
+      broadcast(room, roomPublic(room));
+      return;
+    }
+    if (data.type === 'configure' && ws.room) {
+      const room = ws.room;
+      if (room.hostId !== ws.id || room.status !== 'waiting') {
+        return send(ws, { type: 'error', message: 'Само домакинът променя настройките преди старта.' });
+      }
+      const capacity = safeCapacity(data.maxPlayers);
+      if (capacity < room.players.size || Array.from(room.players.values()).some(v => v.car.slot >= capacity)) {
+        return send(ws, { type: 'error', message: 'Новият лимит е по-малък от заетите места.' });
+      }
+      room.maxPlayers = capacity; room.mapId = safeMapId(data.mapId); room.mode = safeMode(data.mode);
+      for (const entry of room.players.values()) resetPlayer(entry.car, room.mapId);
       broadcast(room, roomPublic(room));
       return;
     }
     if (data.type === 'start' && ws.room) {
       const room = ws.room;
       if (room.hostId !== ws.id) return send(ws, { type: 'error', message: 'Само домакинът стартира състезанието.' });
-      if (room.players.size !== 2) return send(ws, { type: 'error', message: 'Нужни са двама играчи.' });
-      if (room.status === 'countdown' || room.status === 'racing') return;
-      for (const entry of room.players.values()) resetPlayer(entry.car);
+      if (room.players.size < MIN_PLAYERS) return send(ws, { type: 'error', message: 'Нужни са поне двама играчи.' });
+      if (room.status !== 'waiting') return;
+      for (const entry of room.players.values()) resetPlayer(entry.car, room.mapId);
+      room.npcs = createNPCs(room.mapId, room.mode);
       room.status = 'countdown';
       room.winnerId = null;
-      room.countdownUntil = Date.now() + 3500;
+      room.countdownUntil = Date.now() + 4000;
+      room.lastActive = Date.now();
+      broadcast(room, roomPublic(room));
+      return;
+    }
+    if (data.type === 'rematch' && ws.room) {
+      const room = ws.room;
+      if (room.hostId !== ws.id || room.status !== 'finished') return;
+      room.status = 'waiting'; room.countdownUntil = null; room.winnerId = null; room.npcs = [];
+      for (const entry of room.players.values()) resetPlayer(entry.car, room.mapId);
       broadcast(room, roomPublic(room));
     }
   });
@@ -182,13 +251,16 @@ let lastTick = process.hrtime.bigint();
 let tick = 0;
 const timer = setInterval(() => {
   const nowClock = process.hrtime.bigint();
-  const dt = Math.max(0, Math.min(0.07, Number(nowClock - lastTick) / 1e9));
+  const dt = Math.max(0, Math.min(.07, Number(nowClock - lastTick) / 1e9));
   lastTick = nowClock;
   const now = Date.now();
   for (const room of rooms.values()) {
     if (now - room.lastActive > ROOM_TTL_MS) {
       broadcast(room, { type: 'error', message: 'Сесията изтече.' });
-      for (const entry of room.players.values()) { entry.ws.room = null; entry.ws.close(1000, 'Session expired'); }
+      for (const entry of room.players.values()) {
+        entry.ws.room = null;
+        entry.ws.close(1000, 'Session expired');
+      }
       rooms.delete(room.code);
       continue;
     }
@@ -196,11 +268,12 @@ const timer = setInterval(() => {
       room.status = 'racing';
       broadcast(room, roomPublic(room));
     }
-    if (room.status === 'waiting' || room.status === 'racing') {
-      for (const entry of room.players.values()) {
-        const p = entry.car;
-        stepPlayer(p, dt);
-        if (room.status === 'racing' && updateCheckpoint(p)) {
+    if (room.status === 'racing') {
+      const map = resolveMap(room.mapId);
+      const players = Array.from(room.players.values(), entry => entry.car);
+      for (const p of players) {
+        stepPlayer(p, dt, map);
+        if (updateCheckpoint(p, map)) {
           p.finishedAt = now;
           room.winnerId = p.id;
           room.status = 'finished';
@@ -208,9 +281,17 @@ const timer = setInterval(() => {
           break;
         }
       }
+      separateCars(players);
+      stepNPCs(room.npcs, dt, map, players);
     }
     if (tick % 2 === 0) {
-      broadcast(room, { type: 'state', at: now, status: room.status, cars: Array.from(room.players.values(), entry => publicPlayer(entry.car)) });
+      broadcast(room, {
+        type: 'state', at: now, status: room.status, mapId: room.mapId,
+        cars: Array.from(room.players.values(), entry => publicPlayer(entry.car)),
+        npcs: room.npcs.map(npc => ({
+          id: npc.id, kind: npc.kind, x: npc.x, z: npc.z, yaw: npc.yaw, color: npc.color
+        }))
+      });
     }
   }
   tick++;
@@ -230,4 +311,4 @@ watchdog.unref();
 if (require.main === module) server.listen(PORT, '0.0.0.0', () => {
   console.log('Dyrak Racing listening on port ' + PORT);
 });
-module.exports = { server, wss, rooms };
+module.exports = { server, wss, rooms, roomPublic, assignSlot };
