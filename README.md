@@ -134,3 +134,9 @@ This optional visual-only integration adds three curated free low-poly GLB skins
 The loader uses the already installed Three.js 0.180.0; GLB files are never committed. An explicit allowlist, 3 MiB GLB limit, external-URI rejection, 25k triangle cap, timeout and procedural fallback are implemented. The main gameplay is fully operational without external CDN access. Please review [the source, licensing and release limitations in Bulgarian](docs/POLYFORK_INTEGRATION_BG.md).
 
 **Repository split (December 2026):** this feature is intentionally isolated on `feature/dyrak-racing-polyfork-preview` from the last Dyrak Racing v0.8 commit. The repository's current `main` was changed to a different GTA Collection project; do not merge this whole historical Dyrak branch onto the new `main` without resolving the project split. No production service or DNS settings are changed as part of this source-only preview.
+
+## Optional AI coding-agent regression checks (Tracely)
+
+The game itself **does not run an LLM agent**. [Tracely-ai](https://github.com/jwuthri-cloud/Tracely-ai) (MIT) is a developer-facing trace/replay/regression tool, **not gameplay AI or a replacement for multiplayer tests**. An optional [Tracely CI workflow](.github/workflows/tracely-agent-gate.yml) can gate the behavior of an independently deployed *AI coding/QA agent* when the repository owner explicitly enables it, registers an agent with live scenarios, and supplies a secure Tracely API URL and ingest key in GitHub Settings. The job skips by default, while the existing Node.js/game/WebSocket CI continues to run. No gameplay or player trace is collected or sent to Tracely.
+
+For configuration, security boundaries, agent instrumentation, CI setup and current limitations, see [Tracely AI QA integration (BG)](docs/TRACELY_AI_QA_BG.md). Do not mark the Tracely check as required until a real agent, enabled scenarios and a failure-producing negative control have been verified.
