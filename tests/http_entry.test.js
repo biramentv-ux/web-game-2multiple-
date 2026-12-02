@@ -1,0 +1,33 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const { once } = require('node:events');
+const { Server } = require('node:http');
+const test = require('node:test');
+const entry = require('../server');
+
+test('default entry exports the same HTTP server used for browser bootstrap and local multiplayer', async () => {
+  assert.ok(entry instanceof Server);
+  assert.equal(entry.server, entry);
+  assert.equal(entry.listening, false, 'import must not bind a fixed port');
+  entry.listen(0, '127.0.0.1');
+  await once(entry, 'listening');
+  const origin = 'http://127.0.0.1:' + entry.address().port;
+  try {
+    const home = await fetch(origin + '/');
+    assert.equal(home.status, 200);
+    assert.match(await home.text(), /src="\/game\.js"/);
+    const health = await fetch(origin + '/api/health');
+    assert.equal(health.status, 200);
+    assert.deepEqual(await health.json(), { ok: true, rooms: 0 });
+    const module = await fetch(origin + '/vendor/three.module.js');
+    assert.equal(module.status, 200);
+    assert.match(await module.text(), /from '\.\/three\.core\.js'/);
+    const core = await fetch(origin + '/vendor/three.core.js');
+    assert.equal(core.status, 200);
+    assert.match(core.headers.get('content-type'), /javascript/);
+    assert.match(await core.text(), /export \{/);
+  } finally {
+    await new Promise(resolve => entry.close(resolve));
+  }
+});

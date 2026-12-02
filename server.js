@@ -93,10 +93,10 @@ function json(res, status, data, req = null) {
 }
 function serveFile(req, res) {
   const requestPath = new URL(req.url, 'http://localhost').pathname;
-  // Serve only the two audited official three.js glTF addon files from the
-  // same installed three@0.180.0 version as the existing renderer.
+  // Serve only the renderer and its allowlisted imports from pinned Three.js.
   const allowedVendor = {
     '/vendor/three.module.js': path.join(__dirname, 'node_modules','three','build','three.module.js'),
+    '/vendor/three.core.js': path.join(__dirname, 'node_modules','three','build','three.core.js'),
     '/vendor/addons/loaders/GLTFLoader.js': path.join(__dirname,'node_modules','three','examples','jsm','loaders','GLTFLoader.js'),
     '/vendor/addons/utils/BufferGeometryUtils.js': path.join(__dirname,'node_modules','three','examples','jsm','utils','BufferGeometryUtils.js')
   };
@@ -508,4 +508,6 @@ watchdog.unref();
 if (require.main === module) server.listen(PORT, '0.0.0.0', () => {
   console.log('Dyrak Racing listening on port ' + PORT);
 });
-module.exports = { server, wss, rooms, roomPublic, assignSlot, simulateRoom, finishRoom, expireDetached };
+// Cloud Node adapters expect a request function or an actual HTTP server
+// as the CommonJS default. Keep the existing named properties for tests.
+module.exports = Object.assign(server, { server, wss, rooms, roomPublic, assignSlot, simulateRoom, finishRoom, expireDetached });
