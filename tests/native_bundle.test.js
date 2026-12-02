@@ -16,8 +16,10 @@ test('Capacitor wraps first-party local HTML, not a remote server.url production
     const file=path.join(root,'mobile','www','vendor','addons',addon);
     assert.ok(fs.statSync(file).size>500,'missing glTF addon '+addon);
   }
-  const three=fs.statSync(path.join(root,'mobile','www','vendor','three.module.js'));
-  assert.ok(three.size>100000);
+  for(const renderer of ['three.module.js','three.core.js']){
+    const three=fs.statSync(path.join(root,'mobile','www','vendor',renderer));
+    assert.ok(three.size>100000,renderer);
+  }
   for(const file of ['career.js','polyfork.js','runtime.js','game.js','mobile.js','audio.js','settings.js']){
     assert.ok(fs.statSync(path.join(root,'mobile','www',file)).size>100,file);
   }
@@ -25,6 +27,7 @@ test('Capacitor wraps first-party local HTML, not a remote server.url production
 test('PWA only caches the network-first shell, never secrets or multiplayer API snapshots',()=>{
   const worker=fs.readFileSync(path.join(root,'public','sw.js'),'utf8');
   assert.match(worker,/cache\.addAll\(SHELL\)/);
+  assert.match(worker,/three\.core\.js/);
   assert.match(worker,/startsWith\('\/api\/'\)/);
   assert.match(worker,/fetch\(req\)/);
   assert.doesNotMatch(worker,/sessionStorage|resumeToken|career_reward/);
