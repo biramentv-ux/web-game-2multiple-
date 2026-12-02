@@ -126,3 +126,11 @@ After reviewing [Estella](https://github.com/esengine/estella) (Apache-2.0) we s
 - All new code is original. The Estella editor, physics dependencies, proprietary components, trademarks and third-party assets are **not included**.
 
 Source pin, licence check, selected modules, skipped dependencies and acceptance criteria: [docs/ESTELLA_ADAPTATION_BG.md](docs/ESTELLA_ADAPTATION_BG.md). This is **not** a migration to the Estella game engine or a claim that the new client executes its proprietary visual editor.
+
+## v0.9 preview: opt-in 3D car skins from Polyfork
+
+This optional visual-only integration adds three curated free low-poly GLB skins (Retro Hatchback, Muscle and Sedan) from [Polyfork Catalog](https://github.com/lucas-martinic/polyfork-catalog) and its [Retro Cars Kit](https://polyfork.dev/kit/racing-cars-kit-660d53). The standard original Dyrak coupe remains the **default**. Selecting a model opts into fetching that one GLB directly from Polyfork CDN. The local player's visuals change; server physics, upgrades, collision bounds, race outcomes and other clients do not.
+
+The loader uses the already installed Three.js 0.180.0; GLB files are never committed. An explicit allowlist, 3 MiB GLB limit, external-URI rejection, 25k triangle cap, timeout and procedural fallback are implemented. The main gameplay is fully operational without external CDN access. Please review [the source, licensing and release limitations in Bulgarian](docs/POLYFORK_INTEGRATION_BG.md).
+
+**Repository split (December 2026):** this feature is intentionally isolated on `feature/dyrak-racing-polyfork-preview` from the last Dyrak Racing v0.8 commit. The repository's current `main` was changed to a different GTA Collection project; do not merge this whole historical Dyrak branch onto the new `main` without resolving the project split. No production service or DNS settings are changed as part of this source-only preview.
