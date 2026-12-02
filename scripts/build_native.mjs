@@ -17,6 +17,13 @@ await cp(source,output,{recursive:true,force:true});
 await mkdir(join(output,'vendor'),{recursive:true});
 await copyFile(join(root,'node_modules','three','build','three.module.js'),
   join(output,'vendor','three.module.js'));
+// The optional Polyfork visual layer must use the exact same Three.js version
+// in both browser and Capacitor packages; keep addons first-party / local.
+for(const addon of ['loaders/GLTFLoader.js','utils/BufferGeometryUtils.js']){
+  const target=join(output,'vendor','addons',addon);
+  await mkdir(join(target,'..'),{recursive:true});
+  await copyFile(join(root,'node_modules','three','examples','jsm',addon),target);
+}
 const htmlPath=join(output,'index.html');
 const html=await readFile(htmlPath,'utf8');
 if(!html.includes('<head>'))throw new Error('Native app HTML has no <head>');
