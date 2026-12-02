@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="bg">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#111522">
+  <meta name="description" content="Фен каталог на GTA и девет оригинални аркадни демота за браузър.">
+  <title>GTA Collection | Dyrak Games</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/gta-collection.css">
+  <script type="module" src="/gta-collection.mjs"></script>
+</head>
+<body>
+  <header class="shell masthead"><a href="/" class="home">← Dyrak Racing</a><span>DYRAK GAMES / ARCADE</span></header>
+  <main class="shell">
+    <section id="catalog">
+      <div class="hero"><p class="eyebrow">4 ЗАГЛАВИЯ · 5 ДОПЪЛНИТЕЛНИ ПРЕДИЗВИКАТЕЛСТВА</p><h1>GTA Collection</h1>
+        <p>Избери градско предизвикателство и играй веднага, с клавиатура или докосване.</p>
+        <p class="note">Това са оригинални фен миниигри, не пълните игри или DLC на Rockstar. Официалните издания са в отделни връзки.</p>
+      </div>
+      <h2>Основни игри</h2><div class="grid" id="base"></div>
+      <h2>Допълнения от списъка</h2><div class="grid extra-grid" id="extras"></div>
+      <noscript>Включи JavaScript, за да отвориш списъка и да играеш.</noscript>
+    </section>
+    <section id="player" hidden aria-labelledby="mission-title">
+      <div class="play-header"><a href="/gta-collection.html" id="back" class="home">← Към колекцията</a><button type="button" class="minor" id="restart">Отначало</button></div>
+      <p class="eyebrow" id="edition"></p><h1 id="mission-title" tabindex="-1"></h1><p id="objective" class="note"></p>
+      <div class="stats" aria-label="Резултат"><span id="score"></span><span id="time"></span><span id="best"></span></div>
+      <canvas id="scene" width="720" height="480" aria-label="Игрално поле с автомобил, препятствия и цел"></canvas>
+      <p id="message" aria-live="polite"></p>
+      <div class="controls" role="group" aria-label="Управление на автомобила">
+        <button type="button" data-drive="left" aria-label="Наляво">←</button><button type="button" data-drive="up" aria-label="Нагоре">↑</button><button type="button" data-drive="down" aria-label="Надолу">↓</button><button type="button" data-drive="right" aria-label="Надясно">→</button>
+      </div>
+      <p class="note">Задръж стрелките на екрана или използвай ↑ ← ↓ → и WASD.</p>
+    </section>
+  </main>
+  <footer class="shell note">Неофициален фен проект. Без оригинални карти, музика и файлове на Rockstar.</footer>
+</body>
+</html>

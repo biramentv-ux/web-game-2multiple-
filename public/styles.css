@@ -181,3 +181,5 @@
 .polyfork-preview>a:focus-visible{outline:2px solid #a4ffea}
 @media(max-width:620px){.polyfork-preview{padding:9px;margin:9px 0}
  .polyfork-title{font-size:14px}.polyfork-preview>select{padding:7px 6px}}
+
+.collection-link{display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:.7rem 1rem;margin:0 0 .85rem;border:1px solid #6be4ed55;border-radius:.65rem;background:#11243e;color:#b8f5fb;font-weight:800;text-decoration:none}.collection-link:hover,.collection-link:focus-visible{background:#1b3657;outline:2px solid #6be4ed;outline-offset:2px}

@@ -5,7 +5,7 @@ This repository combines Dyrak Racing and the existing GTA Collection prototype.
 | Component | Source and entry point | Status |
 | --- | --- | --- |
 | [Dyrak Racing Multiplayer](RACING.md) | [Browser client](public/index.html), [Node/WebSocket server](server.js), and [mobile packaging](docs/MOBILE_RELEASE_QA_BG.md). | The maintained root application: original races, private six-digit/QR invites, and up to 10 players per room. |
-| [Legacy GTA Collection](src/browser-games/gta-collection/README.md) | [Existing browser selector](src/browser-games/gta-collection/game-selector.html) and prototype code under `src/browser-games/gta-collection/`, plus the [legacy server](src/server/game-server.js). | Preserved independently. Not served by the Racing server or bundled into the native Racing app. Historical feature and completion claims are not release evidence. |
+| [GTA Collection](public/gta-collection.html) | Nine original single-player arcade demos at `/gta-collection.html`; the [legacy code](src/browser-games/gta-collection/README.md) is preserved. | Play with touch or keyboard. Not the commercial Rockstar games or DLC; official links are marked separately. |
 
 ## Run Dyrak Racing locally
 
