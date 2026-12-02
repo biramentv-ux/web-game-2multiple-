@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GTA Game Collection - Dyrak Racing</title>
+    <style>
+        * {
+            margin: 0; padding: 0; box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            color: white;
+            min-height: 100vh;
+        }
+        
+        .header {
+            background: rgba(0,0,0,0.8);
+            padding: 20px 40px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 3px solid #ff6b6b;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            background: linear-gradient(90deg, #ff6b6b, #ee5a8c, #d4376e);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .back-btn {
+            padding: 12px 24px;
+            background: #ff6b6b;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1.1em;
+        }
+        
+        .games-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr)));
+            gap: 30px;
+            padding: 40px;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+        
+        .game-card {
+            background: rgba(255,255,255,0.05);
+            border-radius: 16px;
+            overflow: hidden;
+            transition: transform 0.3s ease;
+            cursor: pointer;
+            border: 2px solid transparent;
+        }
+        
+        .game-card:hover {
+            transform: translateY(-8px);
+            border-color: #ff6b6b;
+        }
+        
+        .game-cover {
+            height: 200px;
+            background: linear-gradient(45deg, #ff6b6b, #ee5a8c);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 4em;
+        }
+        
+        .game-info {
+            padding: 20px;
+        }
+        
+        .game-title {
+            font-size: 1.5em;
+            margin-bottom: 8px;
+        }
+        
+        .game-subtitle {
+            color: #aaa;
+            font-style: italic;
+            margin-bottom: 15px;
+        }
+        
+        .game-stats {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        
+        .stat {
+            background: rgba(255,255,255,0.1);
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.9em;
+        }
+        
+        .play-btn {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(90deg, #ff6b6b, #ee5a8c);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.2em;
+            cursor: pointer;
+            margin-top: 15px;
+        }
+        
+        .dlc-section {
+            padding: 40px;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+        
+        .dlc-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)));
+            gap: 20px;
+        }
+        
+        .dlc-card {
+            background: rgba(255,255,255,0.05);
+            padding: 20px;
+            border-radius: 12px;
+            border-left: 4px solid #ee5a8c;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🎮 GTA Game Collection</h1>
+        <button class="back-btn" onclick="window.location.href='/'">← Back to Home</button>
+    </div>
+    
+    <div class="games-grid" id="gamesGrid"></div>
+    
+    <div class="dlc-section">
+        <h2 style="padding: 0 40px; margin-bottom: 20px;">📦 Available DLCs</h2>
+        <div class="dlc-grid" id="dlcGrid"></div>
+    </div>
+
+    <script src="gta-platform.js"></script>
+    <script src="game-catalog.js"></script>
+    <script>
+        // Initialize platform
+        const catalog = new GTACatalog();
+        
+        // Render games
+        function renderGames() {
+            const grid = document.getElementById('gamesGrid');
+            
+            catalog.games.forEach(game => {
+                const card = document.createElement('div');
+                card.className = 'game-card';
+                card.innerHTML = `
+                    <div class="game-cover">🎮</div>
+                    <div class="game-info">
+                        <h2 class="game-title">${game.title}</h2>
+                        <p class="game-subtitle">${game.subtitle}</p>
+                        <p>${game.description.substring(0, 150)}...</p>
+                        
+                        <div class="game-stats">
+                            <span class="stat">📅 ${game.year}</span>
+                            <span class="stat">⭐ ${game.rating}/5</span>
+                            <span class="stat">💾 ${game.size}</span>
+                        </div>
+                        
+                        <button class="play-btn" onclick="loadGame('${game.id}')">
+                            ▶ PLAY NOW
+                        </button>
+                    </div>
+                `;
+                
+                grid.appendChild(card);
+            });
+        }
+        
+        function loadGame(gameId) {
+            if (window.GTAPlatform) {
+                window.GTAPlatform.loadGame(gameId).then(game => {
+                    game.startGame();
+                }).catch(err => console.error('Error loading game:', err));
+            }
+        }
+        
+        renderGames();
+    </script>
+</body>
+</html>
