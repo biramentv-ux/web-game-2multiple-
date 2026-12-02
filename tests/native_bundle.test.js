@@ -12,9 +12,13 @@ test('Capacitor wraps first-party local HTML, not a remote server.url production
   assert.match(html,/window\.DYRAK_NATIVE_BUILD=true/);
   assert.match(html,/window\.DYRAK_SERVER_ORIGIN="https:\/\/dyrak-racing-multiplayer\.onrender\.com"/);
   assert.match(html,/src="\/game\.js"/);
+  for(const addon of ['loaders/GLTFLoader.js','utils/BufferGeometryUtils.js']){
+    const file=path.join(root,'mobile','www','vendor','addons',addon);
+    assert.ok(fs.statSync(file).size>500,'missing glTF addon '+addon);
+  }
   const three=fs.statSync(path.join(root,'mobile','www','vendor','three.module.js'));
   assert.ok(three.size>100000);
-  for(const file of ['career.js','runtime.js','game.js','mobile.js','audio.js','settings.js']){
+  for(const file of ['career.js','polyfork.js','runtime.js','game.js','mobile.js','audio.js','settings.js']){
     assert.ok(fs.statSync(path.join(root,'mobile','www',file)).size>100,file);
   }
 });
