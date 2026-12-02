@@ -3,7 +3,7 @@ name: Multiplayer Game CI
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, feature/dyrak-racing-polyfork-preview]
 
 jobs:
   test:
