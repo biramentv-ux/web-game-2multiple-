@@ -62,18 +62,33 @@ test('reconnect after live-room disconnect preserves vehicle, rotates token, rej
     a.send(JSON.stringify({type:'start'}));await countdown;
     const entry=rooms.get(code).players.get(originalId);
     const originalCar=entry.car;
+
+    // A mobile tab can open a fresh transport before the old one is detected
+    // as disconnected. Refreshing then must not lose the saved driver.
+    const reloaded=await make();
+    const oldSocketClosed=once(a,'close');
+    const forwarded=waitFor(reloaded,'welcome',d=>d.resumed===true);
+    reloaded.send(JSON.stringify({type:'resume',code,token:oldToken}));
+    const handoff=await forwarded;
+    await oldSocketClosed;
+    assert.equal(handoff.id,originalId);
+    assert.notEqual(handoff.resumeToken,oldToken);
+    assert.equal(rooms.get(code).players.get(originalId).car,originalCar);
+    assert.equal(rooms.get(code).hostId,originalId);
+    assert.equal(rooms.get(code).players.size,2);
+    assert.equal(entry.detachedUntil,null);
     const disconnected=waitFor(b,'room',d=>d.players.some(p=>p.id===originalId&&!p.online));
-    await close(a);await disconnected;
+    await close(reloaded);await disconnected;
     assert.equal(rooms.get(code).players.size,2);
     assert.equal(entry.ws,null);
     assert.ok(entry.detachedUntil>Date.now());
 
     const c=await make();
     const resumed=waitFor(c,'welcome',d=>d.resumed===true);
-    c.send(JSON.stringify({type:'resume',code,token:oldToken}));
+    c.send(JSON.stringify({type:'resume',code,token:handoff.resumeToken}));
     const joined=await resumed;
     assert.equal(joined.id,originalId);
-    assert.notEqual(joined.resumeToken,oldToken);
+    assert.notEqual(joined.resumeToken,handoff.resumeToken);
     assert.equal(rooms.get(code).players.get(originalId).car,originalCar);
     assert.equal(rooms.get(code).players.size,2);
 

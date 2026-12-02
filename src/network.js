@@ -3,9 +3,10 @@ const crypto=require('node:crypto');
 const DISCONNECT_GRACE_MS=45000;
 const CLIENT_INPUT_MIN_MS=25;
 const MAX_INPUT_SEQUENCE=2147483647;
+const RESUME_TOKEN_PATTERN=/^[A-Za-z0-9_-]{43}$/;
 function newResumeToken(){return crypto.randomBytes(32).toString('base64url');}
 function validResumeToken(a,b){
-  if(typeof a!=='string'||typeof b!=='string'||a.length!==43||b.length!==43)return false;
+  if(typeof a!=='string'||typeof b!=='string'||!RESUME_TOKEN_PATTERN.test(a)||!RESUME_TOKEN_PATTERN.test(b)||a.length!==43||b.length!==43)return false;
   return crypto.timingSafeEqual(Buffer.from(a),Buffer.from(b));
 }
 /* Input sequence numbers are strictly increasing per connected socket. */

@@ -71,7 +71,7 @@ This is an **alpha**, not an independently certified iOS/Android production rele
 
 - No shared persistence or handoff of an active race between servers. **Run one service instance** until room-routing/distributed simulation exists.
 - Six-digit codes are convenience pairing, **not an identity or security boundary**. Joining the lobby requires knowing the code; rate limits are rudimentary. Never use codes as a substitute for proper accounts, moderation and authenticated invites.
-- Reconnections currently create new identities; active races do not support late joins. Friends who disconnect mid-race need a new room/rematch.
+- Active races do not support new entrants after the start. Returning drivers can recover their existing seat with the session token, even if the old connection has not yet been detected as lost. Closed connections reserve the seat for 45 seconds; server restarts cannot restore it.
 - Police have prototype chase/search/escape/bust and simplified barrier dispatch, but **not** realistic multi-unit tactics, search grids, police radio, career missions or authoritative city-wide strategic AI. Traffic is scripted; car collisions use 2D circular contact impulses, not full mesh collision or a 3D rigid-body solver.
 - Garage now has three original vehicles and upgrades, but **purchases/progress live in localStorage only**. The server bounds vehicle IDs and upgrade levels, NOT ownership or credits. This is a casual demo economy, not anti-cheat-safe ranked progression or durable multi-device accounts.
 - Worlds are original procedural circuits and a prototype connected urban grid; these are **not** recreations of any copyrighted commercial map.
@@ -87,7 +87,7 @@ This is an **alpha**, not an independently certified iOS/Android production rele
 3. Pursuit system: heat levels, roadblocks, escaping and multiplayer police events.
 4. Garage progression: upgrade parts, original vehicle bodies, saved configurations.
 5. Full original explorable city, intersection-aware traffic and custom race editor.
-6. Reconnect tokens, non-guessable lobby invitations, persistent matchmaking, anti-cheat and rigorous tests.
+6. Non-guessable lobby invitations, persistent matchmaking, anti-cheat and real-device network testing.
 7. Device QA on iOS Safari/Android Chrome and production operation with HTTPS/observability.
 
 See [пълния поетапен инженерeн план](docs/ENGINE_ROADMAP_BG.md) for release gates. All assets must remain original or properly licensed. Repository code is Apache-2.0; third-party dependencies retain their own licenses.

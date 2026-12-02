@@ -252,11 +252,17 @@ wss.on('connection', (ws, req) => {
       if(!allowedAttempt(ws.ip))return send(ws,{type:'resume_failed',message:'Твърде много опити.'});
       const code=typeof data.code==='string'?data.code:'';
       const room=rooms.get(code);
+      const now=Date.now();
       const match=room&&[...room.players.values()].find(entry=>
-        entry.ws===null && entry.detachedUntil>Date.now() &&
+        entry.ws!==ws && (entry.ws!==null || entry.detachedUntil>now) &&
         validResumeToken(entry.resumeToken,data.token));
       if(!match)return send(ws,{type:'resume_failed',message:'Възстановяването изтече или токенът е невалиден.'});
       leave(ws);
+      // The old transport may still look alive after a mobile network switch.
+      // Keep exactly one authoritative socket and never carry old controls over.
+      const previous=match.ws;
+      if(previous)previous.room=null;
+      match.car.input=safeInput();
       ws.id=match.car.id;
       ws.room=room;
       ws.lastInputSeq=-1;
@@ -264,7 +270,8 @@ wss.on('connection', (ws, req) => {
       match.ws=ws;
       match.detachedUntil=null;
       match.resumeToken=newResumeToken(); // single-use token rotation
-      room.lastActive=Date.now();
+      if(previous)previous.terminate();
+      room.lastActive=now;
       welcome(ws,room,match,true);
       broadcast(room,roomPublic(room));
       send(ws,{type:'state',at:Date.now(),status:room.status,mapId:room.mapId,
