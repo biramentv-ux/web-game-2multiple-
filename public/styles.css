@@ -165,3 +165,19 @@
   .atmosphere-title,.room-atmosphere>strong{font-size:13px}
   .atmosphere-picker select,.room-atmosphere select{padding:7px 5px}
 }
+
+
+/* Polyfork optional model preview, completely decoupled from racing physics. */
+.polyfork-preview{margin:12px 0;padding:13px;border:1px solid rgba(118,205,185,.42);
+  background:linear-gradient(130deg,rgba(8,28,34,.97),rgba(17,21,39,.94))}
+.polyfork-title{font:800 16px 'Barlow Condensed',sans-serif;letter-spacing:1.2px;color:#a6f5da;margin-bottom:8px}
+.polyfork-preview>label{display:block;color:#c3dfdb;font:700 11px Rajdhani,sans-serif;letter-spacing:.7px;margin-bottom:5px}
+.polyfork-preview>select{display:block;width:100%;padding:9px 10px;background:#102e39;color:#f3fff9;
+  border:1px solid #477e7c;font:700 12px Rajdhani,sans-serif}
+.polyfork-preview>small{display:block;margin-top:8px;color:#9ebeb9;font-size:11px;line-height:1.3}
+.polyfork-preview>#polyfork-status{color:#c3fff1}
+.polyfork-preview>a{display:inline-block;margin-top:8px;color:#83dcce;font:700 12px Rajdhani,sans-serif;
+  text-decoration:underline;text-underline-offset:2px}
+.polyfork-preview>a:focus-visible{outline:2px solid #a4ffea}
+@media(max-width:620px){.polyfork-preview{padding:9px;margin:9px 0}
+ .polyfork-title{font-size:14px}.polyfork-preview>select{padding:7px 6px}}
