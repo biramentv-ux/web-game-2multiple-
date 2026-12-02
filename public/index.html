@@ -12,6 +12,7 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/styles.css">
+  <script type="importmap">{"imports":{"three":"/vendor/three.module.js","three/addons/":"/vendor/addons/"}}</script>
 </head>
 <body>
   <main id="app">
@@ -19,7 +20,7 @@
     <div class="grain" aria-hidden="true"></div>
     <div class="topbar">
       <div class="brand"><span class="brand-glyph">D<span>R</span></span><div><strong>DYRAK<span>RACING</span></strong><small>MULTIPLAYER // STREET SERIES</small></div></div>
-      <div class="top-right"><span id="network" class="net"><span class="net-dot"></span> СВЪРЗВАНЕ</span><span class="build-label">ALPHA 0.8 / ATMOSPHERE</span></div>
+      <div class="top-right"><span id="network" class="net"><span class="net-dot"></span> СВЪРЗВАНЕ</span><span class="build-label">ALPHA 0.9 / POLYFORK PREVIEW</span></div>
     </div>
 
     <section id="lobby" class="lobby" aria-label="Създаване или присъединяване към сесия">
@@ -74,6 +75,19 @@
           <label>ПОДОБРЕНИЯ • НИВО 0–3</label>
           <div class="upgrade-row"><button id="upgrade-engine" type="button">ENGINE</button><button id="upgrade-tires" type="button">TIRES</button><button id="upgrade-brakes" type="button">BRAKES</button></div>
           <small class="career-disclaimer">Кариерата се съхранява само в този браузър. Онлайн акаунти и защитена икономика предстоят.</small>
+        </div>
+        <div class="polyfork-preview" aria-label="Допълнителни 3D визуални автомобили">
+          <div class="polyfork-title">🚘 DYRAK VISUAL LAB · POLYFORK 3D</div>
+          <label for="polyfork-skin">ВИЗУАЛЕН СТИЛ НА ТВОЯ АВТОМОБИЛ</label>
+          <select id="polyfork-skin">
+            <option value="procedural">Стандартен DYRAK · Без външни файлове</option>
+            <option value="hatchback-80s-e95554">Polyfork · Retro Hatchback</option>
+            <option value="muscle-car-60s-524d46">Polyfork · Retro Muscle</option>
+            <option value="boxy-sedan-70s-7d55f7">Polyfork · Retro Sedan</option>
+          </select>
+          <small id="polyfork-status" role="status">Външните модели са изключени по подразбиране.</small>
+          <small>При избор се зарежда 3D модел от Polyfork CDN. Само визуален ефект, без промяна на физиката, тунинга или останалите играчи.</small>
+          <a href="https://polyfork.dev/kit/racing-cars-kit-660d53" target="_blank" rel="noopener noreferrer">Каталог и автор на 3D моделите: Polyfork ↗</a>
         </div>
         <div class="runtime-settings">
           <label for="language">ЕЗИК / LANGUAGE</label>
