@@ -35,7 +35,7 @@ function corsHeader(req){
 }
 const MIME = {
   '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml',
-  '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json',
+  '.mjs': 'text/javascript', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json',
   '.webmanifest': 'application/manifest+json'
 };
 
