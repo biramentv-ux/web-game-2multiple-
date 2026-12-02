@@ -93,11 +93,16 @@ function json(res, status, data, req = null) {
 }
 function serveFile(req, res) {
   const requestPath = new URL(req.url, 'http://localhost').pathname;
-  const vendorPath = path.join(__dirname, 'node_modules', 'three', 'build', 'three.module.js');
-  const file = requestPath === '/vendor/three.module.js'
-    ? vendorPath
-    : path.resolve(publicDir, '.' + (requestPath === '/' ? '/index.html' : decodeURIComponent(requestPath)));
-  if (file !== vendorPath && file !== publicDir && !file.startsWith(publicDir + path.sep)) {
+  // Serve only the two audited official three.js glTF addon files from the
+  // same installed three@0.180.0 version as the existing renderer.
+  const allowedVendor = {
+    '/vendor/three.module.js': path.join(__dirname, 'node_modules','three','build','three.module.js'),
+    '/vendor/addons/loaders/GLTFLoader.js': path.join(__dirname,'node_modules','three','examples','jsm','loaders','GLTFLoader.js'),
+    '/vendor/addons/utils/BufferGeometryUtils.js': path.join(__dirname,'node_modules','three','examples','jsm','utils','BufferGeometryUtils.js')
+  };
+  const vendorPath = allowedVendor[requestPath];
+  const file = vendorPath || path.resolve(publicDir, '.' + (requestPath === '/' ? '/index.html' : decodeURIComponent(requestPath)));
+  if (!vendorPath && file !== publicDir && !file.startsWith(publicDir + path.sep)) {
     return json(res, 403, { error: 'Forbidden' });
   }
   fs.stat(file, (err, stat) => {
