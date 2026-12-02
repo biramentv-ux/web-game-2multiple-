@@ -1,0 +1,58 @@
+name: Optional Tracely AI agent regression gate
+
+# This job tests *coding/QA agents*, not racing clients, player sessions,
+# physics, or anti-cheat. The base Dyrak multiplayer tests always stay in CI.
+# Only enabled by an explicit repo variable and an independently configured
+# Tracely endpoint/key/agent scenario. No telemetry is sent by game clients.
+on:
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - feature/dyrak-racing-polyfork-preview
+
+permissions:
+  contents: read
+
+jobs:
+  ai-agent-gate:
+    name: Optional Tracely agent scenarios
+    if: >-
+      ${{ vars.TRACELY_AGENT_GATE_ENABLED == 'true' &&
+          (github.event_name == 'workflow_dispatch' ||
+           github.event.pull_request.head.repo.full_name == github.repository) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      statuses: write
+      pull-requests: write
+    steps:
+      - name: Validate explicit endpoint and agent configuration
+        shell: bash
+        env:
+          TRACELY_API: ${{ secrets.TRACELY_API }}
+          TRACELY_KEY: ${{ secrets.TRACELY_KEY }}
+          TRACELY_AGENT: ${{ vars.TRACELY_AGENT_ID }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$TRACELY_API" || -z "$TRACELY_KEY" || -z "$TRACELY_AGENT" ]]; then
+            echo "::error::Tracely gate was enabled, but TRACELY_API, TRACELY_KEY or TRACELY_AGENT_ID is missing."
+            exit 1
+          fi
+          if [[ ! "$TRACELY_API" =~ ^https://[a-zA-Z0-9._:-]+/?$ ]]; then
+            echo "::error::TRACELY_API must be an HTTPS origin without a path or credentials."
+            exit 1
+          fi
+          echo "Tracely endpoint and registered agent configured. No game telemetry is collected."
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # Pinned by full upstream commit SHA; review before rotating the pin.
+      - uses: jwuthri-cloud/Tracely-ai/.github/actions/tracely-gate@8c5c3d7e4ace9d8e2735049c8cfb8a4d91a6e1d4
+        with:
+          mode: simulate
+          agent: ${{ vars.TRACELY_AGENT_ID }}
+          api: ${{ secrets.TRACELY_API }}
+          key: ${{ secrets.TRACELY_KEY }}
+          sdk-spec: tracelyai-sdk==0.0.1
+          timeout: "600"
