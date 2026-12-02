@@ -1,0 +1,33 @@
+{
+  "name": "dyrak-racing-multiplayer",
+  "version": "0.9.0",
+  "private": true,
+  "description": "Original 3D arcade multiplayer racing: 10-player rooms, Dyrak Drive physics and pursuit.",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node scripts/build_native.mjs && node --test",
+    "check": "node --check server.js && node --check src/race.js && node --check src/maps.js && node --check src/city.js && node --check src/vehicle_engine.js && node --check src/suspension.js && node --check src/collisions.js && node --check src/garage.js && node --check src/race_modes.js && node --check src/pursuit.js && node --input-type=module --check < public/graphics.js && node --input-type=module --check < public/city_world.js && node --input-type=module --check < public/career.js && node --input-type=module --check < public/game.js && node --check src/network.js && node --check scripts/build_native.mjs && node --input-type=module --check < public/runtime.js && node --input-type=module --check < public/mobile.js && node --input-type=module --check < public/audio.js && node --input-type=module --check < public/settings.js && node --input-type=module --check < public/sw.js && node --check src/atmosphere.js && node --input-type=module --check < public/atmosphere.js && node --input-type=module --check < public/polyfork.js",
+    "mobile:bundle": "node scripts/build_native.mjs",
+    "mobile:add:ios": "npm run mobile:bundle && npx cap add ios",
+    "mobile:add:android": "npm run mobile:bundle && npx cap add android",
+    "mobile:sync": "npm run mobile:bundle && npx cap sync",
+    "mobile:open:ios": "npx cap open ios",
+    "mobile:open:android": "npx cap open android"
+  },
+  "dependencies": {
+    "qrcode": "1.5.4",
+    "three": "0.180.0",
+    "ws": "8.18.3"
+  },
+  "devDependencies": {
+    "@capacitor/core": "8.6.3",
+    "@capacitor/cli": "8.6.3",
+    "@capacitor/android": "8.6.3",
+    "@capacitor/ios": "8.6.3"
+  }
+}

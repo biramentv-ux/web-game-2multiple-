@@ -1,0 +1,19 @@
+{
+  "id": "/",
+  "name": "Dyrak Racing Multiplayer",
+  "short_name": "Dyrak Racing",
+  "description": "Original multiplayer street racing: 10 drivers, five maps, six modes, garage and pursuit.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#07111d",
+  "theme_color": "#08101c",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

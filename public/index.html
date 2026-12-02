@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="bg">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+  <meta name="theme-color" content="#08101c">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="Dyrak Racing: оригинална 3D multiplayer racing игра за до 10 души с QR и 6-цифрен код.">
+  <title>Dyrak Racing | Multiplayer</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="importmap">{"imports":{"three":"/vendor/three.module.js","three/addons/":"/vendor/addons/"}}</script>
+</head>
+<body>
+  <main id="app">
+    <canvas id="world" aria-label="3D автомобилно състезание"></canvas>
+    <div class="grain" aria-hidden="true"></div>
+    <div class="topbar">
+      <div class="brand"><span class="brand-glyph">D<span>R</span></span><div><strong>DYRAK<span>RACING</span></strong><small>MULTIPLAYER // STREET SERIES</small></div></div>
+      <div class="top-right"><span id="network" class="net"><span class="net-dot"></span> СВЪРЗВАНЕ</span><span class="build-label">ALPHA 0.9 / POLYFORK PREVIEW</span></div>
+    </div>
+
+    <section id="lobby" class="lobby" aria-label="Създаване или присъединяване към сесия">
+      <div class="lobby-heading"><span class="eyebrow">STREET LEGENDS ARE MADE HERE</span><h1>ТВОЯТ ГРАД.<br><em>ТВОИТЕ ПРАВИЛА.</em></h1><p>Създай стая за до 10 души, изпрати QR код или покани приятели с 6 цифри. До 10 автомобила. Пет карти, включително отворен град.</p></div>
+      <div class="lobby-card">
+        <div class="pill"><span class="live-pulse"></span> LIVE MULTIPLAYER</div>
+        <label for="nickname">ИМЕ НА ИГРАЧА</label>
+        <input id="nickname" type="text" autocomplete="nickname" maxlength="18" placeholder="Твоят псевдоним" value="Racer">
+        <div class="track-select">
+          <label>ИЗБЕРИ СЪСТЕЗАТЕЛНА КАРТА</label>
+          <div id="map-grid" class="map-grid" role="group" aria-label="Избор на състезателна карта">
+            <button class="map-card selected" type="button" data-map="neon-harbor" aria-pressed="true"><span class="map-icon">🌃</span><strong>NEON HARBOR</strong><small>Нощен град</small></button>
+            <button class="map-card" type="button" data-map="red-canyon" aria-pressed="false"><span class="map-icon">🏜️</span><strong>RED CANYON</strong><small>Пустиня</small></button>
+            <button class="map-card" type="button" data-map="industrial-night" aria-pressed="false"><span class="map-icon">🏭</span><strong>INDUSTRIAL</strong><small>Заводи</small></button>
+            <button class="map-card" type="button" data-map="alpine-pass" aria-pressed="false"><span class="map-icon">🏔️</span><strong>ALPINE PASS</strong><small>Планини</small></button>
+            <button class="map-card city-card" type="button" data-map="metro-core" aria-pressed="false"><span class="map-icon">🌆</span><strong>METRO CORE</strong><small>49 кръстовища · Град</small></button>
+          </div>
+        </div>
+        <div class="option-columns">
+          <div><label for="capacity">МАКС. ИГРАЧИ</label><select id="capacity"><option value="2">2 играчи</option><option value="3">3 играчи</option><option value="4">4 играчи</option><option value="5">5 играчи</option><option value="6">6 играчи</option><option value="7">7 играчи</option><option value="8">8 играчи</option><option value="9">9 играчи</option><option value="10" selected>10 играчи</option></select></div>
+          <div><label for="race-mode">РЕЖИМ</label><select id="race-mode"><option value="circuit">Състезание + трафик</option><option value="pursuit">Полицейско преследване</option><option value="explore">Свободно шофиране</option><option value="sprint">SPRINT • 1 обиколка</option><option value="time-attack">TIME ATTACK • срещу часовника</option><option value="drag">DRAG • 500 метра</option></select></div>
+        </div>
+        <div class="atmosphere-picker" aria-label="Интерактивно време и атмосферни условия">
+          <div class="atmosphere-title">☀️ DYRAK ATMOSPHERE · ДИНАМИЧЕН СВЯТ</div>
+          <div class="option-columns">
+            <div><label for="weather">ВРЕМЕ</label><select id="weather">
+              <option value="clear">☀️ Ясно</option>
+              <option value="rain">🌧️ Дъжд · по-малко сцепление</option>
+              <option value="fog">🌫️ Мъгла</option>
+              <option value="snow">❄️ Сняг · хлъзгаво</option>
+            </select></div>
+            <div><label for="time-of-day">ЧАС</label><select id="time-of-day">
+              <option value="dawn">🌅 Изгрев</option>
+              <option value="day">☀️ Ден</option>
+              <option value="dusk" selected>🌇 Залез</option>
+              <option value="night">🌙 Нощ</option>
+            </select></div>
+          </div>
+          <label class="atmosphere-cycle-label"><input type="checkbox" id="day-cycle"> Динамичен цикъл ден/нощ (30 минути)</label>
+          <small>Еднакви условия за всички играчи. Дъждът и снегът влияят на гумите.</small>
+        </div>
+        <div class="option-columns garage">
+          <div><label for="paint">ГАРАЖ • ЦВЯТ</label><select id="paint"><option value="cyan">Неонов син</option><option value="amber">Златен</option><option value="red">Червен</option><option value="violet">Виолетов</option><option value="lime">Зелен</option><option value="white">Бял</option><option value="magenta">Розов</option><option value="blue">Кралско син</option><option value="orange">Оранжев</option><option value="silver">Сребрист</option></select></div>
+          <div><label for="tune">НАСТРОЙКИ НА КОЛАТА</label><select id="tune"><option value="balanced">Баланс</option><option value="grip">Сцепление</option><option value="speed">Макс. скорост</option><option value="drift">Дрифт</option></select></div>
+        </div>
+        <div class="career-panel" aria-label="Гараж и кариера">
+          <div class="career-head"><strong>🏁 DYRAK GARAGE / CAREER</strong><b id="career-credits">1 200 CR</b></div>
+          <div class="career-stats" id="career-stats">0 победи · 0 старта · 0 XP</div>
+          <label for="vehicle">ОРИГИНАЛНИ АВТОМОБИЛИ</label>
+          <select id="vehicle"><option value="street-fox">STREET FOX / TUNER</option></select>
+          <div class="career-purchase"><small id="vehicle-status">TUNER · В ГАРАЖА</small><button id="vehicle-buy" disabled>✓ ПРИТЕЖАВАШ</button></div>
+          <label>ПОДОБРЕНИЯ • НИВО 0–3</label>
+          <div class="upgrade-row"><button id="upgrade-engine" type="button">ENGINE</button><button id="upgrade-tires" type="button">TIRES</button><button id="upgrade-brakes" type="button">BRAKES</button></div>
+          <small class="career-disclaimer">Кариерата се съхранява само в този браузър. Онлайн акаунти и защитена икономика предстоят.</small>
+        </div>
+        <div class="polyfork-preview" aria-label="Допълнителни 3D визуални автомобили">
+          <div class="polyfork-title">🚘 DYRAK VISUAL LAB · POLYFORK 3D</div>
+          <label for="polyfork-skin">ВИЗУАЛЕН СТИЛ НА ТВОЯ АВТОМОБИЛ</label>
+          <select id="polyfork-skin">
+            <option value="procedural">Стандартен DYRAK · Без външни файлове</option>
+            <option value="hatchback-80s-e95554">Polyfork · Retro Hatchback</option>
+            <option value="muscle-car-60s-524d46">Polyfork · Retro Muscle</option>
+            <option value="boxy-sedan-70s-7d55f7">Polyfork · Retro Sedan</option>
+          </select>
+          <small id="polyfork-status" role="status">Външните модели са изключени по подразбиране.</small>
+          <small>При избор се зарежда 3D модел от Polyfork CDN. Само визуален ефект, без промяна на физиката, тунинга или останалите играчи.</small>
+          <a href="https://polyfork.dev/kit/racing-cars-kit-660d53" target="_blank" rel="noopener noreferrer">Каталог и автор на 3D моделите: Polyfork ↗</a>
+        </div>
+        <div class="runtime-settings">
+          <label for="language">ЕЗИК / LANGUAGE</label>
+          <select id="language" aria-label="Език"><option value="bg">Български</option><option value="en">English</option></select>
+          <label for="volume">ЗВУК / AUDIO <output id="volume-value">35%</output></label>
+          <input id="volume" type="range" min="0" max="100" value="35" aria-label="Сила на звука">
+        </div>
+        <div class="graphics-row"><label for="graphics">КАЧЕСТВО НА ГРАФИКАТА</label>
+          <select id="graphics" aria-label="Качество на графиката"><option value="auto">Автоматично (мобилно)</option><option value="low">Low · Производителност</option><option value="medium">Medium · Баланс</option><option value="high">High · Детайли</option></select>
+        </div>
+        <button id="create" class="primary">+ СЪЗДАЙ СЕСИЯ <span>→</span></button>
+        <div class="divider"><span>ИЛИ ВЛЕЗ В СТАЯ</span></div>
+        <div class="join-row"><input id="code-input" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off" placeholder="000000" aria-label="Шестцифрен код"><button id="join" class="secondary">ВЛЕЗ →</button></div>
+        <p class="hint">Работи през интернет на iPhone, Android и компютър. Не се изисква инсталиране.</p>
+      </div>
+      <div class="lobby-footer"><span>⚡ ARCADE PHYSICS</span><span>◎ LIVE SYNC</span><span>▣ MOBILE CONTROLS</span></div>
+    </section>
+
+    <section id="waiting" class="waiting hidden" aria-label="Стая за до десет души">
+      <div class="waiting-inner">
+        <span class="eyebrow">PRIVATE RACE SESSION</span>
+        <h2>ПРИЯТЕЛИ НА<br><em>СТАРТОВАТА ЛИНИЯ.</em></h2>
+        <p class="sub">Сподели кода или QR изображението. Приятелите ти ще се появят в общата сесия веднага след свързване.</p>
+        <div class="pair-card">
+          <div class="pair-info"><label>КОД НА СТАЯТА</label><div id="room-code" class="room-code">------</div><button id="copy" class="text-button">⎘ КОПИРАЙ ЛИНКА</button></div>
+          <div class="qr-shell"><img id="qr" width="145" height="145" alt="QR код за присъединяване"></div>
+        </div>
+        <div id="room-spec" class="room-spec">NEON HARBOR · 1/10 играчи · 2 обиколки</div>
+        <div id="room-atmosphere" class="room-atmosphere">
+          <strong>🌦️ АТМОСФЕРНИ УСЛОВИЯ</strong>
+          <div class="option-columns">
+            <div><label for="room-weather">ВРЕМЕ</label><select id="room-weather">
+              <option value="clear">☀️ Ясно</option><option value="rain">🌧️ Дъжд</option>
+              <option value="fog">🌫️ Мъгла</option><option value="snow">❄️ Сняг</option>
+            </select></div>
+            <div><label for="room-time">ЧАС</label><select id="room-time">
+              <option value="dawn">Изгрев</option><option value="day">Ден</option>
+              <option value="dusk">Залез</option><option value="night">Нощ</option>
+            </select></div>
+          </div>
+          <label class="atmosphere-cycle-label"><input id="room-cycle" type="checkbox"> Динамичен ден/нощ</label>
+          <button type="button" class="text-button apply-atmosphere" id="apply-atmosphere">ПРИЛОЖИ УСЛОВИЯТА</button>
+        </div>
+        <div id="roster" class="roster" aria-live="polite"></div>
+        <div id="waiting-message" class="waiting-message">Изчакване на играчи...</div>
+        <button id="start" class="primary" disabled>СТАРТИРАЙ СЪСТЕЗАНИЕТО →</button>
+        <button id="leave" class="text-button leave">НАПУСНИ СТАЯТА</button>
+      </div>
+    </section>
+
+    <section id="hud" class="hud hidden" aria-label="Информация за състезанието">
+      <div class="hud-top"><div class="hud-status"><span id="race-map" class="race-label">DYRAK // NEON HARBOR</span><strong id="hud-mode">FREE ROAM</strong></div><div class="hud-pos"><small>ПРОГРЕС</small><b id="progress">0 / 8</b></div><div class="hud-time"><small>СЪСТЕЗАНИЕ</small><b id="timer">00:00</b></div></div>
+      <div id="pursuit-banner" class="pursuit-banner hidden">🚨 ПОЛИЦЕЙСКО ПРЕСЛЕДВАНЕ</div>
+      <div id="countdown" class="countdown hidden" aria-live="polite">3</div>
+      <div id="result" class="result hidden" role="status"></div>
+      <div id="race-results" class="race-results hidden" aria-live="polite"></div>
+      <div class="connection-metrics" id="connection-metrics" aria-live="off">
+        <span id="ping-value">PING -- ms</span><span id="jitter-value">JITTER -- ms</span>
+        <span id="fps-value">FPS --</span><span id="gamepad-status">GAMEPAD: --</span>
+      </div>
+      <div class="radar-wrap"><canvas id="radar" width="190" height="190" aria-label="Миникарта на трасето"></canvas><span class="radar-label">РАДАР</span></div>
+      <div class="hud-bottom"><div class="hud-left"><span class="hud-room">ROOM <b id="hud-code">------</b></span><span class="hud-player" id="opponent">ПРИЯТЕЛИ В СЕСИЯТА</span><span class="hud-player" id="position">ПОЗИЦИЯ: --</span><span class="hud-player" id="damage">ЩЕТИ: 0%</span><span class="hud-player" id="pursuit-state">ПОЛИЦИЯ: СПОКОЙНО</span><span class="hud-player" id="race-objective">ЦЕЛ: 2 ОБИКОЛКИ</span><span class="hud-player" id="weather-hud">🌇 ЗАЛЕЗ · ☀️ ЯСНО</span><span class="hud-player physics-telemetry" id="tire-telemetry">ГУМИ: 4/4 · LSD</span><div class="heat-line"><span>HEAT <b id="heat">0.0</b></span><div class="heat-track"><i id="heat-fill"></i></div></div><div class="heat-line"><span>FOCUS <b id="focus-value">100%</b></span><div class="heat-track focus-track"><i id="focus-fill"></i></div></div></div><div class="speed-cluster"><div class="speed-ring"><span class="speed-needle"></span><strong id="speed">000</strong><small>KM/H</small><div class="rpm-data"><span id="gear">1</span> <span id="rpm">950 RPM</span></div></div><div class="nitro-meter"><span>N₂O</span><div class="nitro-track"><div id="nitro-fill"></div></div></div></div></div>
+      <button id="hud-menu" class="hud-exit" aria-label="Напусни стаята">✕</button><button id="rematch" class="rematch hidden">↻ НОВО СЪСТЕЗАНИЕ</button>
+    </section>
+
+    <section id="controls" class="controls hidden" aria-label="Сензорно управление">
+      <div class="steering"><button class="touch-button steer" data-control="left" aria-label="Ляв завой">◀</button><button class="touch-button steer" data-control="right" aria-label="Десен завой">▶</button></div>
+      <div class="misc-controls"><button id="tilt" class="mini-control" aria-pressed="false">GYRO</button><button id="camera" class="mini-control">CAM</button><button id="audio" class="mini-control" aria-pressed="false">🔈 SOUND</button><button class="mini-control" data-control="handbrake">DRIFT</button><button class="mini-control" data-control="focus">FOCUS</button></div>
+      <div class="pedals"><button class="touch-button nitro" data-control="nitro">N₂O</button><button class="touch-button brake" data-control="brake">BRAKE</button><button class="touch-button gas" data-control="throttle">GAS</button></div>
+    </section>
+    <div id="connection-overlay" class="connection-overlay hidden" role="status">⚠ ВРЪЗКАТА Е ПРЕКЪСНАТА · АВТОМАТИЧНО ВЪЗСТАНОВЯВАНЕ</div>
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  </main>
+  <script type="module" src="/game.js"></script>
+</body>
+</html>
