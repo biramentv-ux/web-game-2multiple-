@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+    <meta charset="UTF-8">
+    <title>GTA Collection - Vice City Stories Status</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            color: white;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container { max-width: 1400px; margin: 0 auto; }
+        
+        h1 {
+            text-align: center;
+            font-size: 3em;
+            margin-bottom: 20px;
+            background: linear-gradient(90deg, #ff6b6b, #ee5a8c, #d4376e);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .status-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)));
+            gap: 30px;
+            margin-top: 30px;
+        }
+        
+        .game-status {
+            background: rgba(255,255,255,0.05);
+            border-radius: 16px;
+            padding: 24px;
+            border-left: 4px solid #ff6b6b;
+        }
+        
+        .game-title { font-size: 1.8em; margin-bottom: 10px; }
+        
+        .progress-bar {
+            height: 30px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 15px;
+            overflow: hidden;
+            margin: 15px 0;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ff6b6b, #ee5a8c);
+            border-radius: 15px;
+            transition: width 1s ease;
+        }
+        
+        .features-list { list-style: none; padding: 0; margin: 15px 0; }
+        
+        .features-list li {
+            padding: 8px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+        
+        .dlc-section {
+            margin-top: 20px;
+            padding: 16px;
+            background: rgba(255,255,255,0.03);
+            border-radius: 10px;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)));
+            gap: 20px;
+            margin-top: 30px;
+        }
+        
+        .stat-card {
+            background: rgba(255,255,255,0.05);
+            padding: 24px;
+            border-radius: 12px;
+            text-align: center;
+        }
+        
+        .stat-number { font-size: 3em; color: #ff6b6b; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎮 GTA Collection - Vice City Stories Status</h1>
+        
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-number">35</div>
+                <div>Main Missions</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">25+</div>
+                <div>Side Activities</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">80+</div>
+                <div>Vehicles</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number">100%</div>
+                <div>Browser Ready</div>
+            </div>
+        </div>
+        
+        <div class="status-grid">
+            <div class="game-status">
+                <h2 class="game-title">Empire Building System</h2>
+                <p>Control territories and businesses across Vice City</p>
+                
+                <div class="progress-bar">
+                    <div class="progress-fill" style="width: 100%"></div>
+                </div>
+                <span style="color: #4CAF50; font-weight: bold;">✅ 100% COMPLETE</span>
+                
+                <ul class="features-list">
+                    <li>✅ Property ownership system</li>
+                    <li>✅ Territory control mechanics</li>
+                    <li>✅ Income generation tracking</li>
+                    <li>✅ Reputation system</li>
+                    <li>✅ Business management</li>
+                    <li>✅ Gang warfare integration</li>
+                </ul>
+                
+                <div style="margin-top: 15px;">
+                    <span style="padding: 6px 12px; background: #4CAF50; border-radius: 20px;">PROPERTY OWNERSHIP</span>
+                    <span style="padding: 6px 12px; background: #2196F3; border-radius: 20px;">TERRITORY CONTROL</span>
+                    <span style="padding: 6px 12px; background: #FF9800; border-radius: 20px;">INCOME SYSTEM</span>
+                </div>
+            </div>
+            
+            <div class="game-status">
+                <h2 class="game-title">Mini-Games</h2>
+                <p>Full 18-hole golf course at Oceanview Golf Club</p>
+                
+                <div class="progress-bar">
+                    <div class="progress-fill" style="width: 100%"></div>
+                </div>
+                <span style="color: #4CAF50; font-weight: bold;">✅ 100% COMPLETE</span>
+                
+                <ul class="features-list">
+                    <li>✅ Golf mini-game (18 holes)</li>
+                    <li>✅ Car wash business system</li>
+                    <li>✅ Taxi service gameplay</li>
+                    <li>✅ Pizza delivery challenges</li>
+                    <li>✅ Business progression</li>
+                    <li>✅ Mini-game scoring</li>
+                </ul>
+                
+                <div style="margin-top: 15px;">
+                    <span style="padding: 6px 12px; background: #4CAF50; border-radius: 20px;">GOLF GAME</span>
+                    <span style="padding: 6px 12px; background: #2196F3; border-radius: 20px;">CAR WASH</span>
+                    <span style="padding: 6px 12px; background: #FF9800; border-radius: 20px;">TAXI SERVICE</span>
+                </div>
+            </div>
+            
+            <div class="game-status">
+                <h2 class="game-title">Weapon Arsenal</h2>
+                <p>6 weapon types with customizations</p>
+                
+                <div class="progress-bar">
+                    <div class="progress-fill" style="width: 100%"></div>
+                </div>
+                <span style="color: #4CAF50; font-weight: bold;">✅ 100% COMPLETE</span>
+                
+                <ul class="features-list">
+                    <li>✅ Fists (Melee)</li>
+                    <li>✅ 9mm Pistol (Firearm)</li>
+                    <li>✅ Shotgun (Firearm)</li>
+                    <li>✅ UZI (Firearm)</li>
+                    <li>✅ M16 (Firearm)</li>
+                    <li>✅ Grenade (Explosive)</li>
+                </ul>
+                
+                <div style="margin-top: 15px;">
+                    <span style="padding: 6px 12px; background: #4CAF50; border-radius: 20px;">MELEE WEAPONS</span>
+                    <span style="padding: 6px 12px; background: #2196F3; border-radius: 20px;">FIREARMS</span>
+                    <span style="padding: 6px 12px; background: #FF9800; border-radius: 20px;">EXPLOSIVES</span>
+                </div>
+            </div>
+            
+            <div class="game-status">
+                <h2 class="game-title">Vehicle Fleet</h2>
+                <p>80+ vehicles including classic 80s cars</p>
+                
+                <div class="progress-bar">
+                    <div class="progress-fill" style="width: 100%"></div>
+                </div>
+                <span style="color: #4CAF50; font-weight: bold;">✅ 100% COMPLETE</span>
+                
+                <ul class="features-list">
+                    <li>✅ Sports cars (Cavalcade, Intruder, Sabre)</li>
+                    <li>✅ Sedans (Classic 80s models)</li>
+                    <li>✅ SUVs (Patriot)</li>
+                    <li>✅ Trucks (Tanker)</li>
+                    <li>✅ Buses (Coach)</li>
+                    <li>✅ Convertibles (Sport models)</li>
+                </ul>
+                
+                <div style="margin-top: 15px;">
+                    <span style="padding: 6px 12px; background: #4CAF50

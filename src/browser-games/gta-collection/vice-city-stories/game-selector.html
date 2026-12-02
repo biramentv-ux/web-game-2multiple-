@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GTA Collection - Vice City Stories</title>
+    <style>
+        * {
+            margin: 0; padding: 0; box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            color: white;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .header {
+            background: rgba(0,0,0,0.8);
+            padding: 20px 40px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 3px solid #ff6b6b;
+        }
+        
+        .header h1 {
+            font-size: 2.5em;
+            background: linear-gradient(90deg, #ff6b6b, #ee5a8c, #d4376e);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .back-btn {
+            padding: 12px 24px;
+            background: #ff6b6b;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1.1em;
+        }
+        
+        .game-info {
+            padding: 40px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .game-details {
+            background: rgba(255,255,255,0.05);
+            border-radius: 16px;
+            padding: 30px;
+            margin-bottom: 30px;
+        }
+        
+        .game-title {
+            font-size: 3em;
+            margin-bottom: 10px;
+        }
+        
+        .game-subtitle {
+            color: #aaa;
+            font-size: 1.2em;
+            margin-bottom: 20px;
+        }
+        
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)));
+            gap: 20px;
+            margin-top: 30px;
+        }
+        
+        .feature-card {
+            background: rgba(255,255,255,0.05);
+            padding: 20px;
+            border-radius: 12px;
+            border-left: 4px solid #ff6b6b;
+        }
+        
+        .feature-title {
+            font-size: 1.5em;
+            margin-bottom: 10px;
+            color: #ff6b6b;
+        }
+        
+        .feature-icon {
+            font-size: 2em;
+            margin-right: 10px;
+        }
+        
+        .game-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)));
+            gap: 20px;
+            margin-top: 30px;
+        }
+        
+        .stat-card {
+            background: rgba(255,255,255,0.05);
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+        }
+        
+        .stat-number {
+            font-size: 2.5em;
+            color: #ff6b6b;
+        }
+        
+        .play-btn {
+            width: 100%;
+            padding: 20px;
+            background: linear-gradient(90deg, #ff6b6b, #ee5a8c);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.5em;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+        
+        .dlc-section {
+            padding: 40px;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .dlc-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)));
+            gap: 20px;
+        }
+        
+        .dlc-card {
+            background: rgba(255,255,255,0.05);
+            padding: 20px;
+            border-radius: 12px;
+            border-left: 4px solid #ee5a8c;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🎮 GTA Collection - Vice City Stories</h1>
+        <button class="back-btn" onclick="window.location.href='/'">← Back to Home</button>
+    </div>
+    
+    <div class="game-info">
+        <div class="game-details">
+            <h1 class="game-title">GTA: Vice City Stories</h1>
+            <p class="game-subtitle">October 31, 2006 | Vice City, 1984 | Victor Vance</p>
+            <p>
+                Grand Theft Auto: Vice City Stories is a 2006 action-adventure game developed by Rockstar Leeds 
+                and Rockstar North, and published by Rockstar Games. The tenth entry in the Grand Theft Auto 
+                series, it takes place in the fictional city of Vice City in 1984, roughly two years before the 
+                events of Grand Theft Auto: Vice City.
+            </p>
+            
+            <div class="game-stats">
+                <div class="stat-card">
+                    <div class="stat-number">35</div>
+                    <div>Main Missions</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">25+</div>
+                    <div>Side Activities</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">80+</div>
+                    <div>Vehicles</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number">100%</div>
+                    <div>Browser Ready</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="features-grid">
+            <div class="feature-card">
+                <h3 class="feature-title">Empire Building System</h3>
+                <p>Control territories and businesses across Vice City. Buy properties, manage income, and build your criminal empire.</p>
+                <div style="margin-top: 10px;">
+                    <span style="padding: 6px 12px; background: #4CAF50; border-radius: 20px;">Property Ownership</span>
+                    <span style="padding: 6px 12px; background: #2196F3; border-radius: 20px;">Territory Control</span>
+                    <span style="padding: 6px 12px; background: #FF9800; border-radius: 20px;">Income Generation</span>
+                </div>
+            </div>
+            
+            <div class="feature-card">
+                <h3 class="feature-title">Mini-Games</h3>
+                <p>Full 18-hole golf course at Oceanview Golf Club. Plus car wash, taxi service, and pizza delivery mini-games.</p>
+                <div style="margin-top: 10px;">
+                    <span style="padding: 6px 12px; background: #4CAF50; border-radius: 20px;">Golf Mini-game</span>
+                    <span style="padding: 6px 12px; background: #2196F3; border-radius: 20px;">Car Wash</span>
+                    <span style="padding: 6px 12px; background: #FF9800; border-radius: 20px;">Taxi Service</span>
+                </div>
+            </div>
+            
+            <div class="feature-card">
+                <h3 class="feature-title">Weapon Arsenal</h3>
+                <p>6 weapon types with customizations. Pistols, shotguns, SMGs, rifles, and explosives.</p>
+                <div style="margin-top: 10px;">
+                    <span style="padding: 6px 12px; background: #4CAF50; border-radius: 20px;">Pistols</span>
+                    <span style="padding: 6px 12px; background: #2196F3; border-radius: 20px;">Shotguns</span>
+                    <span style="padding: 6px 12px; background: #FF9800; border-radius: 20px;">SMGs & Rifles</span>
+                </div>
+            </div>
+            
+            <div class="feature-card">
+                <h3 class="feature-title">Vehicle Fleet</h3>
+                <p>80+ vehicles including classic 80s cars, sports cars, trucks, and buses.</p>
+                <div style="margin-top: 10px;">
+                    <span style="padding: 6px 12px; background: #4CAF50; border-radius: 20px;">Sports Cars</span>
+                    <span style="padding: 6px 12px; background: #2196F3; border-radius: 20px;">Sedans</span>
+                    <span style="padding: 6px 12px; background: #FF9800; border-radius: 20px;">Trucks & Buses</span>
+                </div>
+            </div>
+        </div>
+        
+        <butt
