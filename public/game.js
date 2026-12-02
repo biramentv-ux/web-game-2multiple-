@@ -7,6 +7,7 @@ import { createNetworkMeter, readGamepad, extrapolateCar, createAdaptiveQuality 
 import { createRacingAudio } from '/audio.js';
 import { createSettings } from '/settings.js';
 import { createAtmosphere, readAtmosphere, progressedHour } from '/atmosphere.js';
+import { createPolyforkSkins } from '/polyfork.js';
 
 const $ = id => document.getElementById(id);
 const TAU = Math.PI * 2;
@@ -68,6 +69,17 @@ try {
 let socket, myId = null, room = null, latestCars = [], cameraMode = 0, tiltEnabled = false, tiltSteer = 0;
 let lastFrame = performance.now(), toastTimer, joinedFromUrl = false, scene, camera, renderer, roadClock = 0;
 const carMeshes = new Map();
+// Explicit visual opt-in: never download CDN assets merely by opening the game.
+const polyforkSkins=createPolyforkSkins(message=>{
+  $('polyfork-status').textContent=message;
+});
+$('polyfork-skin').addEventListener('change',()=>{
+  const desired=$('polyfork-skin').value;
+  void polyforkSkins.select(desired).then(()=>{
+    if($('polyfork-skin').value===desired)
+      $('polyfork-skin').value=polyforkSkins.selected;
+  });
+});
 const pressed = {
   left: false, right: false, throttle: false, brake: false,
   nitro: false, handbrake: false, focus: false
@@ -555,6 +567,7 @@ function addTerrainFeature(i, angle, radius) {
 }
 function clearOldScene() {
   if (!scene) return;
+  for(const node of carMeshes.values())polyforkSkins.detach(node);
   scene.traverse(object => {
     if (object.geometry) object.geometry.dispose();
     if (object.material) {
@@ -666,8 +679,12 @@ function renderCars(dt) {
     const deltaAngle = Math.atan2(Math.sin(car.yaw - node.rotation.y), Math.cos(car.yaw - node.rotation.y));
     node.rotation.y += deltaAngle * blend;
     animateCarModel(node, car, dt, roadClock);
+    // Only the local player's graphics change; authoritative server state,
+    // vehicle dimensions and other clients remain untouched.
+    if(car.id===myId)polyforkSkins.apply(node);
   }
   for (const [id, node] of carMeshes) if (!visible.has(id)) {
+    polyforkSkins.detach(node); // preserve cached shared glTF resources
     node.traverse(object => {
       if (object.geometry) object.geometry.dispose();
       if (object.material) object.material.dispose();
