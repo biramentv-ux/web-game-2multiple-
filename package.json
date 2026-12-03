@@ -46,7 +46,8 @@
     "geo:city:features:import": "node scripts/import_osm_city_features.cjs",
     "qa:immersive3d": "node --test tests/immersive3d_config.test.js tests/immersive3d_static.test.js",
     "assets:garage:check": "node scripts/garage_svg.mjs --check",
-    "assets:garage:publish": "node scripts/garage_svg.mjs"
+    "assets:garage:publish": "node scripts/garage_svg.mjs",
+    "assets:garage:unsloth": "node scripts/generate_garage_unsloth.mjs"
   },
   "dependencies": {
     "qrcode": "1.5.4",
