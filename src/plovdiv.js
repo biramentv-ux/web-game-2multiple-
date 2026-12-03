@@ -50,12 +50,27 @@ function makeRoute(graph){
     adjacency[edge.a].push({to:edge.b,length:edge.length});
     adjacency[edge.b].push({to:edge.a,length:edge.length});
   }
-  let source=nodes.reduce((id,n,i)=>{
-    const current=nodes[id];
-    return n && adjacency[i].length &&
-      Math.hypot(n.x,n.z)<Math.hypot(current.x,current.z)?i:id;
-  },nodes.findIndex((n,i)=>adjacency[i].length>0));
-  if(source<0)throw Error('OSM route has no connected roads');
+  // Keep the dominant truly connected drivable component, not a short
+  // isolated downtown access alley. This avoids inventing cross-street links.
+  const seen=new Uint8Array(nodes.length);
+  let largest=[];
+  for(let i=0;i<nodes.length;i++){
+    if(seen[i]||!adjacency[i].length)continue;
+    const queue=[i],component=[];
+    seen[i]=1;
+    for(let k=0;k<queue.length;k++){
+      const u=queue[k];component.push(u);
+      for(const edge of adjacency[u])if(!seen[edge.to]){
+        seen[edge.to]=1;queue.push(edge.to);
+      }
+    }
+    if(component.length>largest.length)largest=component;
+  }
+  if(!largest.length)throw Error('OSM route has no connected roads');
+  // Select a real point near the geographic center, *inside that component*.
+  const source=largest.reduce((best,id)=>
+    Math.hypot(nodes[id].x,nodes[id].z)<Math.hypot(nodes[best].x,nodes[best].z)?id:best,
+    largest[0]);
   // Dijkstra from central road node to the furthest reachable drivable node.
   const distances=Array(nodes.length).fill(Infinity),prev=Array(nodes.length).fill(-1);
   const visited=new Uint8Array(nodes.length);
