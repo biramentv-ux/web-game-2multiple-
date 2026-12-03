@@ -1,9 +1,13 @@
 import { cp, copyFile, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
+import {createRequire} from 'node:module';
+const require=createRequire(import.meta.url);
+const {validateManifest:verifyVectorBadges}=require('./vector_badges.cjs');
 
 // This script packages FIRST-PARTY web assets into a local native WebView.
 // Native WSS/API calls continue over HTTPS to the existing Render backend.
 // No Capacitor server.url: remote code is not the native app entrypoint.
+verifyVectorBadges(); // no unreviewed SVG in signed/native releases
 const root=resolve(import.meta.dirname,'..');
 const source=join(root,'public');
 const output=join(root,'mobile','www');

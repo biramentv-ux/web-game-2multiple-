@@ -1,5 +1,8 @@
 import {cp,copyFile,mkdir,readFile,readdir,rm,stat,writeFile} from 'node:fs/promises';
 import {resolve,join,dirname,relative,sep} from 'node:path';
+import {createRequire} from 'node:module';
+const require=createRequire(import.meta.url);
+const {validateManifest:verifyVectorBadges}=require('./vector_badges.cjs');
 
 // First-party static export only. Multiplayer state, 6-DoF physics, rooms,
 // geodata and WebSocket services remain on the existing Render backend.
@@ -46,6 +49,7 @@ export function rewriteSource(sourceText,fileNames,{base=PAGES_BASE,kind='js'}={
  return out;
 }
 export async function buildPages({output=app}={}){
+ verifyVectorBadges(); // reject altered or executable SVG before GitHub Pages packaging
  if(process.env.GITHUB_REPOSITORY&&process.env.GITHUB_REPOSITORY!=='biramentv-ux/web-game-2multiple-')
   throw Error('Pages export is restricted to the Dyrak Racing repository');
  if(resolve(output)===resolve(source))throw Error('Refusing to overwrite source assets');
