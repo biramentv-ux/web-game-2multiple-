@@ -23,6 +23,7 @@ export const SKINS = Object.freeze([
 const BY_ID=new Map(SKINS.map(item=>[item.id,item]));
 export const MAX_GLB_BYTES=3*1024*1024;
 export const MAX_TRIANGLES=25000;
+export const MAX_NATIVE_TRIANGLES=60000; // first-party verified only; external model budget unchanged
 const CDN='https://polyfork.dev/cdn/';
 const GLB_MAGIC=0x46546c67;
 const JSON_MAGIC=0x4e4f534a;
@@ -94,7 +95,7 @@ async function loadAsset(id){
     const {loadNativeGarageCar}=await import('/garage_3d.js');
     const quality=typeof document!=='undefined'?document.querySelector('#graphics')?.value:'auto';
     const mobile=typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches;
-    return normalizeMesh(await loadNativeGarageCar(skin.vehicle,{quality,mobile}),MAX_TRIANGLES);
+    return normalizeMesh(await loadNativeGarageCar(skin.vehicle,{quality,mobile}),MAX_NATIVE_TRIANGLES);
   }
   if(skin?.source==='khronos'){
     const {loadKhronosConcept,MAX_CAR_TRIANGLES}=await import('/khronos_car.js');

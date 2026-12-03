@@ -7,7 +7,8 @@ const rootRelative=path=>new URL(path,document.baseURI);
 const sha256=async arraybuffer=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',arraybuffer))]
   .map(x=>x.toString(16).padStart(2,'0')).join('');
 export function choose3DQuality({mobile=false,quality='auto'}={}){
- return mobile||quality==='low'||quality==='medium'||quality==='auto'?'low':'high';
+ return mobile||quality==='low'||quality==='medium'||quality==='auto'?'low':
+   quality==='ultra'?'ultra':'high';
 }
 export function checkGarage3DManifest(data){
  if(data?.version!==1||data.format!=='glb'||!data.vehicles||
@@ -17,18 +18,20 @@ export function checkGarage3DManifest(data){
  for(const id of IDS){
   const entry=data.vehicles[id];
   if(!/^[a-f0-9]{64}$/.test(entry?.svg_sha256||'')||
-     !entry.lods||Object.keys(entry.lods).sort().join(',')!=='high,low')
+     !entry.lods||Object.keys(entry.lods).sort().join(',')!=='high,low,ultra')
     throw Error('Невалидна 3D конфигурация за '+id);
   safe[id]={};
-  for(const lod of ['low','high']){
+  for(const lod of ['low','high','ultra']){
    const info=entry.lods[lod];
    if(info?.src!=='assets/vehicles3d/'+id+'-'+lod+'.glb'||
-      !Number.isInteger(info.bytes)||info.bytes<100||info.bytes>2*1024*1024||
+      !Number.isInteger(info.bytes)||info.bytes<100||info.bytes>(lod==='ultra'?12:lod==='high'?5:2)*1024*1024||
       !Number.isInteger(info.triangles)||info.triangles<250||
-      info.triangles>(lod==='high'?18000:5000)||
-      info.textures!==(lod==='high'?4:2)||
-      info.textureResolution!==(lod==='high'?512:128)||
-      info.interior!==(lod==='high')||
+      info.triangles>(lod==='ultra'?90000:lod==='high'?35000:5000)||
+      info.textures!==(lod==='low'?2:4)||
+      info.textureResolution!==(lod==='ultra'?2048:lod==='high'?1024:128)||
+      info.normalResolution!==(lod==='ultra'?1024:lod==='high'?512:0)||
+      info.detailVersion!==(lod==='ultra'?3:lod==='high'?2:1)||
+      info.interior!==(lod!=='low')||
       !/^[a-f0-9]{64}$/.test(info.sha256))
      throw Error('Невалиден GLB манифест: '+id+' '+lod);
    safe[id][lod]=Object.freeze({...info});
@@ -49,8 +52,8 @@ const isPng=bytes=>bytes.length>33 &&
   [137,80,78,71,13,10,26,10].every((b,i)=>bytes[i]===b) &&
   bytes[12]===73&&bytes[13]===72&&bytes[14]===68&&bytes[15]===82;
 export function inspectGarageGLB(arraybuffer,{id,lod}){
- if(!validId(id)||!['low','high'].includes(lod))throw Error('Непознат автомобил или LOD.');
- if(!(arraybuffer instanceof ArrayBuffer)||arraybuffer.byteLength<32||arraybuffer.byteLength>2*1024*1024)
+ if(!validId(id)||!['low','high','ultra'].includes(lod))throw Error('Непознат автомобил или LOD.');
+ if(!(arraybuffer instanceof ArrayBuffer)||arraybuffer.byteLength<32||arraybuffer.byteLength>(lod==='ultra'?12:lod==='high'?5:2)*1024*1024)
   throw Error('Невалиден размер на 3D файл.');
  const view=new DataView(arraybuffer),size=arraybuffer.byteLength;
  if(view.getUint32(0,true)!==0x46546c67||view.getUint32(4,true)!==2||
@@ -63,17 +66,17 @@ export function inspectGarageGLB(arraybuffer,{id,lod}){
  catch{throw Error('Повреден GLB документ.');}
  if(doc.asset?.version!=='2.0'||doc.extensionsUsed?.length||doc.extensionsRequired?.length||
     doc.animations?.length||doc.skins?.length||doc.cameras?.length||
-    doc.materials?.length>24||doc.buffers?.length!==1||doc.buffers[0].uri||
-    !Array.isArray(doc.nodes)||doc.nodes.length>160)
+    doc.materials?.length>40||doc.buffers?.length!==1||doc.buffers[0].uri||
+    !Array.isArray(doc.nodes)||doc.nodes.length>(lod==='ultra'?850:lod==='high'?450:160))
    throw Error('Непозволени външни ресурси или разширения.');
  const names=new Set(doc.nodes.map(n=>n.name));
  if(!names.has('DYRAK_'+id.toUpperCase().replaceAll('-','_')+'_'+lod)||
     !['SculptedMonocoque','WheelLeftFront','WheelLeftRear','WheelRightFront','WheelRightRear']
       .every(x=>names.has(x)))throw Error('Непълен 3D автомобил.');
  const cockpit=['SeatCushionLeft','SeatCushionRight','Dashboard','SteeringWheel','DigitalCluster'];
- if(lod==='high'&&!cockpit.every(x=>names.has(x)))throw Error('Липсва интериор.');
+ if(lod!=='low'&&!cockpit.every(x=>names.has(x)))throw Error('Липсва интериор.');
  if(lod==='low'&&cockpit.some(x=>names.has(x)))throw Error('Прекалено тежък мобилен модел.');
- const imageCount=lod==='high'?4:2;
+ const imageCount=lod==='low'?2:4;
  if(doc.images?.length!==imageCount||doc.textures?.length!==imageCount||
     doc.samplers?.length>4)throw Error('Неправилен брой PBR текстури.');
  const binAt=20+length;
@@ -82,21 +85,27 @@ export function inspectGarageGLB(arraybuffer,{id,lod}){
  const binLength=view.getUint32(binAt,true),binOffset=binAt+8;
  if(binOffset+binLength>size||doc.buffers[0].byteLength>binLength)
   throw Error('Повреден GLB бинарен сегмент.');
- const dims=lod==='high'?512:128;
+ const dims=lod==='ultra'?2048:lod==='high'?1024:128;
  for(const im of doc.images){
   if(im.uri||im.mimeType!=='image/png'||!Number.isInteger(im.bufferView))
    throw Error('Външни или непознати PBR изображения не са разрешени.');
   const bv=doc.bufferViews?.[im.bufferView];
   if(!bv||bv.buffer!==0||!Number.isInteger(bv.byteLength)||
-     bv.byteLength<36||bv.byteLength>450000||
+     bv.byteLength<36||bv.byteLength>1500000||
      !Number.isInteger(bv.byteOffset??0)||
      (bv.byteOffset??0)+bv.byteLength>binLength)
    throw Error('Невалидни граници на вградена PNG текстура.');
   const offset=binOffset+(bv.byteOffset??0);
   const bytes=new Uint8Array(arraybuffer,offset,bv.byteLength);
-  if(!isPng(bytes)||view.getUint32(offset+8,false)!==13||
-     view.getUint32(offset+16,false)!==dims||
-     view.getUint32(offset+20,false)!==dims||bytes[24]!==8||bytes[25]!==6)
+  const source='DYRAK_'+id+'_'+lod+'_';
+  const suffix=typeof im.name==='string'&&im.name.startsWith(source)?
+    im.name.slice(source.length):'';
+  const expectedSize=suffix==='paintAlbedo'||suffix==='metallicRoughness'?dims:
+    suffix==='paintNormal'||suffix==='carbonWeave'?
+    (lod==='ultra'?1024:lod==='high'?512:0):0;
+  if(!expectedSize||!isPng(bytes)||view.getUint32(offset+8,false)!==13||
+     view.getUint32(offset+16,false)!==expectedSize||
+     view.getUint32(offset+20,false)!==expectedSize||bytes[24]!==8||bytes[25]!==6)
    throw Error('Необезопасена или прекалено голяма PBR текстура.');
  }
  for(const tex of doc.textures){
@@ -107,7 +116,7 @@ export function inspectGarageGLB(arraybuffer,{id,lod}){
  const paint=doc.materials?.find(m=>m.name==='DYRAK_Studio_Paint');
  if(!paint?.pbrMetallicRoughness?.baseColorTexture||
     !paint?.pbrMetallicRoughness?.metallicRoughnessTexture||
-    (lod==='high'&&!paint.normalTexture))
+    (lod!=='low'&&!paint.normalTexture))
   throw Error('Липсват свързани PBR карти за боята.');
  return doc;
 }

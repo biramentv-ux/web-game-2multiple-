@@ -20,6 +20,7 @@ import {initializeVectorGarage} from '/vector_garage.js';
 import {qualityParameters,applyRendererQuality,setupSunShadow,updateSunShadow,createHorizonReflection} from '/sofia_materials.js';
 import {lightingState} from '/sofia_lighting.js';
 import {createSpatialReflectionProbe} from '/sofia_spatial_reflections.js';
+import {updateNativeCarCityReflections} from '/vehicle_city_reflections.js';
 import {createAdaptivePostfx} from '/postfx.js';
 
 const $ = id => document.getElementById(id);
@@ -148,6 +149,7 @@ const netMeter=createNetworkMeter();
 let inputSequence=0,pingNonce=0,reconnectAttempts=0,lastSnapshotAt=0,framesCount=0,framesElapsed=0;
 let snapshotHistory=[];
 let radarTick=0,lastBusted=false,lastSofiaLightAt=-100,lastSofiaReflectionMode='';
+let lastNativeReflectionAt=-100;
 let streetLightPool=[];
 const pacing=createFramePacing({maxSamples:180,targetFps:matchMedia('(pointer:coarse)').matches?30:60});
 const graphicsQa=createGraphicsQaRecorder({maxSeconds:300});
@@ -997,6 +999,19 @@ function frame(time) {
       nowSeconds:roadClock,baselineTexture:fallback,p95:gate.p95,exclude:[self]});
     if(!updated)spatialProbe.restore(scene,fallback);
     if(location.hostname==='127.0.0.1')window.__dyrakReflectionQA=spatialProbe.stats();
+  }
+  // Existing local OSM cube probe drives original DYRAK body/roof metallic PBR,
+  // with horizon-only fallback and frame-budget gate. Never capture twice.
+  if(TRACK.realWorld&&self&&roadClock-lastNativeReflectionAt>.65){
+    lastNativeReflectionAt=roadClock;
+    const hour=progressedHour(latestAtmosphere,performance.now()-lastAtmosphereAt);
+    const lighting=lightingState(hour,latestAtmosphere.weather,visualProfile.quality);
+    const probe=spatialProbe?.stats?.();
+    const result=updateNativeCarCityReflections(self,{
+      quality:visualProfile.quality,mobile:isTouch,wet:lighting.wet,night:lighting.night,
+      probeActive:probe?.active===true,p95:pacing.snapshot().p95
+    });
+    if(location.hostname==='127.0.0.1')window.__dyrakNativeCarPbrQA=result;
   }
   postfx.render(dt,lastFrameP95,{
     hour:progressedHour(latestAtmosphere,performance.now()-lastAtmosphereAt),

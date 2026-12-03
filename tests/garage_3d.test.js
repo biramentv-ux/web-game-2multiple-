@@ -7,14 +7,14 @@ const os=require('node:os');
 const root=path.join(__dirname,'..');
 const base=path.join(root,'public','assets','vehicles3d');
 const ids=['street-fox','iron-v8','aero-r'];
-test('GLB assets: six SHA-256 verified immutable meshes, two distinct LODs each',async()=>{
+test('GLB assets: nine SHA-256 verified meshes, three LODs per original car',async()=>{
  const {verifyGarage3D}=await import('../scripts/verify_garage_3d.mjs');
- assert.deepEqual(await verifyGarage3D(),{vehicles:3,lods:6});
+ assert.deepEqual(await verifyGarage3D(),{vehicles:3,lods:9});
 });
 test('GLB files can be parsed independently by glTF-Transform',async()=>{
  const {NodeIO}=await import('@gltf-transform/core');
  const {inspectGarageGLB}=await import('../scripts/verify_garage_3d.mjs');
- for(const id of ids)for(const lod of ['low','high']){
+ for(const id of ids)for(const lod of ['low','high','ultra']){
    const buf=await fs.readFile(path.join(base,id+'-'+lod+'.glb'));
    const info=inspectGarageGLB(buf,{id,lod});
    const doc=await new NodeIO().readBinary(new Uint8Array(buf));
@@ -24,18 +24,21 @@ test('GLB files can be parsed independently by glTF-Transform',async()=>{
    assert.ok(names.includes('WheelLeftFront'));
    assert.ok(names.includes('WheelRightRear'));
    const textures=doc.getRoot().listTextures();
-   assert.equal(textures.length,lod==='high'?4:2);
+   assert.equal(textures.length,lod==='low'?2:4);
    assert.equal(info.textures,textures.length);
    for(const texture of textures){
      assert.equal(texture.getMimeType(),'image/png');
      const image=texture.getImage();
      assert.ok(image?.byteLength>1000);
-     assert.equal(new DataView(image.buffer,image.byteOffset,image.byteLength).getUint32(16),lod==='high'?512:128);
+     const dimension=lod==='low'?128:
+       texture.getName().endsWith('_paintAlbedo')||texture.getName().endsWith('_metallicRoughness')?
+         (lod==='ultra'?2048:1024):(lod==='ultra'?1024:512);
+     assert.equal(new DataView(image.buffer,image.byteOffset,image.byteLength).getUint32(16),dimension);
    }
    const paint=doc.getRoot().listMaterials().find(m=>m.getName()==='DYRAK_Studio_Paint');
    assert.ok(paint?.getBaseColorTexture());
    assert.ok(paint?.getMetallicRoughnessTexture());
-   if(lod==='high'){
+   if(lod!=='low'){
      assert.ok(paint.getNormalTexture());
      for(const feature of ['SeatCushionLeft','SeatCushionRight','Dashboard','SteeringWheel','DigitalCluster'])
        assert.ok(names.includes(feature),'missing high LOD cockpit: '+feature);
@@ -80,6 +83,8 @@ test('browser lookup rejects unexpected remote URLs and has bounded mobile LOD',
  const m=JSON.parse(await fs.readFile(path.join(base,'manifest.json'),'utf8'));
  assert.equal(choose3DQuality({mobile:true,quality:'ultra'}),'low');
  assert.equal(choose3DQuality({mobile:false,quality:'high'}),'high');
+ assert.equal(choose3DQuality({mobile:false,quality:'ultra'}),'ultra');
+ assert.equal(choose3DQuality({mobile:true,quality:'ultra'}),'low');
  assert.equal(choose3DQuality({quality:'medium'}),'low');
  assert.equal(Object.keys(checkGarage3DManifest(m)).length,3);
  m.vehicles['aero-r'].lods.high.src='https://invalid.invalid/attack.glb';

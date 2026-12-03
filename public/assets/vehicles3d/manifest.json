@@ -8,21 +8,36 @@
       "lods": {
         "low": {
           "src": "assets/vehicles3d/street-fox-low.glb",
-          "bytes": 112736,
-          "sha256": "480283a284fcb1f191bb228f174a7f17179923e2b84c0a0083f8a3ea5f75eb23",
+          "bytes": 102240,
+          "sha256": "9d7f78afa5ee874f1c7bb0c94e6cd5fa23cee3ec2e5e649dbbc8e0ea55cbb1ab",
           "triangles": 1562,
           "textures": 2,
           "textureResolution": 128,
-          "interior": false
+          "normalResolution": 0,
+          "interior": false,
+          "detailVersion": 1
         },
         "high": {
           "src": "assets/vehicles3d/street-fox-high.glb",
-          "bytes": 577328,
-          "sha256": "8297fc4a0cd64c298810f260d6af0efcd3eaf0ca1635c481e401d26763744f7c",
-          "triangles": 4926,
+          "bytes": 953224,
+          "sha256": "dc7d9cce428aa0b26088ab1fb77ccb3e653ea8d04d79bc917fd6a862d2e007f0",
+          "triangles": 12098,
           "textures": 4,
-          "textureResolution": 512,
-          "interior": true
+          "textureResolution": 1024,
+          "normalResolution": 512,
+          "interior": true,
+          "detailVersion": 2
+        },
+        "ultra": {
+          "src": "assets/vehicles3d/street-fox-ultra.glb",
+          "bytes": 2217808,
+          "sha256": "20dc17e0a19bbff036009da44f726500701e842c2ef38dfd994029afca071502",
+          "triangles": 24770,
+          "textures": 4,
+          "textureResolution": 2048,
+          "normalResolution": 1024,
+          "interior": true,
+          "detailVersion": 3
         }
       }
     },
@@ -31,21 +46,36 @@
       "lods": {
         "low": {
           "src": "assets/vehicles3d/iron-v8-low.glb",
-          "bytes": 117512,
-          "sha256": "5a13646c8ccfc4c9903a52c32e814440a2cba5e06224b18e0991735a73a90e41",
+          "bytes": 107048,
+          "sha256": "e9d34d85b3b6889d923c60f1ee267e4850f194442e03bb7674d0fd4dc42da12c",
           "triangles": 1598,
           "textures": 2,
           "textureResolution": 128,
-          "interior": false
+          "normalResolution": 0,
+          "interior": false,
+          "detailVersion": 1
         },
         "high": {
           "src": "assets/vehicles3d/iron-v8-high.glb",
-          "bytes": 591904,
-          "sha256": "3c1f59c444f35385fbc7e59147372253cf4486c9dace4ac80eeedd4eeb6cb52d",
-          "triangles": 5070,
+          "bytes": 970024,
+          "sha256": "2faf7288ed650b6e94853dbfc6cd1bfded3f1112de258ddce3bc03b0293af156",
+          "triangles": 12242,
           "textures": 4,
-          "textureResolution": 512,
-          "interior": true
+          "textureResolution": 1024,
+          "normalResolution": 512,
+          "interior": true,
+          "detailVersion": 2
+        },
+        "ultra": {
+          "src": "assets/vehicles3d/iron-v8-ultra.glb",
+          "bytes": 2250940,
+          "sha256": "93470a397b1e1268536c4c991c1fcd9416a8d4dbb4f2c79692df0154ae4713f7",
+          "triangles": 24938,
+          "textures": 4,
+          "textureResolution": 2048,
+          "normalResolution": 1024,
+          "interior": true,
+          "detailVersion": 3
         }
       }
     },
@@ -54,21 +84,36 @@
       "lods": {
         "low": {
           "src": "assets/vehicles3d/aero-r-low.glb",
-          "bytes": 117776,
-          "sha256": "d429f064db22491f2cc4a35a34a1daac882d5e483727b54705e09e94bff17c2f",
+          "bytes": 107280,
+          "sha256": "583cc3c981f02ff557ae8242f83cdf5d6e33a6a4bd93d11e5db01d188036aed5",
           "triangles": 1598,
           "textures": 2,
           "textureResolution": 128,
-          "interior": false
+          "normalResolution": 0,
+          "interior": false,
+          "detailVersion": 1
         },
         "high": {
           "src": "assets/vehicles3d/aero-r-high.glb",
-          "bytes": 588088,
-          "sha256": "ba7f3d8f7d573e2bd1c748d1dc153b01fa12ae04bd20a4cf444c8c3107293d46",
-          "triangles": 4974,
+          "bytes": 969556,
+          "sha256": "5cd975383b5c98c8575a24afb0b105e85b0de31886ab5e446dd49e6f2185823f",
+          "triangles": 12146,
           "textures": 4,
-          "textureResolution": 512,
-          "interior": true
+          "textureResolution": 1024,
+          "normalResolution": 512,
+          "interior": true,
+          "detailVersion": 2
+        },
+        "ultra": {
+          "src": "assets/vehicles3d/aero-r-ultra.glb",
+          "bytes": 2268792,
+          "sha256": "18a7e62251a8972f4bcb9a9de792932d388347f3844ea98ce81330c43aa03c44",
+          "triangles": 24866,
+          "textures": 4,
+          "textureResolution": 2048,
+          "normalResolution": 1024,
+          "interior": true,
+          "detailVersion": 3
         }
       }
     }
