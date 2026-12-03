@@ -12,7 +12,9 @@ const plovdivFiles=[path.join(plovdivRoot,'road_network.json.gz'),
  path.join(plovdivRoot,'streetscape.pack'),
  path.join(__dirname,'..','data','terrain','plovdiv_copdem_glo30.json.gz')];
 const PLV=plovdivFiles.every(file=>fs.existsSync(file))?require('./osm/plovdiv_world'):null;
-const PLV_WORLD=PLV?.currentWorld()||null;
+// Load the Plovdiv road shards only when a Plovdiv room is created.
+// Eagerly loading both full-city graphs can exceed small hosting RAM limits.
+const PLV_READY=Boolean(PLV);
 function worldForMap(mapId){return mapId==='sofia-osm'?SOFIA:
   mapId==='plovdiv-osm'?PLV:null;}
 const { safeMode } = require('./race_modes');
@@ -49,7 +51,7 @@ const MAPS = Object.freeze({
     city: true
   }),
   ...(SOFIA_WORLD ? {'sofia-osm': Object.freeze({id:'sofia-osm',name:'SOFIA OSM',subtitle:'Реални улици · Copernicus DSM preview',biome:'metro',realWorld:true,rx:1,rz:1,width:8,warp:0,warp2:0,lobes:1,phase:0,laps:0,sky:0x101d29,ground:0x182732,road:0x2d3941,accent:0xffae56,buildings:0})} : {}),
-  ...(PLV_WORLD ? {'plovdiv-osm': Object.freeze({id:'plovdiv-osm',name:'PLOVDIV OSM',subtitle:'Истински улици · OSM + Copernicus DSM preview',biome:'metro',realWorld:true,rx:1,rz:1,width:8,warp:0,warp2:0,lobes:1,phase:0,laps:0,sky:0x132331,ground:0x22302f,road:0x303a42,accent:0xffb255,buildings:0})} : {})
+  ...(PLV_READY ? {'plovdiv-osm': Object.freeze({id:'plovdiv-osm',name:'PLOVDIV OSM',subtitle:'Истински улици · OSM + Copernicus DSM preview',biome:'metro',realWorld:true,rx:1,rz:1,width:8,warp:0,warp2:0,lobes:1,phase:0,laps:0,sky:0x132331,ground:0x22302f,road:0x303a42,accent:0xffb255,buildings:0})} : {})
 });
 
 const TUNINGS = Object.freeze({
@@ -92,7 +94,7 @@ function tangentOnTrack(map, angle) {
 function spawnPosition(mapOrId, slot) {
   const map = typeof mapOrId === 'string' ? resolveMap(mapOrId) : mapOrId;
   if(map.id==='sofia-osm')return SOFIA.spawnPosition(slot,SOFIA_WORLD);
-  if(map.id==='plovdiv-osm'&&PLV_WORLD)return PLV.spawnPosition(slot,PLV_WORLD);
+  if(map.id==='plovdiv-osm'&&PLV_READY)return PLV.spawnPosition(slot,PLV.currentWorld());
   const row = Math.floor(clamp(slot, 0, 9) / 2);
   const angle = Math.PI * 1.5 - .15 - row * .07;
   const center = pointOnTrack(map, angle);
@@ -116,7 +118,7 @@ function roadSamples(map) {
 function nearestRoadPoint(mapOrId, x, z) {
   const map = typeof mapOrId === 'string' ? resolveMap(mapOrId) : mapOrId;
   if(map.id==='sofia-osm')return SOFIA.nearestRoadPoint(x,z,SOFIA_WORLD);
-  if(map.id==='plovdiv-osm'&&PLV_WORLD)return PLV.nearestRoadPoint(x,z,PLV_WORLD);
+  if(map.id==='plovdiv-osm'&&PLV_READY)return PLV.nearestRoadPoint(x,z,PLV.currentWorld());
   let best = { distance: Infinity, x: 0, z: 0, progress: 0, width: map.width, kind: 'circuit' };
   const samples = roadSamples(map);
   let old = samples[0];
