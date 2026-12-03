@@ -7,6 +7,7 @@ const crypto = require('node:crypto');
 const { WebSocketServer, WebSocket } = require('ws');
 const SOFIA=require('./src/osm/sofia_world');
 const RAPIER_SHADOW=require('./src/osm/rapier_shadow');
+const {previewConfig}=require('./src/immersive3d_config');
 const RAPIER_AUDIT_ON=process.env.DYRAK_RAPIER_CONTACT_AUDIT==='1';
 if(RAPIER_AUDIT_ON)void RAPIER_SHADOW.init().catch(error=>
   console.error('Rapier shadow audit unavailable:',error.message));
@@ -154,6 +155,8 @@ const server = http.createServer(async (req, res) => {
   catch { return json(res, 400, { error: 'Bad URL' }); }
   if (url.pathname === '/api/health') return json(res, 200, { ok: true, rooms: rooms.size,
     rapierAudit:RAPIER_SHADOW.report() }, req);
+  if (url.pathname === '/api/immersive3d/config')
+    return json(res,200,previewConfig(),req);
   if (url.pathname === '/api/atmosphere') return json(res,200,{
     weather:Object.values(WEATHER),times:Object.keys(DAY_TIMES),
     sync:'authoritative-server',render:'original-threejs-compatible'
