@@ -1,5 +1,7 @@
 'use strict';
 // OSM IDs are the only topology. Tile boundaries never create road links.
+const RE=require('./restriction_engine');
+const LANES=require('./lane_graph');
 const R=6378137, DEG=Math.PI/180, TILE=512, ORIGIN={lat:42.6977,lon:23.3219};
 const DISTRICTS={'Center':[42.6977,23.3219],'Lozenets':[42.6652,23.329],
   'Mladost':[42.6452,23.381],'Lyulin':[42.715,23.251]};
@@ -46,7 +48,8 @@ function buildGraph({nodes,ways,relations=[],bbox,source}){
         graph.edges.push({id,osmId:wayId+':'+(i-1)+':'+d,a:start,b:end,wayId,
           highway:tags.highway,bridge:tags.bridge==='yes'||tags.bridge==='viaduct',
           tunnel:tags.tunnel==='yes',layer:parseInt(tags.layer||'0',10)||0,
-          width:roadWidth(tags.highway),lanes:Math.max(1,Math.min(8,parseInt(tags.lanes||'1',10)||1))});
+          width:roadWidth(tags.highway),lanes:Math.max(1,Math.min(12,parseInt(tags.lanes||'1',10)||1)),
+          laneInfo:LANES.directionalLane(tags,d==='forward'?'forward':'backward')});
         for(const cell of cover)(graph.tiles[cell]||=[]).push(id);
       };
       if(oneway>=0)add(a,b,'forward');
@@ -55,11 +58,22 @@ function buildGraph({nodes,ways,relations=[],bbox,source}){
   }
   const waysUsed=new Set(graph.edges.map(e=>e.wayId));
   for(const r of relations){
-    if(r.viaWay){graph.unsupportedRestrictions.push(r.id);continue;}
-    if(!r.via||!graph.nodes[r.via]||!waysUsed.has(r.from)||!waysUsed.has(r.to))continue;
-    if(!/^(no_|only_)/.test(r.restriction)){graph.unsupportedRestrictions.push(r.id);continue;}
+    const viaWays=Array.isArray(r.viaWays)?r.viaWays:(r.viaWay?[r.viaWay]:[]);
+    if(!waysUsed.has(r.from)||!waysUsed.has(r.to))continue;
+    if(viaWays.length&&!viaWays.every(w=>waysUsed.has(w))){
+      graph.unsupportedRestrictions.push(r.id);continue;
+    }
+    if(!viaWays.length&&(!r.via||!graph.nodes[r.via]))continue;
     if(/(^|;)motorcar(;|$)|(^|;)motor_vehicle(;|$)/.test(r.except||''))continue;
-    graph.restrictions.push({id:r.id,via:r.via,from:r.from,to:r.to,restriction:r.restriction});
+    const conditional=r.conditional||'';
+    const conditionalValue=conditional.match(/^\s*(no_[a-z_]+|only_[a-z_]+)\s*@/);
+    const kind=r.motorcarRestriction||r.restriction||(conditionalValue?.[1]||'');
+    if(!/^(no_|only_)[a-z_]+$/.test(kind)){
+      graph.unsupportedRestrictions.push(r.id);continue;
+    }
+    graph.restrictions.push({id:r.id,via:r.via||null,viaWays,
+      from:r.from,to:r.to,restriction:kind,conditional,
+      unconditional:!!(r.motorcarRestriction||r.restriction)});
   }
   return graph;
 }
@@ -74,33 +88,13 @@ function indexes(g){
     const k=r.via+'|'+r.from;if(!rules.has(k))rules.set(k,[]);
     rules.get(k).push(r);
   }
-  return {out,into,rules};
+  return {out,into,rules,restrictions:RE.buildRestrictionIndex(g)};
 }
-function allowedTurn(g,idx,previous,next){
-  if(previous==null)return true;
-  const a=g.edges[previous],b=g.edges[next];
-  if(a.b!==b.a)return false;
-  for(const r of idx.rules.get(a.b+'|'+a.wayId)||[]){
-    if(r.restriction.startsWith('no_')&&b.wayId===r.to)return false;
-    if(r.restriction.startsWith('only_')&&b.wayId!==r.to)return false;
-  }
-  return true;
+function allowedTurn(g,idx,previous,next,active=[],at=new Date()){
+  return RE.transition(g,idx,previous,next,active,at).allowed;
 }
 function findRoute(g,idx,start,target,maxStates=500000){
-  if(start===target)return [];
-  const seen=new Set(),queue=[],parent=new Map();
-  for(const id of idx.out.get(start)||[]){seen.add(id);queue.push(id);parent.set(id,null);}
-  let last=null;
-  for(let head=0;head<queue.length&&head<maxStates;head++){
-    const id=queue[head],e=g.edges[id];if(e.b===target){last=id;break;}
-    for(const n of idx.out.get(e.b)||[]){
-      if(seen.has(n)||!allowedTurn(g,idx,id,n))continue;
-      seen.add(n);queue.push(n);parent.set(n,id);
-    }
-  }
-  if(last==null)return null;
-  const path=[];for(let p=last;p!=null;p=parent.get(p))path.push(p);
-  return path.reverse();
+  return RE.route(g,idx,start,target,{maxStates});
 }
 function nearestAnchor(g,lat,lon,idx){
   const [x,z]=project(lat,lon,g.origin);let best=null,d=Infinity;

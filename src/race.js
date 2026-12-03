@@ -78,7 +78,10 @@ function publicPlayer(p) {
   return {
     id: p.id, name: p.name, slot: p.slot, color: p.color, paint: p.paint, tune: p.tune,
     vehicle: p.vehicle, upgrades: p.upgrades,
-    x: p.x, z: p.z, yaw: p.yaw, speed: p.speed, damage: Math.round(p.damage),
+    x: p.x, z: p.z, y: p.is6dof ? p.y : undefined,
+    physics: p.is6dof ? 'server-6dof-preview' : 'arcade-4corner',
+    deckBlocked: !!p.deckBlocked,
+    yaw: p.yaw, speed: p.speed, damage: Math.round(p.damage),
     nitro: Math.round(p.nitro), focus: Math.round(p.focus), heat: Number(p.heat.toFixed(1)),
     bustProgress: Math.round(p.bustProgress), busted: !!p.busted,
     pursuitState: p.pursuitState, escaped: !!p.escaped,
@@ -138,6 +141,8 @@ function stepNPCs(npcs, dt, map, players) {
   // Contact with roadblocks, traffic and police stays authoritative.
   for (const p of players) {
     for (const npc of npcs) {
+      if(map.id==='sofia-osm' && p.is6dof && Number.isFinite(npc.y) &&
+        Math.abs(p.bodyY-(npc.y+.69))>2.2)continue;
       if (Math.hypot(p.x-npc.x,p.z-npc.z) < (npc.kind==='roadblock'?6:3.9)) {
         const impact=Math.max(0,Math.abs(p.speed-(npc.speed||0)));
         p.vx*=1-.55*dt; p.vz*=1-.55*dt;

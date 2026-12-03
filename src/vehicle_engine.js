@@ -7,6 +7,7 @@
  */
 const { nearestRoadPoint } = require('./maps');
 const { ensureSuspension, suspensionStep } = require('./suspension');
+const SIXDOF=require('./osm/physics6dof');
 
 const MAX_STEP = 1 / 30;
 const WHEELBASE = 2.72;
@@ -41,6 +42,7 @@ function roadSurface(map, x, z) {
     offroad: nearest.distance > nearest.width * .48 };
 }
 function stepVehicle(p, input, seconds, map, tune) {
+  if(map.realWorld)return SIXDOF.integrate(p,input,seconds,map,tune);
   ensureState(p);
   let remaining = clamp(finite(seconds), 0, .08);
   const initial = remaining;

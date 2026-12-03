@@ -46,15 +46,17 @@ stream.pipe(new Parser()).on('data',batch=>{
      const refs=refsOf(item);
      if(refs.some((ref,i)=>i>0&&nodes.has(ref)&&nodes.has(refs[i-1])))
        ways.push({id:nameId(item.id),refs,tags:item.tags||{}});
-   } else if(item.type==='relation' && item.tags?.type==='restriction'){
+   } else if(item.type==='relation' && /^restriction(?::(?:motorcar|motor_vehicle))?$/.test(item.tags?.type||'')){
      count.relations++;
      const rel={id:nameId(item.id),restriction:item.tags.restriction || '',
-       except:item.tags.except || '',from:null,to:null,via:null,viaWay:null};
+       motorcarRestriction:item.tags['restriction:motorcar']||item.tags['restriction:motor_vehicle']||'',
+       conditional:item.tags['restriction:conditional']||item.tags['restriction:motorcar:conditional']||item.tags['restriction:motor_vehicle:conditional']||'',
+       except:item.tags.except || '',from:null,to:null,via:null,viaWays:[]};
      for(const m of item.members||[]){
        if(m.role==='from'&&m.type==='way')rel.from=nameId(m.id);
        if(m.role==='to'&&m.type==='way')rel.to=nameId(m.id);
        if(m.role==='via'&&m.type==='node')rel.via=nameId(m.id);
-       if(m.role==='via'&&m.type==='way')rel.viaWay=nameId(m.id);
+       if(m.role==='via'&&m.type==='way')rel.viaWays.push(nameId(m.id));
      }
      if(rel.from&&rel.to)relations.push(rel);
    }
