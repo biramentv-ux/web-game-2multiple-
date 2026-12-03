@@ -1,0 +1,41 @@
+name: Live Sofia 3D OSM districts smoke
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/sofia-districts-real-3d-world
+    paths:
+      - .github/workflows/sofia-world-live-smoke.yml
+permissions:
+  contents: read
+jobs:
+  verify-live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - name: Confirm live backend and verified ODbL 3D data in every sector
+        run: |
+          set -euo pipefail
+          BASE=https://dyrak-racing-sofia-3d-preview.onrender.com
+          curl --retry 3 --retry-delay 9 --fail-with-body --silent --show-error \
+            --connect-timeout 12 --max-time 75 "$BASE/api/health" -o /tmp/health.json
+          node -e "if(require('/tmp/health.json').ok!==true)process.exit(1);console.log('HTTP health: OK')"
+          for area in sofia sofia-lozenets sofia-mladost sofia-lyulin; do
+            curl --retry 3 --retry-delay 9 --fail-with-body --silent --show-error \
+              --connect-timeout 12 --max-time 75 "$BASE/api/$area" -o "/tmp/$area.json"
+          done
+          node <<'NODE'
+          for(const area of ['sofia','sofia-lozenets','sofia-mladost','sofia-lyulin']){
+            const output=require('/tmp/'+area+'.json');
+            const graph=output.graph,id=area+'-osm';
+            if(!output.ready||graph?.mapId!==id||graph.license!=='ODbL-1.0'||
+               graph.edges?.length<25||graph.buildings?.length<10||
+               graph.route?.checkpoints?.length!==4||!Array.isArray(graph.signals)||
+               !Array.isArray(graph.bridges)){
+              throw Error('Live OSM 3D verification failed: '+id);
+            }
+            console.log('OSM_3D_READY '+id+' roads='+graph.edges.length+
+              ' buildings='+graph.buildings.length+' signals='+graph.signals.length+
+              ' bridges='+graph.bridges.length+' route='+graph.route.length+'m');
+          }
+          NODE
