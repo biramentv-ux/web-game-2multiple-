@@ -14,3 +14,13 @@
 - No physical racing on public streets is endorsed. This is a closed virtual-game environment.
 
 To refresh **verified** real data, rerun `Import verified Plovdiv OSM streets` in GitHub Actions. The importer refuses missing/invalid street geometry and runs all game tests before committing the replacement, so a failed API call never silently writes a fictional street map.
+
+## Sofia real-road snapshot
+
+- OSM source: https://api.openstreetmap.org/api/0.6/map?bbox=23.3148,42.6896,23.3292,42.6984
+- `data/sofia-osm.json`: © OpenStreetMap contributors; ODbL 1.0.
+- Verified on 2026-12-03T01:10:43Z by `Import verified Sofia OSM streets` CI.
+- 1107 nodes, 1175 true road segments, four connected gates on a 1190.3 m initial sector route.
+- Projected local reference 42.6940°N, 23.3220°E. Sourced street names include Цар Освободител, Аксаков, Сердика and Георги С. Раковски.
+- Used geography is made available under ODbL through GitHub and `GET /api/sofia`. The game physics/rendering engine code is not part of this derivative street database.
+- Real 3D building height, turn legality, elevation and traffic flow are not yet represented. No claim of full-city replication.
