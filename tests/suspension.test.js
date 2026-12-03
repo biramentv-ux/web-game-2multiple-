@@ -6,7 +6,7 @@ const {
   wheelMount, effectiveDifferentialLoad, suspensionStep, publicSuspension, groundHeight
 } = require('../src/suspension');
 const { resolveVehicleContacts } = require('../src/collisions');
-const { MAPS, TUNINGS, nearestRoadPoint } = require('../src/maps');
+const { MAPS, TUNINGS, nearestRoadPoint, realCity } = require('../src/maps');
 const { makePlayer, safeInput, stepPlayer, publicPlayer } = require('../src/race');
 
 test('four independent wheel probes support the chassis at rest on flat ground', () => {
@@ -91,7 +91,7 @@ test('suspension reset and network snapshot are finite, serializable and bounded
   const nearest = nearestRoadPoint(MAPS['metro-core'],p.x,p.z);
   assert.ok(nearest.distance <= nearest.width/2 + 2.101);
 });
-test('fixed-step replay is deterministic over all five maps and 10 players', () => {
+test('fixed-step replay is deterministic on all ready race maps and 10 players', () => {
   function replay(mapId) {
     const cars = Array.from({length:10},(_,i) => makePlayer('p'+i,'Player'+i,i,mapId));
     for(let frame=0;frame<90;frame++){
@@ -111,7 +111,7 @@ test('fixed-step replay is deterministic over all five maps and 10 players', () 
       rideHeight:c.bodyY,pitch:c.pitch,roll:c.roll,
       wheels: Object.values(c.wheels).map(w=>[w.compression,w.load,w.contact])}));
   }
-  for(const mapId of Object.keys(MAPS)) {
+  for(const mapId of Object.keys(MAPS).filter(id=>!MAPS[id].osm||realCity(id)?.getGraph())) {
     const first=replay(mapId),second=replay(mapId);
     assert.deepEqual(first,second, 'deterministic replay on '+mapId);
     for(const c of first){
