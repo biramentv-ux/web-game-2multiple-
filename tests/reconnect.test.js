@@ -104,6 +104,15 @@ test('reconnect after live-room disconnect preserves vehicle, rotates token, rej
 
     await close(d);
     await close(b);
+    // Client-side close event can precede the server's socket-close handler.
+    // Wait until both seats are definitely detached before expiring grace.
+    const end=Date.now()+1500;
+    while(rooms.has(code) &&
+      [...rooms.get(code).players.values()].some(e=>e.ws!==null) &&
+      Date.now()<end)await new Promise(resolve=>setTimeout(resolve,10));
+    assert.ok(!rooms.has(code) ||
+      [...rooms.get(code).players.values()].every(e=>e.ws===null),
+      'server must observe all disconnections before expiration');
     expireDetached(Date.now()+DISCONNECT_GRACE_MS+2000);
     assert.equal(rooms.has(code),false);
   } finally {

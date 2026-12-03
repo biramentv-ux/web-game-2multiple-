@@ -17,6 +17,8 @@ await cp(source,output,{recursive:true,force:true});
 await mkdir(join(output,'vendor'),{recursive:true});
 await copyFile(join(root,'node_modules','three','build','three.module.js'),
   join(output,'vendor','three.module.js'));
+await copyFile(join(root,'node_modules','three','build','three.core.js'),
+  join(output,'vendor','three.core.js'));
 // The optional Polyfork visual layer must use the exact same Three.js version
 // in both browser and Capacitor packages; keep addons first-party / local.
 for(const addon of ['loaders/GLTFLoader.js','utils/BufferGeometryUtils.js']){

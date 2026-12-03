@@ -1,11 +1,11 @@
 /* Dyrak Racing PWA app-shell only. Live multiplayer always requires online WSS.
  * Network-first to avoid silently running an obsolete client against the server.
  */
-const CACHE='dyrak-racing-shell-v0.11.0';
+const CACHE='dyrak-racing-shell-v0.12.1';
 const SHELL=[
   '/','/styles.css','/game.js','/graphics.js','/city_world.js',
   '/career.js','/polyfork.js','/plovdiv_world.js','/atmosphere.js','/mobile.js','/audio.js','/settings.js','/runtime.js',
-  '/vendor/three.module.js','/vendor/addons/loaders/GLTFLoader.js',
+  '/vendor/three.module.js','/vendor/three.core.js','/vendor/addons/loaders/GLTFLoader.js',
   '/vendor/addons/utils/BufferGeometryUtils.js','/manifest.webmanifest','/icon.svg'
 ];
 self.addEventListener('install',event=>{

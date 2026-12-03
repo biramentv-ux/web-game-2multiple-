@@ -50,7 +50,7 @@ test('ten real WebSocket drivers share one chosen map, private QR code, countdow
     assert.match(vendor.headers.get('content-type'), /javascript/);
 
     const meta = await mapsResponse.json();
-    assert.ok(meta.maps.length>=5&&meta.maps.length<=7);
+    assert.ok(meta.maps.length>=5&&meta.maps.length<=10);
     assert.equal(meta.cityGraph.nodes.length, 49);
     assert.equal(meta.cityGraph.edges.length, 84);
     assert.ok(meta.maps.some(map => map.id === 'metro-core'));
@@ -76,6 +76,19 @@ test('ten real WebSocket drivers share one chosen map, private QR code, countdow
     const mapButton=(await (await fetch(origin+'/')).text());
     assert.match(mapButton,/data-map="plovdiv-osm"/);
     assert.match(mapButton,/data-map="sofia-osm"/);
+    for(const sector of ['sofia-lozenets','sofia-mladost','sofia-lyulin']){
+      assert.match(mapButton,new RegExp('data-map="'+sector+'-osm"'));
+      const entry=meta.maps.find(m=>m.id===sector+'-osm');
+      if(entry){
+        const road=await (await fetch(origin+'/api/'+sector)).json();
+        assert.equal(road.ready,true);
+        assert.equal(road.graph.mapId,sector+'-osm');
+        assert.equal(road.graph.license,'ODbL-1.0');
+        assert.ok(road.graph.route.checkpoints.length===4);
+        assert.ok(road.graph.edges.length>=25);
+        assert.ok(road.graph.buildings.length>=10);
+      }
+    }
     assert.match(mapButton,/© OpenStreetMap contributors/);
     const wx=await (await fetch(origin+'/api/atmosphere')).json();
     assert.equal(wx.weather.length,4);

@@ -146,7 +146,9 @@ function graphFromOverpass(payload,now=Date.now()){
       const len=Math.hypot(end.x-start.x,end.z-start.z);
       if(len<.6||len>140)continue;
       edges.push({id:edges.length,a,b,length:Number(len.toFixed(2)),
-        width,highway:tag.highway,name:label});
+        width,highway:tag.highway,name:label,
+        bridge:!!tag.bridge&&tag.bridge!=='no'&&tag.bridge!=='0',
+        layer:Math.min(5,Math.max(-5,Number(tag.layer)||0))});
     }
   }
   if(edges.length<20)throw Error('Insufficient verified real OSM roads for Sofia');

@@ -1,35 +1,111 @@
 import * as THREE from '/vendor/three.module.js';
 
 /**
- * Dyrak Plovdiv visual layer: streets sourced from real OSM data;
- * buildings/scenery are *procedural approximation*, NOT real footprints.
- * OSM data attribution must stay in the in-game UI.
+ * One source-aware instanced road world for all OSM city racing sectors.
+ * Street, building footprint, optional building height, bridge tags and
+ * traffic light positions are derived from real OSM data (ODbL 1.0).
+ *
+ * Building heights marked "estimated" are approximations, not measured.
+ * Bridge rails are shown at ground-road level. Actual bridge vertical physics
+ * and legal traffic regulation are NOT yet simulated.
  */
-const seed=n=>{const x=Math.sin(n*79.52+9.32)*43758.23;return x-Math.floor(x);};
 function instanceBoxes(group,transforms,material){
   if(!transforms.length)return;
-  const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),material,transforms.length);
+  const geometry=new THREE.BoxGeometry(1,1,1);
+  const mesh=new THREE.InstancedMesh(geometry,material,transforms.length);
   const object=new THREE.Object3D();
   for(let i=0;i<transforms.length;i++){
     const {x,y,z,sx,sy,sz,yaw=0}=transforms[i];
-    object.position.set(x,y,z);
-    object.rotation.set(0,yaw,0);
-    object.scale.set(sx,sy,sz);
-    object.updateMatrix();
+    object.position.set(x,y,z);object.rotation.set(0,yaw,0);
+    object.scale.set(sx,sy,sz);object.updateMatrix();
     mesh.setMatrixAt(i,object.matrix);
   }
   mesh.instanceMatrix.needsUpdate=true;
   group.add(mesh);
 }
+function pushTriangle(out,a,b,c){
+  out.push(a.x,a.y,a.z,b.x,b.y,b.z,c.x,c.y,c.z);
+}
+/** Single geometry for OSM footprints: roofs + vertical polygon edges. */
+function makeBuildingGeometry(buildings,quality){
+  const budget=quality==='low'?110:quality==='medium'?310:540;
+  const positions=[];
+  for(const building of buildings.slice(0,budget)){
+    const coords=building.points;
+    if(!Array.isArray(coords)||coords.length<3||coords.length>30)continue;
+    const h=Math.min(250,Math.max(3,Number(building.height)||10));
+    const vectors=coords.map(p=>new THREE.Vector2(p.x,p.z));
+    const roof=THREE.ShapeUtils.triangulateShape(vectors,[]);
+    for(const tri of roof){
+      const a=coords[tri[0]],b=coords[tri[1]],c=coords[tri[2]];
+      if(a&&b&&c)pushTriangle(positions,{x:a.x,y:h,z:a.z},
+        {x:b.x,y:h,z:b.z},{x:c.x,y:h,z:c.z});
+    }
+    for(let i=0;i<coords.length;i++){
+      const a=coords[i],b=coords[(i+1)%coords.length];
+      if(!a||!b)continue;
+      const A={x:a.x,y:.08,z:a.z},B={x:b.x,y:.08,z:b.z};
+      const C={x:b.x,y:h,z:b.z},D={x:a.x,y:h,z:a.z};
+      pushTriangle(positions,A,B,C);
+      pushTriangle(positions,A,C,D);
+    }
+  }
+  if(!positions.length)return null;
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  geometry.computeVertexNormals();
+  geometry.computeBoundingSphere();
+  return geometry;
+}
+function makeSignalHeads(group,signals,quality){
+  if(!signals?.length)return null;
+  const budget=quality==='low'?32:quality==='medium'?72:120;
+  const posts=[],heads=[],lamps=[];
+  let i=0;
+  for(const p of signals.slice(0,budget)){
+    const x=Number(p.x),z=Number(p.z);
+    if(!Number.isFinite(x)||!Number.isFinite(z))continue;
+    posts.push({x,y:2.05,z,sx:.15,sy:4.1,sz:.15});
+    heads.push({x,y:3.64,z,sx:.46,sy:1.04,sz:.36});
+    const red=new THREE.Mesh(
+      new THREE.SphereGeometry(.14,8,6),
+      new THREE.MeshBasicMaterial({color:0xff2e3b})
+    );
+    const green=new THREE.Mesh(
+      new THREE.SphereGeometry(.14,8,6),
+      new THREE.MeshBasicMaterial({color:0x34ff9d})
+    );
+    red.position.set(x,3.90,z+.2);
+    green.position.set(x,3.39,z+.2);
+    group.add(red,green);
+    lamps.push({red,green,offset:i++%2});
+  }
+  instanceBoxes(group,posts,new THREE.MeshStandardMaterial({color:0x828d90,roughness:.72}));
+  instanceBoxes(group,heads,new THREE.MeshStandardMaterial({color:0x212933,roughness:.88}));
+  let lastPhase=-1;
+  return {
+    count:lamps.length,
+    update(now){
+      const phase=Math.floor((Number(now)||0)/12000)%2;
+      if(phase===lastPhase)return;
+      lastPhase=phase;
+      for(const entry of lamps){
+        entry.green.visible=(entry.offset===phase);
+        entry.red.visible=!entry.green.visible;
+      }
+    }
+  };
+}
 export function buildPlovdivWorld(scene,graph,quality='medium'){
-  if(!graph||!['plovdiv-osm','sofia-osm'].includes(graph.mapId)||
-     !Array.isArray(graph.edges))return false;
+  if(!graph||!graph.mapId?.endsWith('-osm')||
+     !Array.isArray(graph.edges)||!Array.isArray(graph.nodes))return false;
   const group=new THREE.Group();
-  group.name=(graph.mapId==='sofia-osm'?'SOFIA':'PLOVDIV')+' · © OpenStreetMap contributors · PROCEDURAL 3D';
-  const roads=[],laneMarks=[],buildings=[],trees=[];
+  group.name=graph.mapId+' · © OpenStreetMap contributors · 3D street world';
+  const roads=[],laneMarks=[],fallbackBuildings=[],trees=[],bridgeRails=[];
   const low=quality==='low',high=quality==='high';
   const budget=low?75:high?240:155;
   let index=0;
+  const hasFootprints=Array.isArray(graph.buildings)&&graph.buildings.length>=10;
   for(const edge of graph.edges){
     const a=graph.nodes[edge.a],b=graph.nodes[edge.b];
     if(!a||!b)continue;
@@ -47,18 +123,23 @@ export function buildPlovdivWorld(scene,graph,quality='medium'){
           sx:.15,sy:.018,sz:2.5,yaw});
       }
     }
-    // Intentional fictional buildings placed near real streets as cheap props.
-    // These are NOT photogrammetry nor OSM building geometry.
-    if(index%6===0&&buildings.length<budget){
-      const side=seed(index*13)>.5?1:-1;
-      const offset=edge.width*.5+14+seed(index*19)*9;
+    // Render OSM-tagged bridges as guardrails without inventing vertical road
+    // elevations. Vehicles therefore still use the same flat physics.
+    if(edge.bridge && bridgeRails.length<300){
       const nx=dz/length,nz=-dx/length;
-      const height=6+seed(index*7)*22;
+      for(const side of [-1,1]){
+        const offset=(edge.width+.4)*.5*side;
+        bridgeRails.push({x:(a.x+b.x)/2+nx*offset,y:.56,
+          z:(a.z+b.z)/2+nz*offset,sx:.21,sy:.88,sz:length,yaw});
+      }
+    }
+    if(!hasFootprints&&index%6===0&&fallbackBuildings.length<budget){
+      const side=index%2===0?1:-1;
+      const nx=dz/length,nz=-dx/length;
+      const height=8+(index%8)*2.1,offset=edge.width*.5+22;
       const x=(a.x+b.x)/2+nx*offset*side,z=(a.z+b.z)/2+nz*offset*side;
-      buildings.push({x,y:height/2,z,sx:10+seed(index)*9,sy:height,
-        sz:10+seed(index*3)*11,yaw});
-      if(!low&&seed(index*11)>.5)
-        trees.push({x:x+14,y:4,z:z+12,sx:3,sy:8,sz:3});
+      fallbackBuildings.push({x,y:height/2,z,sx:13,sy:height,sz:16,yaw});
+      if(!low&&index%12===0)trees.push({x:x+14,y:4,z:z+12,sx:3,sy:8,sz:3});
     }
     index++;
   }
@@ -68,30 +149,47 @@ export function buildPlovdivWorld(scene,graph,quality='medium'){
   instanceBoxes(group,laneMarks,new THREE.MeshBasicMaterial({
     color:0xf2dda4,transparent:true,opacity:.75,depthWrite:false
   }));
-  instanceBoxes(group,buildings,new THREE.MeshStandardMaterial({
-    color:0x858d92,roughness:.86,metalness:.05
+  if(hasFootprints){
+    const geometry=makeBuildingGeometry(graph.buildings,quality);
+    if(geometry){
+      const body=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({
+        color:0x89969c,roughness:.89,metalness:.02,side:THREE.DoubleSide
+      }));
+      body.name='True OSM building footprint geometry; heights may be estimated';
+      group.add(body);
+    }
+  }else{
+    instanceBoxes(group,fallbackBuildings,new THREE.MeshStandardMaterial({
+      color:0x858d92,roughness:.86,metalness:.05
+    }));
+    instanceBoxes(group,trees,new THREE.MeshStandardMaterial({
+      color:0x2d7b58,roughness:.92
+    }));
+  }
+  instanceBoxes(group,bridgeRails,new THREE.MeshStandardMaterial({
+    color:0xc2b8ab,roughness:.72
   }));
-  instanceBoxes(group,trees,new THREE.MeshStandardMaterial({
-    color:0x2d7b58,roughness:.92
-  }));
-  const points=graph.route?.points||[];
-  if(points.length>=2){
+  const traffic=makeSignalHeads(group,graph.signals,quality);
+  if(traffic){
+    group.userData.updateTrafficLights=now=>traffic.update(now);
+    traffic.update(Date.now());
+  }
+  const route=graph.route?.points||[];
+  if(route.length>=2){
     const geo=new THREE.BufferGeometry().setFromPoints(
-      points.map(p=>new THREE.Vector3(p.x,.22,p.z)));
+      route.map(p=>new THREE.Vector3(p.x,.22,p.z)));
     const line=new THREE.Line(geo,new THREE.LineBasicMaterial({
       color:0xf5bd50,transparent:true,opacity:.9
     }));
     line.name='OSM authentic street route';
     group.add(line);
   }
-  const gates=graph.route?.checkpoints||[];
-  for(let i=0;i<gates.length;i++){
-    const p=gates[i],marker=new THREE.Mesh(
+  for(const [i,p] of (graph.route?.checkpoints||[]).entries()){
+    const marker=new THREE.Mesh(
       new THREE.CylinderGeometry(2.1,2.1,.20,10),
-      new THREE.MeshBasicMaterial({color:i===gates.length-1?0x51e6af:0xffb95e})
+      new THREE.MeshBasicMaterial({color:i===3?0x51e6af:0xffb95e})
     );
-    marker.position.set(p.x,.3,p.z);
-    group.add(marker);
+    marker.position.set(p.x,.3,p.z);group.add(marker);
   }
   scene.add(group);
   return true;

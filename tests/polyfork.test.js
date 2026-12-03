@@ -80,7 +80,7 @@ test('HTML import map and optional 3D loader are served only through allowed loc
     assert.match(home,/type="importmap"/);
     assert.match(home,/id="polyfork-skin"/);
     assert.match(home,/hatchback-80s-e95554/);
-    const paths=['/polyfork.js',
+    const paths=['/polyfork.js','/vendor/three.core.js',
       '/vendor/addons/loaders/GLTFLoader.js',
       '/vendor/addons/utils/BufferGeometryUtils.js'];
     for(const entry of paths){

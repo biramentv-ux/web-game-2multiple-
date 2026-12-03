@@ -24,3 +24,14 @@ To refresh **verified** real data, rerun `Import verified Plovdiv OSM streets` i
 - Projected local reference 42.6940°N, 23.3220°E. Sourced street names include Цар Освободител, Аксаков, Сердика and Георги С. Раковски.
 - Used geography is made available under ODbL through GitHub and `GET /api/sofia`. The game physics/rendering engine code is not part of this derivative street database.
 - Real 3D building height, turn legality, elevation and traffic flow are not yet represented. No claim of full-city replication.
+
+## Additional reviewed Sofia 3D sector databases (ODbL)
+
+When approved by the `Import authentic Sofia 3D OSM districts` workflow, the following are stored as derived ODbL street/building databases:
+
+- `sofia-osm.json`: center, includes enriched real building polygons and signal positions.
+- `sofia-lozenets-osm.json`: fixed small Lozenets district sector.
+- `sofia-mladost-osm.json`: fixed small Mladost district sector.
+- `sofia-lyulin-osm.json`: fixed small Lyulin district sector.
+
+The importer is `scripts/fetch_sofia_world.mjs`, uses geographically fixed **official OSM** extracts, strips contributor IDs/changeset/timestamp metadata, keeps only topology and suitable tags, and publishes **© OpenStreetMap contributors** and the ODbL licence link. The building `heightSource` field explicitly distinguishes exact tagged height, estimates from tagged levels, and a 10-meter fallback. Bridge labels and signal locations are mapped, but the world remains physically flat and no intersection rules are enforced.

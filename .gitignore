@@ -11,3 +11,9 @@ ios/DerivedData/
 android/.gradle/
 android/build/
 android/app/build/
+
+# Browser automation output; never commit recordings, screenshots or raw device logs
+mobile-qa-report.json
+mobile-qa-artifacts/
+playwright-report/
+test-results/

@@ -156,3 +156,11 @@ Development notes, licence and future milestones: [docs/PLOVDIV_OSM_PHYSICS_BG.m
 The new **СОФИЯ · РЕАЛНИ УЛИЦИ** option displays real connected street geometry from a reviewed OpenStreetMap snapshot for a **bounded central Sofia sector** (42.6896–42.6984°N / 23.3148–23.3292°E). Its independent `/api/sofia` route, authoritative road collision, 3D instanced road mesh and route radar **do not replace** the existing Plovdiv OSM snapshot. The route has four ordered checkpoints, for Sprint, Time Attack and Free Roam multiplayer (up to 10 players). No invented traffic in OSM modes. Buildings and trees are original procedural decoration, not survey-accurate models or road rules.
 
 The selected OSM geographic data (© OpenStreetMap contributors, ODbL 1.0) is distributed in `data/sofia-osm.json` and the public API when ready. The map is **not selectable** without verified original street data. Read [full Bulgarian documentation](docs/SOFIA_OSM_BG.md).
+
+## v0.12: Three additional real Sofia racing sectors + 3D OSM buildings
+
+Sofia Center, Lozenets, Mladost and Lyulin are independently sourced OpenStreetMap sector maps, **not an artificially stretched or seamlessly connected full Sofia**. Each has a bounded, reviewed ODbL database, connected real-road Sprint/Time Attack checkpoints, original 3D renderer, ten-player authority, and disabled UI state when data are missing. Where OSM includes building polygons the 3D renderer uses the **true outlines**, with height tags or clearly estimated elevation; bridge rails and actual traffic-light coordinates are shown as **visual-only cues**. The server still simulates a flat ground road and does not apply real traffic laws.
+
+Official source/import instructions, district bounds, licence, accuracy limits and device acceptance: [docs/SOFIA_3D_DISTRICTS_BG.md](docs/SOFIA_3D_DISTRICTS_BG.md).
+
+`npm run test:mobile-emulation` is an **optional** Chromium Android/WebKit iPhone mobile-browser emulation suite (Playwright), not physical device QA or thermal/battery certification. It saves browser screenshots and frame timing diagnostics; use `npx playwright install chromium webkit` before local execution.

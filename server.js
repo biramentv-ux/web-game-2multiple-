@@ -19,9 +19,11 @@ const { VEHICLES, PARTS, PRICES, careerReward, safeLoadout } = require('./src/ga
 const { MODES, modeInfo, advanceRace, resultOrder, checkpointGoal } = require('./src/race_modes');
 const plovdiv=require('./src/plovdiv');
 const sofia=require('./src/sofia');
+const sofiaDistricts=require('./src/sofia_districts');
 const OSM_CITIES=Object.freeze({
   'plovdiv-osm':plovdiv,
-  'sofia-osm':sofia
+  'sofia-osm':sofia,
+  ...sofiaDistricts.SOURCES
 });
 function selectedRealCity(id){return Object.hasOwn(OSM_CITIES,id)?OSM_CITIES[id]:null;}
 function realCityModeValid(mapId,mode){
@@ -108,6 +110,7 @@ function serveFile(req, res) {
   // same installed three@0.180.0 version as the existing renderer.
   const allowedVendor = {
     '/vendor/three.module.js': path.join(__dirname, 'node_modules','three','build','three.module.js'),
+    '/vendor/three.core.js': path.join(__dirname,'node_modules','three','build','three.core.js'),
     '/vendor/addons/loaders/GLTFLoader.js': path.join(__dirname,'node_modules','three','examples','jsm','loaders','GLTFLoader.js'),
     '/vendor/addons/utils/BufferGeometryUtils.js': path.join(__dirname,'node_modules','three','examples','jsm','utils','BufferGeometryUtils.js')
   };
@@ -153,9 +156,12 @@ const server = http.createServer(async (req, res) => {
     vehicles: Object.values(VEHICLES), parts: PARTS, upgradePrices: PRICES,
     modes: Object.values(MODES), storage: 'local-browser-demo'
   },req);
-  if (url.pathname === '/api/plovdiv'||url.pathname === '/api/sofia') {
-    const id=url.pathname==='/api/sofia'?'sofia-osm':'plovdiv-osm';
-    const source=OSM_CITIES[id];
+  if(url.pathname==='/api/plovdiv'||url.pathname==='/api/sofia'||
+    url.pathname.startsWith('/api/sofia-')){
+    const id=url.pathname==='/api/plovdiv'?'plovdiv-osm':
+      url.pathname==='/api/sofia'?'sofia-osm':url.pathname.slice(5)+'-osm';
+    const source=selectedRealCity(id);
+    if(!source)return json(res,404,{error:'Unknown OSM city sector'},req);
     try{
       const graph=await source.loadGraph();
       return json(res,200,{ready:true,map:MAPS[id],graph},req);
@@ -531,6 +537,15 @@ watchdog.unref();
 
 if (require.main === module) server.listen(PORT, '0.0.0.0', () => {
   console.log('Dyrak Racing listening on port ' + PORT);
+  for(const [id,source] of Object.entries(sofiaDistricts.SOURCES)){
+    // No external calls on request or game startup: a district is enabled
+    // only if its independently reviewed ODbL snapshot was committed.
+    if(source.getGraph()){
+      const graph=source.getGraph();
+      console.info('SOFIA_DISTRICT_READY '+id+' roads='+graph.edges.length+
+        ' buildings='+(graph.buildings?.length||0));
+    }
+  }
   if(process.env.SOFIA_PRELOAD!=='false'){
     void sofia.loadGraph().then(graph=>{
       console.info('SOFIA_OSM_READY roads='+graph.edges.length+

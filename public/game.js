@@ -39,8 +39,16 @@ async function loadMaps() {
   if (!Array.isArray(data.maps) || data.maps.length < 4) throw new Error('Missing map configs');
   for (const item of data.maps) mapCatalog[item.id] = item;
   if (data.cityGraph && data.cityGraph.mapId === 'metro-core') cityGraph = data.cityGraph;
-  void loadRealCity('plovdiv');
-  void loadRealCity('sofia');
+  // Mobile-first: do not download 2MB+ of OSM geometry for every district
+  // on the landing page. The authoritative /api/maps only advertises maps
+  // with verified local snapshots; fetch one sector when explicitly chosen.
+  for(const button of document.querySelectorAll('[data-map$="-osm"]')){
+    const id=button.dataset.map,ready=Object.hasOwn(mapCatalog,id);
+    button.disabled=!ready;
+    const label=$(id.slice(0,-4)+'-status');
+    if(label)label.textContent=ready?'OSM картата е готова · натисни за зареждане':
+      'OSM данните не са налични на сървъра';
+  }
 }
 async function loadRealCity(city) {
   const id=city+'-osm', button=document.querySelector('[data-map="'+id+'"]');
@@ -74,10 +82,13 @@ function playerOptions() {
   return { name: saveName(), paint: $('paint').value, tune: $('tune').value,
     ...careerUI.loadout() };
 }
-function selectMap(id) {
-  if (!Object.hasOwn(mapCatalog, id) && !document.querySelector('[data-map="' + id + '"]')) return;
-  if(getMap(id).osm && !realCityGraphs[id]){
-    toast('Реалната карта още не е заредена от OpenStreetMap.');return;
+async function selectMap(id) {
+  if(!Object.hasOwn(mapCatalog,id))return;
+  if(getMap(id).osm&&!realCityGraphs[id]){
+    await loadRealCity(id.slice(0,-4));
+    if(!realCityGraphs[id]){
+      toast('Неуспешно заредена OSM карта. Опитай отново.');return;
+    }
   }
   selectedMapId = id;
   if(getMap(id).osm &&
@@ -92,7 +103,7 @@ for (const button of document.querySelectorAll('[data-map]')) {
   if (!room && renderer) environment(id);
 }
 for (const button of document.querySelectorAll('[data-map]')) {
-  button.addEventListener('click', () => selectMap(button.dataset.map));
+  button.addEventListener('click', () => {void selectMap(button.dataset.map);});
 }
 $('graphics').addEventListener('change', () => {
   try { localStorage.setItem('dyrak-graphics-profile', $('graphics').value); } catch {}
@@ -281,7 +292,7 @@ function connect() {
       room=data;
       $('osm-attribution').classList.toggle('hidden',!getMap(data.mapId).osm);
       if(getMap(data.mapId).osm && !realCityGraphs[data.mapId])
-        void loadRealCity(data.mapId.split('-')[0]);
+        void loadRealCity(data.mapId.slice(0,-4));
       latestAtmosphere=readAtmosphere(data.atmosphere);
       lastAtmosphereAt=performance.now();
       if(renderedMapId!==data.mapId)environment(data.mapId);
@@ -746,6 +757,12 @@ function frame(time) {
   const dt = Math.min(.06, (time - lastFrame) / 1000 || .016);
   lastFrame = time;
   roadClock += dt;
+  if(scene?.children){
+    // Signals change in a deterministic 12-second visual cycle. They are
+    // informative environment props, not yet traffic-law enforcement.
+    for(const child of scene.children)
+      child.userData?.updateTrafficLights?.(Date.now());
+  }
   if(atmosphereFx){
     const hour=progressedHour(latestAtmosphere,performance.now()-lastAtmosphereAt);
     atmosphereFx.update({...latestAtmosphere,hour},dt,camera);
