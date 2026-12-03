@@ -5,6 +5,17 @@ const {transition}=require('./restriction_engine');
 const SURFACE=require('./surface_world');
 const YUKA_ADVISOR=require('./yuka_traffic');
 const YUKA_ENABLED=process.env.DYRAK_YUKA_TRAFFIC!=='0';
+function turnAngle(graph,currentId,nextId){
+ if(!Number.isInteger(nextId))return 0;
+ const a=graph.edges[currentId],b=graph.edges[nextId];
+ if(!a||!b)return 0;
+ const p=graph.nodes[a.a],q=graph.nodes[a.b],u=graph.nodes[b.a],v=graph.nodes[b.b];
+ if(!p||!q||!u||!v)return 0;
+ const ax=q[0]-p[0],az=q[1]-p[1],bx=v[0]-u[0],bz=v[1]-u[1];
+ const size=Math.hypot(ax,az)*Math.hypot(bx,bz);
+ return size>1e-6?Math.acos(Math.max(-1,Math.min(1,(ax*bx+az*bz)/size))):0;
+}
+
 // Deterministic ACTUAL-OSM-TOPOLOGY arcade traffic. The light schedules below
 // are invented for the game, explicitly not observational city signal timing.
 const timeline=new WeakMap();
@@ -74,14 +85,21 @@ function stepTrafficFleet(cars,dt,world,surface=SURFACE){
     const movement=chooseEdge(g,idx,c.edgeId,e.b,c.routeSeed+c.turns*7,
       c.turnContext||[],c.lane||0);
     const next=movement?.id??null;
-    const stop=next===null||light[axis]!=='green'||reservedIntersections.has(e.b);
+    // A car must not enter a new OSM edge less than 6m behind a car
+    // already on that edge. This also covers turns across intersecting
+    // source streets, not just queueing along the same original segment.
+    const nextOccupied=next!==null&&ordered.some(other=>other!==c&&
+      other.edgeId===next&&other.travel<6);
+    const stop=next===null||light[axis]!=='green'||
+      reservedIntersections.has(e.b)||nextOccupied;
     const lead=ordered.filter(other=>other!==c&&other.edgeId===c.edgeId&&
       other.travel>c.travel).reduce((min,other)=>Math.min(min,other.travel),Infinity);
     // Yuka can advise speed only; road geometry, lane restrictions,
     // authoritative pose and red-light gates stay in this OSM module.
     const advisedSpeed=YUKA_ENABLED?YUKA_ADVISOR.advisorySpeed(c,a,b,{
       dt,stopAt:stop?Math.max(0,length-3.5):null,
-      leadTravel:Number.isFinite(lead)?lead:null
+      leadTravel:Number.isFinite(lead)?lead:null,
+      turnAngle:next!==null&&!stop?turnAngle(g,c.edgeId,next):0
     }):c.speed;
     let advance=Math.max(0,Math.min(dt,MS_TICK)*Math.max(0,advisedSpeed));
     if(stop)advance=Math.min(advance,Math.max(0,left-3.5));

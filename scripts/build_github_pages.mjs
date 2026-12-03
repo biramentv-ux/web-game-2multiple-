@@ -90,6 +90,14 @@ export async function buildPages({output=app}={}){
  // The app validates both source hash and path before loading Khronos GLB.
  // The Pages runtime receives the identically scoped path in source AND JSON.
  manifest.path=PAGES_BASE+manifest.path.replace(/^\//,'');
+ if(manifest.lod){
+   const lod=join(output,'assets','cars','CarConcept_LOD1.glb');
+   const original=await readFile(lod);
+   const hash=(await import('node:crypto')).createHash('sha256').update(original).digest('hex');
+   if(original.length!==manifest.lod.bytes||hash!==manifest.lod.sha256)
+     throw Error('CarConcept LOD bytes/hash mismatch in static Pages artifact');
+   manifest.lod.path=PAGES_BASE+manifest.lod.path.replace(/^\//,'');
+ }
  await writeFile(join(output,'assets','cars','carconcept-manifest.json'),
   JSON.stringify(manifest,null,2)+'\n');
  // Future optional urban assets may be added with project-scoped paths.

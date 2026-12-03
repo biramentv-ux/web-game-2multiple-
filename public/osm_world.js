@@ -5,7 +5,7 @@ import {createPedestrianVisuals} from '/sofia_pedestrians.js';
 import {lightingState} from '/sofia_lighting.js';
 import {populateUrbanTile} from '/sofia_city_assets.js';
 import {cityDetailPolicy} from '/sofia_urban_policy.js';
-import {createSofiaBvh} from '/sofia_bvh.js';
+import {createCityBvh} from '/sofia_bvh.js';
 
 // Only original OSM segments are rendered. Elevations are Copernicus GLO-30
 // DSM previews, not engineering/surveyed road-deck heights. Bridge/tunnel
@@ -260,7 +260,7 @@ export function attachOsmScene(scene,{quality='medium',city='sofia'}={}){
   if(activeCity!==city)received.clear();
   activeCity=city;
   staticBvh?.dispose();staticBvh=null;
-  if(city==='sofia')staticBvh=createSofiaBvh({quality,
+  staticBvh=createCityBvh({city,quality,
     mobile:typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches});
   activeQuality=quality;
   lastDetailUpdate=-100;

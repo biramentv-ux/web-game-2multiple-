@@ -1,14 +1,16 @@
 import * as THREE from '/vendor/three.module.js';
-import {postfxAllowed,bloomSettings} from '/postfx_policy.js';
+import {postfxAllowed,bloomSettings,createPostfxBudget} from '/postfx_policy.js';
 // WebGL-only cosmetic chain. No game state, lighting physics or network traffic.
 let libPromise;
 function library(){return libPromise??=import('/vendor/postprocessing.module.js');}
 export function createAdaptivePostfx(){
  let composer=null,bloom=null,renderer=null,scene=null,camera=null;
  let quality='medium',mobile=false,disposed=false,token=0;
+ let budget=createPostfxBudget();
  async function attach({renderer:r,scene:s,camera:c,quality:q='medium',mobile:m=false}={}){
   dispose();
   disposed=false;
+  budget=createPostfxBudget();
   renderer=r;scene=s;camera=c;quality=q;mobile=m;
   const generation=++token;
   if(!postfxAllowed({quality,mobile})||!r||!s||!c)return false;
@@ -29,7 +31,7 @@ export function createAdaptivePostfx(){
  }
  function render(dt,p95,{hour=12,weather='clear'}={}){
   if(!renderer||!scene||!camera)return false;
-  if(!composer||!postfxAllowed({quality,mobile,p95})){
+  if(!composer||!budget.allow({quality,mobile,p95,dt})){
    renderer.render(scene,camera);return false;
   }
   const settings=bloomSettings(hour,weather,quality);
@@ -47,6 +49,9 @@ export function createAdaptivePostfx(){
   composer?.dispose();composer=null;bloom=null;
   renderer=null;scene=null;camera=null;
   disposed=true;
+  budget.reset();
  }
- return {attach,render,resize,dispose,get active(){return !!composer&&!disposed;}};
+ return {attach,render,resize,dispose,
+  budgetStats:()=>budget.stats(),
+  get active(){return !!composer&&!disposed;}};
 }

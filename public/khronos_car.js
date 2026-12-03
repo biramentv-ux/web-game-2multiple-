@@ -14,7 +14,15 @@ export const VARIANTS=Object.freeze({
   graphite:'Torched Graphite'
 });
 const MANIFEST_URL='/assets/cars/carconcept-manifest.json';
-let imported=null;
+const imported=new Map();
+const PROJECT_BASE=typeof location!=='undefined'&&location.protocol==='https:'&&
+ location.hostname==='biramentv-ux.github.io'&&
+ location.pathname.startsWith('/web-game-2multiple/')?'/web-game-2multiple-/':'/';
+export function chooseCarConceptDetail({mobile=(typeof matchMedia==='function'&&
+  matchMedia('(pointer:coarse)').matches),quality='auto'}={}){
+ return mobile||quality==='low'||quality==='medium'?'lod1':'full';
+}
+
 const digestHex=async buffer=>{
   if(!globalThis.crypto?.subtle)throw new Error('Без сигурен SHA-256 WebCrypto контекст.');
   const digest=await crypto.subtle.digest('SHA-256',buffer);
@@ -24,19 +32,30 @@ const digestHex=async buffer=>{
 export function verifyCarManifest(manifest){
   if(!manifest || manifest.id!==CAR_ID || manifest.license!=='CC-BY-4.0' ||
     manifest.sourceGitBlob!=='c0f38c989a78cc4ba63253b5338705e0afb0142f' ||
-    manifest.path!=='/assets/cars/CarConcept.glb' ||
+    manifest.path!==PROJECT_BASE+'assets/cars/CarConcept.glb' ||
     manifest.bytes!==11778688 ||
     !/^[0-9a-f]{64}$/.test(manifest.sha256||'') ||
     manifest.author!=='Eric Chadwick' ||
     manifest.licenseUrl!=='https://creativecommons.org/licenses/by/4.0/' ||
     manifest.trademarkNotice!==true)
     throw new Error('CarConcept: липсва проверен източник или лиценз.');
+  if(manifest.lod!==undefined){
+    const lod=manifest.lod;
+    if(lod.path!==PROJECT_BASE+'assets/cars/CarConcept_LOD1.glb'||
+      lod.bytes!==8114752||
+      lod.sha256!=='05cefa873c9ae55caffc8f114e472508eece5341dea00fd1788948c1eff67f81'||
+      lod.triangles!==108676||lod.sourceSha256!==manifest.sha256||
+      lod.author!=='Eric Chadwick'||lod.license!=='CC-BY-4.0')
+      throw Error('CarConcept: LOD източникът не е проверен.');
+  }
   return manifest;
 }
 
-export function inspectCarConcept(buffer,manifest){
+export function inspectCarConcept(buffer,manifest,detail='full'){
   verifyCarManifest(manifest);
-  if(!(buffer instanceof ArrayBuffer)||buffer.byteLength!==manifest.bytes ||
+  const asset=detail==='lod1'?manifest.lod:manifest;
+  if(!asset||!['lod1','full'].includes(detail))throw Error('Непознат CarConcept LOD.');
+  if(!(buffer instanceof ArrayBuffer)||buffer.byteLength!==asset.bytes ||
     buffer.byteLength>MAX_CAR_BYTES||buffer.byteLength<28)
     throw new Error('CarConcept: неправилен размер на GLB.');
   const dv=new DataView(buffer);
@@ -64,25 +83,28 @@ export function inspectCarConcept(buffer,manifest){
     if(!Number.isInteger(n)||n<3)throw new Error('CarConcept: невалидна мрежа.');
     triangles+=Math.floor(n/3);
   }
-  if(triangles<1||triangles>MAX_CAR_TRIANGLES)
+  if(triangles<1||triangles>MAX_CAR_TRIANGLES||
+    (detail==='lod1'&&triangles!==asset.triangles))
     throw new Error('CarConcept: прекалено голям графичен бюджет.');
   return {document,triangles};
 }
 
-async function retrieve(timeout=24000){
+async function retrieve(detail='full',timeout=24000){
   const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),timeout);
   try{
     const response=await fetch(MANIFEST_URL,{signal:ctrl.signal,credentials:'same-origin',cache:'no-store'});
     if(!response.ok)throw new Error('CarConcept: липсва провереният каталог.');
     const manifest=verifyCarManifest(await response.json());
-    const model=await fetch(manifest.path,{signal:ctrl.signal,credentials:'same-origin',cache:'force-cache'});
+    const asset=detail==='lod1'?manifest.lod:manifest;
+    if(!asset)throw Error('CarConcept LOD not available');
+    const model=await fetch(asset.path,{signal:ctrl.signal,credentials:'same-origin',cache:'force-cache'});
     if(!model.ok)throw new Error('CarConcept: моделът не е инсталиран.');
     const length=Number(model.headers.get('content-length'));
     if(Number.isFinite(length)&&length>MAX_CAR_BYTES)
       throw new Error('CarConcept: файлът надхвърля допустимия размер.');
     const buffer=await model.arrayBuffer();
-    const inspected=inspectCarConcept(buffer,manifest);
-    if(await digestHex(buffer)!==manifest.sha256)
+    const inspected=inspectCarConcept(buffer,manifest,detail);
+    if(await digestHex(buffer)!==asset.sha256)
       throw new Error('CarConcept: SHA-256 проверката не успя.');
     const {GLTFLoader}=await import('/vendor/addons/loaders/GLTFLoader.js');
     const gltf=await new GLTFLoader().parseAsync(buffer,'');
@@ -91,10 +113,11 @@ async function retrieve(timeout=24000){
     return {scene:gltf.scene,parser:gltf.parser,document:inspected.document};
   }finally{clearTimeout(timer);}
 }
-function source(){
-  // One model download per page session, three paint variants share buffers.
-  if(!imported)imported=retrieve().catch(error=>{imported=null;throw error;});
-  return imported;
+function source(detail='full'){
+  // One verified binary fetch per detail level, three paint variants share buffers.
+  if(!imported.has(detail))
+    imported.set(detail,retrieve(detail).catch(error=>{imported.delete(detail);throw error;}));
+  return imported.get(detail);
 }
 
 function resolveMaterialVariant(parser,document,object,variantIndex){
@@ -106,9 +129,10 @@ function resolveMaterialVariant(parser,document,object,variantIndex){
   return Number.isInteger(mapping?.material)?mapping.material:null;
 }
 
-export async function loadKhronosConcept(variant='carmine'){
+export async function loadKhronosConcept(variant='carmine',options={}){
   if(!Object.hasOwn(VARIANTS,variant))throw new Error('Непозната цветова версия на CarConcept.');
-  const {scene,parser,document}=await source();
+  const detail=chooseCarConceptDetail(options);
+  const {scene,parser,document}=await source(detail);
   const names=document.extensions?.KHR_materials_variants?.variants||[];
   const target=names.findIndex(v=>v.name===VARIANTS[variant]);
   if(variant!=='carmine'&&target<0)
@@ -128,6 +152,7 @@ export async function loadKhronosConcept(variant='carmine'){
   }
   for(const [mesh,material] of mutations)mesh.material=material;
   result.userData.khronosCarConcept=true;
+  result.userData.khronosDetail=detail;
   result.userData.khronosVariant=variant;
   return result;
 }

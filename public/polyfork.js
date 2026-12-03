@@ -89,7 +89,8 @@ async function loadAsset(id){
   const skin=BY_ID.get(id);
   if(skin?.source==='khronos'){
     const {loadKhronosConcept,MAX_CAR_TRIANGLES}=await import('/khronos_car.js');
-    return normalizeMesh(await loadKhronosConcept(skin.variant),MAX_CAR_TRIANGLES);
+    const quality=typeof document!=='undefined'?document.querySelector('#graphics')?.value:'auto';
+    return normalizeMesh(await loadKhronosConcept(skin.variant,{quality}),MAX_CAR_TRIANGLES);
   }
   const url=assetGlbUrl(id);
   if(!url)throw new Error('Непознат Polyfork модел.');

@@ -72,7 +72,7 @@ test('Pages export rebases JS imports, HTML links, PWA shell, source-pinned GLB 
   assert.equal(concept.sha256,'c272098089d78c5cd9fd9f24ff50ee8acf8d932c55f2d55fc10adb6c8998966b');
   assert.equal((await fs.stat(path.join(out,'assets','cars','CarConcept.glb'))).size,11778688);
   assert.match(await fs.readFile(path.join(out,'khronos_car.js'),'utf8'),
-    /manifest\.path!=='\/web-game-2multiple-\/assets\/cars\/CarConcept\.glb'/);
+    /manifest\.path!==PROJECT_BASE\+'assets\/cars\/CarConcept\.glb'/);
   for(const name of ['three.module.js','three.core.js','postprocessing.module.js','three-mesh-bvh.module.js'])
    assert.ok((await fs.stat(path.join(out,'vendor',name))).size>1000,name);
   assert.ok((await fs.stat(path.join(out,'vendor','addons','loaders','GLTFLoader.js'))).size>1000);

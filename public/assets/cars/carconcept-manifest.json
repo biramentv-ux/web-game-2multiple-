@@ -17,5 +17,15 @@
     "Carmine Candy",
     "Pearly Swirly",
     "Torched Graphite"
-  ]
+  ],
+  "lod": {
+    "path": "/assets/cars/CarConcept_LOD1.glb",
+    "bytes": 8114752,
+    "sha256": "05cefa873c9ae55caffc8f114e472508eece5341dea00fd1788948c1eff67f81",
+    "triangles": 108676,
+    "sourceSha256": "c272098089d78c5cd9fd9f24ff50ee8acf8d932c55f2d55fc10adb6c8998966b",
+    "generator": "@gltf-transform/cli@4.5.0 simplify --ratio 0.45 --error 0.001",
+    "author": "Eric Chadwick",
+    "license": "CC-BY-4.0"
+  }
 }
