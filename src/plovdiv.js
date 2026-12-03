@@ -40,6 +40,64 @@ function allowedWay(way){
   if(tags.area==='yes'||tags.highway==='construction')return false;
   return Array.isArray(way.geometry)&&way.geometry.length>=2;
 }
+function makeRoute(graph){
+  const {nodes,edges}=graph;
+  const adjacency=Array.from({length:nodes.length},()=>[]);
+  for(const edge of edges){
+    adjacency[edge.a].push({to:edge.b,length:edge.length});
+    adjacency[edge.b].push({to:edge.a,length:edge.length});
+  }
+  let source=nodes.reduce((id,n,i)=>{
+    const current=nodes[id];
+    return n && adjacency[i].length &&
+      Math.hypot(n.x,n.z)<Math.hypot(current.x,current.z)?i:id;
+  },nodes.findIndex((n,i)=>adjacency[i].length>0));
+  if(source<0)throw Error('OSM route has no connected roads');
+  // Dijkstra from central road node to the furthest reachable drivable node.
+  const distances=Array(nodes.length).fill(Infinity),prev=Array(nodes.length).fill(-1);
+  const visited=new Uint8Array(nodes.length);
+  distances[source]=0;
+  for(let turn=0;turn<nodes.length;turn++){
+    let u=-1,best=Infinity;
+    for(let i=0;i<distances.length;i++)if(!visited[i]&&distances[i]<best){
+      best=distances[i];u=i;
+    }
+    if(u<0)break;
+    visited[u]=1;
+    for(const entry of adjacency[u]){
+      const next=best+entry.length;
+      if(next<distances[entry.to]){
+        distances[entry.to]=next;prev[entry.to]=u;
+      }
+    }
+  }
+  let far=source;
+  for(let i=0;i<distances.length;i++)
+    if(Number.isFinite(distances[i])&&distances[i]>distances[far])far=i;
+  if(distances[far]<260)throw Error('OSM sector has no usable 3D race route');
+  const path=[];
+  for(let v=far;v>=0;v=prev[v]){
+    path.push(v);if(v===source)break;
+  }
+  path.reverse();
+  const total=distances[far], checkpoints=[];
+  const pointAlong=distance=>{
+    let walked=0;
+    for(let i=1;i<path.length;i++){
+      const a=nodes[path[i-1]],b=nodes[path[i]];
+      const length=Math.hypot(b.x-a.x,b.z-a.z);
+      if(walked+length>=distance){
+        const t=Math.max(0,Math.min(1,(distance-walked)/length));
+        return {x:a.x+(b.x-a.x)*t,z:a.z+(b.z-a.z)*t};
+      }
+      walked+=length;
+    }
+    return {x:nodes[far].x,z:nodes[far].z};
+  };
+  for(let i=1;i<=4;i++)checkpoints.push(pointAlong(total*i/4));
+  return {length:Number(total.toFixed(1)),nodeIds:path,
+    points:path.map(id=>({x:nodes[id].x,z:nodes[id].z})),checkpoints};
+}
 function graphFromOverpass(payload,now=Date.now()){
   if(!payload||!Array.isArray(payload.elements)||payload.elements.length>MAX_ELEMENTS*10)
     throw Error('OSM response missing valid elements');
@@ -74,10 +132,12 @@ function graphFromOverpass(payload,now=Date.now()){
     }
   }
   if(edges.length<20)throw Error('Insufficient verified real OSM roads for Plovdiv');
+  const geometry={nodes,edges};
+  const route=makeRoute(geometry);
   return {mapId:MAP_ID,source:'© OpenStreetMap contributors',
     license:'ODbL-1.0',attribution:'https://www.openstreetmap.org/copyright',
     bounds:BBOX,center:CENTER,loadedAt:now,roadWidth:10,
-    nodes,edges};
+    nodes,edges,route};
 }
 function indexGraph(graph){
   const index=new Map(),nodes=graph.nodes;
@@ -133,8 +193,11 @@ function spawn(slot){
     .filter(e=>e.length>=18&&e.width>=9)
     .sort((a,b)=>Math.hypot(roadGraph.nodes[a.a].x,roadGraph.nodes[a.a].z)-
       Math.hypot(roadGraph.nodes[b.a].x,roadGraph.nodes[b.a].z));
+  const path=roadGraph.route?.nodeIds||[];
+  const start=roadGraph.nodes[path[0]];
+  const end=roadGraph.nodes[path[1]];
   const edge=preferred[0]||roadGraph.edges[0];
-  const a=roadGraph.nodes[edge.a],b=roadGraph.nodes[edge.b];
+  const a=start||roadGraph.nodes[edge.a],b=end||roadGraph.nodes[edge.b];
   const dx=b.x-a.x,dz=b.z-a.z,L=Math.hypot(dx,dz)||1;
   const along=(slot%5)*7 + 7;
   const t=clamp(.15+along/L,.12,.87);
@@ -173,5 +236,5 @@ async function loadGraph(fetchFn=globalThis.fetch,now=Date.now()){
   })();
   return loadPromise;
 }
-module.exports={MAP_ID,CENTER,BBOX,HIGHWAY_WIDTH,coordinate,allowedWay,
+module.exports={MAP_ID,CENTER,BBOX,HIGHWAY_WIDTH,coordinate,allowedWay,makeRoute,
   graphFromOverpass,indexGraph,setGraph,getGraph,closestRoad,spawn,overpassQuery,loadGraph};
