@@ -1,0 +1,21 @@
+{
+  "id": "khronos-carconcept",
+  "path": "/assets/cars/CarConcept.glb",
+  "bytes": 11778688,
+  "sha256": "c272098089d78c5cd9fd9f24ff50ee8acf8d932c55f2d55fc10adb6c8998966b",
+  "sourceGitBlob": "c0f38c989a78cc4ba63253b5338705e0afb0142f",
+  "upstreamCommit": "e124e8d8d7330a5372bc2b4d00d39a4a9d7997ea",
+  "source": "https://github.com/KhronosGroup/glTF-Sample-Assets/tree/e124e8d8d7330a5372bc2b4d00d39a4a9d7997ea/Models/CarConcept",
+  "author": "Eric Chadwick",
+  "copyright": "© 2024 Darmstadt Graphics Group GmbH",
+  "license": "CC-BY-4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "trademarkNotice": true,
+  "logos": "Khronos and 3D Commerce marks are trademarks of their respective owners; no endorsement",
+  "triangles": 213347,
+  "variants": [
+    "Carmine Candy",
+    "Pearly Swirly",
+    "Torched Graphite"
+  ]
+}
