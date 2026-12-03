@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - feature/dyrak-sofia-osm-dynamics-v1
+      - feature/dyrak-sofia-real-osm-v1
     paths:
       - .github/workflows/sofia-import.yml
       - scripts/fetch_sofia_osm.mjs
@@ -18,7 +18,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: feature/dyrak-sofia-osm-dynamics-v1
+          ref: feature/dyrak-sofia-real-osm-v1
           persist-credentials: true
       - uses: actions/setup-node@v4
         with:
@@ -41,4 +41,4 @@ jobs:
             exit 0
           fi
           git commit -m "Update verified Sofia OSM street snapshot (ODbL 1.0)"
-          git push origin HEAD:feature/dyrak-sofia-osm-dynamics-v1
+          git push origin HEAD:feature/dyrak-sofia-real-osm-v1
