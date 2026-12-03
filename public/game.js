@@ -1,7 +1,7 @@
 import * as THREE from '/vendor/three.module.js';
 import { buildDetailedCar, animateCarModel, makeRoadMaterial, drawRadar } from '/graphics.js';
 import { buildCityWorld, chooseGraphicsQuality } from '/city_world.js';
-import {attachOsmScene,acceptOsmTile,forgetOsmTiles,radarRoadSegments,updateOsmStreetLife} from '/osm_world.js';
+import {attachOsmScene,acceptOsmTile,forgetOsmTiles,radarRoadSegments,updateOsmStreetLife,updateOsmLighting,nearbyOsmLampSites} from '/osm_world.js';
 import {drawSofiaRadar} from '/sofia_radar.js';
 import { createCareerUI } from '/career.js';
 import { apiUrl, wsUrl, shareUrl, isNativeBuild } from '/runtime.js';
@@ -14,6 +14,7 @@ import { createSettings } from '/settings.js';
 import { createAtmosphere, readAtmosphere, progressedHour } from '/atmosphere.js';
 import { createPolyforkSkins } from '/polyfork.js';
 import {qualityParameters,applyRendererQuality,setupSunShadow,updateSunShadow,createHorizonReflection} from '/sofia_materials.js';
+import {lightingState} from '/sofia_lighting.js';
 
 const $ = id => document.getElementById(id);
 const TAU = Math.PI * 2;
@@ -116,7 +117,8 @@ const settings=createSettings($);
 const netMeter=createNetworkMeter();
 let inputSequence=0,pingNonce=0,reconnectAttempts=0,lastSnapshotAt=0,framesCount=0,framesElapsed=0;
 let snapshotHistory=[];
-let radarTick=0,lastBusted=false;
+let radarTick=0,lastBusted=false,lastSofiaLightAt=-100,lastSofiaReflectionMode='';
+let streetLightPool=[];
 const pacing=createFramePacing({maxSamples:180,targetFps:60});
 const adaptive=createAdaptiveQuality({
   onLower: () => {
@@ -633,6 +635,7 @@ function environment(mapId = 'neon-harbor') {
   clearOldScene();
   TRACK = nextTrack;
   renderedMapId = TRACK.id;
+  lastSofiaLightAt=-100;lastSofiaReflectionMode='';streetLightPool=[];
   document.body.classList.remove('biome-desert', 'biome-mountain', 'biome-industrial', 'biome-metro');
   document.body.classList.add('biome-' + TRACK.biome);
   scene = new THREE.Scene();
@@ -667,6 +670,16 @@ function environment(mapId = 'neon-harbor') {
     scene.fog=new THREE.FogExp2(TRACK.sky,.00025);
     // Only measured DSM cells become ground in the real-world preview.
     attachOsmScene(scene,{quality:visualProfile.quality});
+    // Limited real-OSM streetlamp lights. No lights on unmapped lamp positions.
+    if(!isTouch&&['high','ultra'].includes(visualProfile.quality)){
+      const count=visualProfile.quality==='ultra'?5:3;
+      for(let i=0;i<count;i++){
+        const lamp=new THREE.PointLight(0xffdca0,0,34,2);
+        lamp.castShadow=false;lamp.visible=false;
+        lamp.name='Dynamic illumination at OSM street_lamp node';
+        scene.add(lamp);streetLightPool.push(lamp);
+      }
+    }
     camera.position.set(210,125,180);
     resize();return;
   }
@@ -837,6 +850,36 @@ function frame(time) {
   camera.lookAt(focus);
   if(sunLight&&self)updateSunShadow(sunLight,self);
   if(TRACK.realWorld&&self)updateOsmStreetLife(self.position,roadClock);
+  if(TRACK.realWorld&&roadClock-lastSofiaLightAt>.45){
+    const hour=progressedHour(latestAtmosphere,performance.now()-lastAtmosphereAt);
+    const lighting=lightingState(hour,latestAtmosphere.weather,visualProfile.quality);
+    updateOsmLighting(hour,latestAtmosphere.weather);
+    if(streetLightPool.length){
+      const sites=self?nearbyOsmLampSites(self.position,{max:streetLightPool.length,radius:90}):[];
+      for(let i=0;i<streetLightPool.length;i++){
+        const lamp=streetLightPool[i],site=sites[i];
+        lamp.visible=!!site&&lighting.night>.1;
+        if(site){
+          lamp.position.set(site.x,site.y,site.z);
+          lamp.intensity=lighting.night*(visualProfile.quality==='ultra'?23:17);
+        }
+      }
+    }
+    lastSofiaLightAt=roadClock;
+    if(scene.environment&&['high','ultra'].includes(visualProfile.quality)){
+      if(lastSofiaReflectionMode!==lighting.reflectionMode){
+        scene.environment=createHorizonReflection(lighting.reflectionMode);
+        lastSofiaReflectionMode=lighting.reflectionMode;
+      }
+      scene.environmentIntensity=lighting.environmentIntensity;
+    }
+    if(location.hostname==='127.0.0.1'){
+      window.__dyrakLightingQA={weather:latestAtmosphere.weather,hour,
+        wet:lighting.wet,night:lighting.night,reflectionMode:lighting.reflectionMode,
+        dynamicLampsActive:streetLightPool.filter(x=>x.visible).length,
+        dynamicLampPositions:streetLightPool.filter(x=>x.visible).map(x=>x.position.toArray())};
+    }
+  }
   if(self?.userData?.headlights){
     const hour=progressedHour(latestAtmosphere,performance.now()-lastAtmosphereAt);
     const night=hour<6.5||hour>19.5?1:hour<7.5||hour>18?0.48:0;

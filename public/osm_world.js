@@ -2,12 +2,31 @@ import * as THREE from '/vendor/three.module.js';
 import {generateStreetFeatures} from '/sofia_streetscape.js';
 import {asphaltMaterial,groundMaterial,pavingMaterial} from '/sofia_materials.js';
 import {createPedestrianVisuals} from '/sofia_pedestrians.js';
+import {lightingState} from '/sofia_lighting.js';
 
 // Only original OSM segments are rendered. Elevations are Copernicus GLO-30
 // DSM previews, not engineering/surveyed road-deck heights. Bridge/tunnel
 // road decks are withheld until a verified same-datum mesh is supplied.
 const received=new Map(),rendered=new Map();
-let root=null,activeQuality='medium';
+let root=null,activeQuality='medium',lastLightingState=null;
+function applyTileLighting(group,state){
+ if(!state)return;
+ const road=group.userData.osmRoadSurface?.material;
+ if(road){
+  road.roughness=state.asphaltRoughness;
+  road.clearcoat=state.asphaltClearcoat;
+  road.clearcoatRoughness=state.asphaltClearcoatRoughness;
+ }
+ const windows=group.userData.osmWindowGlass?.material;
+ if(windows)windows.emissiveIntensity=state.facadeWindowEmissive;
+ const lamps=group.userData.osmStreetLamp?.material;
+ if(lamps)lamps.emissiveIntensity=state.streetlampEmissive;
+}
+export function updateOsmLighting(hour,weather){
+ lastLightingState=lightingState(hour,weather,activeQuality);
+ for(const group of rendered.values())applyTileLighting(group,lastLightingState);
+ return lastLightingState;
+}
 function dispose(group){
   group.traverse(o=>{
     if(o.geometry)o.geometry.dispose();
@@ -124,15 +143,19 @@ function makeTile(data){
     pavingMaterial(activeQuality));
   shoulders.receiveShadow=true;group.add(shoulders);
   const road=new THREE.Mesh(roadGeometry(data,surface.height),asphaltMaterial(activeQuality));
-  road.receiveShadow=true;group.add(road);
+  road.receiveShadow=true;group.userData.osmRoadSurface=road;group.add(road);
   const paint=roadPaint(data,surface.height);
   if(paint)group.add(paint);
   // Map geometry is sourced from the SAME Geofabrik OSM snapshot. Visual
   // building heights without OSM height tags are intentionally approximate.
-  group.add(generateStreetFeatures(data,surface.height,{
+  const streets=generateStreetFeatures(data,surface.height,{
     lowPower:(typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches)||activeQuality==='low',
     quality:activeQuality
-  }));
+  });
+  group.add(streets);
+  group.userData.osmWindowGlass=streets.children.find(n=>n.userData.osmWindowGlass)||null;
+  group.userData.osmStreetLamp=streets.children.find(n=>n.userData.osmStreetLamp)||null;
+  group.userData.osmLampSites=streets.userData.osmLampSites||[];
   const streetLife=createPedestrianVisuals(data,surface.height,{quality:activeQuality});
   if(streetLife){group.add(streetLife.group);group.userData.streetLife=streetLife;}
   // Survey meshes, when supplied with validated vertical datum and licence,
@@ -185,6 +208,18 @@ function renderTile(data){
   if(rendered.has(data.cell))dispose(rendered.get(data.cell));
   const group=makeTile(data);
   root.add(group);rendered.set(data.cell,group);
+  applyTileLighting(group,lastLightingState);
+}
+export function nearbyOsmLampSites(position,{max=5,radius=85}={}){
+ if(!position||!Number.isFinite(position.x)||!Number.isFinite(position.z))return [];
+ const limit=Math.max(0,Math.min(8,Math.floor(max)));
+ const radiusSq=radius*radius,candidates=[];
+ for(const cell of rendered.values())for(const site of cell.userData.osmLampSites||[]){
+  const d=(site.x-position.x)**2+(site.z-position.z)**2;
+  if(d<=radiusSq)candidates.push({site,d});
+ }
+ candidates.sort((a,b)=>a.d-b.d||String(a.site.id).localeCompare(String(b.site.id)));
+ return candidates.slice(0,limit).map(entry=>entry.site);
 }
 export function updateOsmStreetLife(position,timeSeconds){
   if(!position||!Number.isFinite(position.x)||!Number.isFinite(position.z))return;
@@ -227,6 +262,7 @@ export function radarRoadSegments(x,z,range=170,maxSegments=1500){
  return out;
 }
 export function resetOsm(){
+  lastLightingState=null;
   received.clear();
   if(root){
     for(const node of rendered.values())dispose(node);

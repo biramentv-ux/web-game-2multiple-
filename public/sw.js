@@ -1,12 +1,13 @@
 /* Dyrak Racing PWA app-shell only. Live multiplayer always requires online WSS.
  * Network-first to avoid silently running an obsolete client against the server.
  */
-const CACHE='dyrak-racing-shell-v0.13.0-sofia-pbr-street-life';
+const CACHE='dyrak-racing-shell-v0.14.0-osm-roofs-weather-lighting';
 const SHELL=[
   '/','/gta-collection.html','/gta-collection.css','/gta-collection.mjs','/gta-arcade-engine.mjs','/styles.css','/game.js','/graphics.js','/city_world.js',
   '/career.js','/polyfork.js','/atmosphere.js','/mobile.js','/keyboard_controls.js','/touch_controls.js','/audio.js','/settings.js','/runtime.js',
   '/osm_world.js','/sofia_streetscape.js','/sofia_materials.js','/sofia_radar.js',
   '/sofia_facade_pbr.js','/sofia_pedestrians.js','/graphics_pacing.js',
+  '/sofia_roof_shapes.js','/sofia_lighting.js',
   '/vendor/three.module.js','/vendor/three.core.js','/vendor/addons/loaders/GLTFLoader.js',
   '/vendor/addons/utils/BufferGeometryUtils.js','/manifest.webmanifest','/icon.svg'
 ];
