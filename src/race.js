@@ -13,7 +13,9 @@ const { CITY_ID, makeCityTraffic, stepCityTraffic } = require('./city');
 const { safeLoadout, handlingFor } = require('./garage');
 const { updatePursuit } = require('./pursuit');
 const { tireWeatherModifiers } = require('./atmosphere');
-const {realCity}=require('./maps');
+const {realCity,nearestRoadPoint}=require('./maps');
+const {resolveBuildings,roadHeightAt,applySignalRules,
+  createCityTraffic,stepCityTraffic:stepOSMTraffic}=require('./osm_city_sim');
 
 const TAU = 2 * Math.PI;
 const MAX_NAME = 18;
@@ -45,6 +47,7 @@ function makePlayer(id, name, slot, mapId = DEFAULT_MAP_ID, paint, tune, vehicle
     vx: 0, vz: 0, yawRate: 0, wheelAngle: 0, slip: 0, focus: 100, gear: 1, rpm: 950,
     impact: 0, heat: 0, bustProgress: 0, busted: false,
     pursuitState: 'clear', escaped: false, escapeProgress: 0, pursuitScore: 0, dispatchCooldown: 0,
+    roadY:0,signalViolations:0,signalAspect:'none',
     distanceM: 0, raceTimeMs: null, checkpoint: 0, finishedAt: null, input: safeInput()
   };
 }
@@ -53,7 +56,7 @@ function resetPlayer(player, mapId = player.mapId) {
     player.id, player.name, player.slot, mapId, player.paint, player.tune, player.vehicle, player.upgrades
   ));
 }
-function stepPlayer(p, dt, map = resolveMap(p.mapId), atmosphere = null) {
+function stepPlayer(p, dt, map = resolveMap(p.mapId), atmosphere = null, nowMs = 0) {
   const tune=handlingFor(TUNINGS[p.tune] || TUNINGS.balanced, p.vehicle, p.upgrades);
   if(atmosphere){
     const conditions=tireWeatherModifiers(atmosphere.weather);
@@ -61,7 +64,22 @@ function stepPlayer(p, dt, map = resolveMap(p.mapId), atmosphere = null) {
     tune.tireGrip*=conditions.grip;
     tune.brakeForce*=conditions.braking;
   }
-  return stepVehicle(p,safeInput(p.input),dt,map,tune);
+  const result=stepVehicle(p,safeInput(p.input),dt,map,tune);
+  if(map.osm){
+    const graph=realCity(map.id)?.getGraph();
+    if(graph){
+      const closest=nearestRoadPoint(map,p.x,p.z);
+      const target=roadHeightAt(graph,closest);
+      // The bridge height is a conservative OSM layer proxy, not surveyed DEM.
+      // Limit vertical travel to avoid instant floating/teleporting on transitions.
+      const current=Number.isFinite(p.roadY)?p.roadY:0;
+      const limit=Math.max(0,dt)*9;
+      p.roadY=Math.max(0,Math.min(8,current+clamp(target-current,-limit,limit)));
+      resolveBuildings(p,graph);
+      applySignalRules(p,graph,nowMs);
+    }
+  }
+  return result;
 }
 function updateCheckpoint(p, map = resolveMap(p.mapId)) {
   const total = CHECKPOINT_ANGLES.length * map.laps;
@@ -78,6 +96,8 @@ function publicPlayer(p) {
     id: p.id, name: p.name, slot: p.slot, color: p.color, paint: p.paint, tune: p.tune,
     vehicle: p.vehicle, upgrades: p.upgrades,
     x: p.x, z: p.z, yaw: p.yaw, speed: p.speed, damage: Math.round(p.damage),
+    roadY:Number((p.roadY||0).toFixed(2)),signalViolations:p.signalViolations||0,
+    signalAspect:p.signalAspect||'none',
     nitro: Math.round(p.nitro), focus: Math.round(p.focus), heat: Number(p.heat.toFixed(1)),
     bustProgress: Math.round(p.bustProgress), busted: !!p.busted,
     pursuitState: p.pursuitState, escaped: !!p.escaped,
@@ -95,7 +115,9 @@ function publicPlayer(p) {
 }
 function createNPCs(mapOrId, mode = 'circuit') {
   const map = typeof mapOrId === 'string' ? resolveMap(mapOrId) : mapOrId;
-  if(map.osm)return []; // Real traffic data and obeyed intersections are future milestones.
+  if(map.osm)return createCityTraffic(realCity(map.id)?.getGraph(),6);
+  // AI cars below are procedural for original arcade loops; real-world
+  // OSM sectors use graph-based traffic, not live municipal traffic feeds.
   const traffic = map.id === CITY_ID ? Array.from({ length: 8 }, (_, i) => makeCityTraffic(i)) : Array.from({ length: 5 }, (_, i) => {
     const angle = (i * TAU / 5 + .65) % TAU;
     const pos = pointOnTrack(map, angle);
@@ -110,11 +132,16 @@ function createNPCs(mapOrId, mode = 'circuit') {
   });
   return traffic.concat(police);
 }
-function stepNPCs(npcs, dt, map, players) {
+function stepNPCs(npcs, dt, map, players, nowMs = 0) {
   dt = clamp(dt, 0, .07);
   const perimeter = TAU * Math.hypot(map.rx, map.rz) / Math.SQRT2;
   for (const npc of npcs) {
     if (npc.kind === 'traffic') {
+      if(map.osm){
+        const graph=realCity(map.id)?.getGraph();
+        if(graph)stepOSMTraffic(npc,dt,graph,nowMs);
+        continue;
+      }
       if (map.id === CITY_ID && Number.isInteger(npc.from)) {
         stepCityTraffic(npc, dt);
         continue;

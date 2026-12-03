@@ -85,7 +85,9 @@ test('three verified district sectors independently construct connected racing r
     assert.equal(safeMapId(id),id);
     assert.equal(nearestRoadPoint(id,0,0).kind,'osm');
     assert.equal(checkpointPosition(id,3).x,graph.route.checkpoints[3].x);
-    assert.equal(createNPCs(MAPS[id],'sprint').length,0);
+    const cars=createNPCs(MAPS[id],'sprint');
+    assert.ok(cars.length>=2&&cars.length<=8,'OSM AI traffic must be bounded');
+    for(const npc of cars)assert.ok(Number.isFinite(npc.x)&&Number.isFinite(npc.yaw));
     for(let i=0;i<10;i++){
       const p=makePlayer('d'+i,'Driver',i,id);
       const road=nearestRoadPoint(id,p.x,p.z);

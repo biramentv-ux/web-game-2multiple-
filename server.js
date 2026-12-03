@@ -20,6 +20,7 @@ const { MODES, modeInfo, advanceRace, resultOrder, checkpointGoal } = require('.
 const plovdiv=require('./src/plovdiv');
 const sofia=require('./src/sofia');
 const sofiaDistricts=require('./src/sofia_districts');
+const worldTopology=require('./src/osm_world_links');
 const OSM_CITIES=Object.freeze({
   'plovdiv-osm':plovdiv,
   'sofia-osm':sofia,
@@ -148,6 +149,11 @@ const server = http.createServer(async (req, res) => {
   try { url = new URL(req.url, 'http://localhost'); }
   catch { return json(res, 400, { error: 'Bad URL' }); }
   if (url.pathname === '/api/health') return json(res, 200, { ok: true, rooms: rooms.size }, req);
+  if(url.pathname==='/api/world/sectors'){
+    return json(res,200,worldTopology.manifest({
+      'sofia-osm':sofia,...sofiaDistricts.SOURCES
+    }),req);
+  }
   if (url.pathname === '/api/atmosphere') return json(res,200,{
     weather:Object.values(WEATHER),times:Object.keys(DAY_TIMES),
     sync:'authoritative-server',render:'original-threejs-compatible'
@@ -451,11 +457,11 @@ function simulateRoom(room, dt, now) {
   const players=Array.from(room.players.values(),entry=>entry.car);
   for(const p of players){
     if(p.finishedAt!==null||p.busted)continue;
-    stepPlayer(p,dt,map,room.atmosphere);
+    stepPlayer(p,dt,map,room.atmosphere,now);
     advanceRace(p,map,room.mode,dt,now,room.raceStartAt);
   }
   separateCars(players);
-  stepNPCs(room.npcs,dt,map,players);
+  stepNPCs(room.npcs,dt,map,players,now);
   if(room.mode==='pursuit'){
     const escaped=players.find(p=>p.escaped&&!p.busted);
     if(escaped){
@@ -513,7 +519,7 @@ const timer = setInterval(() => {
           cars: Array.from(room.players.values(), entry => publicPlayer(entry.car)),
           npcs: room.npcs.map(npc => ({
             id: npc.id, kind: npc.kind, x: npc.x, z: npc.z, yaw: npc.yaw,
-            speed: npc.speed, color: npc.color
+            speed: npc.speed, color: npc.color, roadY:npc.roadY||0
           }))
         });
       }

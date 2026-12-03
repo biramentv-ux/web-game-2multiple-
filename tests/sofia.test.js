@@ -79,7 +79,9 @@ test('OSM import uses one bounded, fixed outbound Overpass POST and caches the r
 test('10 players spawn on genuine imported geometry with finite dynamic physics and no invented NPC traffic',()=>{
   const map=MAPS['sofia-osm'];
   const cars=Array.from({length:10},(_,i)=>makePlayer('driver-'+i,'Driver',i,map.id));
-  assert.equal(createNPCs(map,'sprint').length,0);
+  const traffic=createNPCs(map,'sprint');
+  assert.ok(traffic.length>=2&&traffic.length<=8);
+  assert.ok(traffic.every(n=>n.kind==='traffic'&&Number.isFinite(n.x)));
   for(const car of cars){
     const road=nearestRoadPoint(map,car.x,car.z);
     assert.ok(road.distance<road.width/2);

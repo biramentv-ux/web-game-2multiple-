@@ -8,6 +8,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const base=require('./sofia');
 const {worldFromParsed,project}=require('./osm_features');
+const {tagBridgeEdges}=require('./osm_bridge_links');
 
 const CONFIGS=Object.freeze({
   'sofia-lozenets-osm':Object.freeze({
@@ -53,6 +54,7 @@ function createSource(config){
         edges.push({id:edges.length,a,b,length:Number(L.toFixed(2)),width,
           highway:tags.highway,name:String(tags.name||'').slice(0,90),
           bridge:!!tags.bridge&&tags.bridge!=='no'&&tags.bridge!=='0',
+          oneway:['yes','1','true','-1'].includes(tags.oneway)?tags.oneway:'',
           layer:Math.min(5,Math.max(-5,Number(tags.layer)||0))});
       }
     }
@@ -74,6 +76,9 @@ function createSource(config){
       value.nodes.some(n=>!Number.isFinite(n.x)||!Number.isFinite(n.z))||
       value.edges.some(e=>!value.nodes[e.a]||!value.nodes[e.b]))
       throw Error('Invalid verified OSM snapshot '+config.id);
+    // Legacy OSM snapshots store true bridge ways in graph.bridges separately
+    // from drivable edge tags; match their exact geometry before simulation.
+    tagBridgeEdges(value);
     const cells=new Map();
     for(let i=0;i<value.edges.length;i++){
       const e=value.edges[i],a=value.nodes[e.a],b=value.nodes[e.b];

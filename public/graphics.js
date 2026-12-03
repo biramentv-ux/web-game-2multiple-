@@ -113,7 +113,7 @@ function animateCarModel(group, telemetry, dt, seconds) {
   const pitch=THREE.MathUtils.clamp(telemetry.pitch||0,-.12,.12);
   group.rotation.z=THREE.MathUtils.lerp(group.rotation.z,lean,Math.min(1,dt*7));
   group.rotation.x=THREE.MathUtils.lerp(group.rotation.x,pitch,Math.min(1,dt*7));
-  group.position.y=THREE.MathUtils.lerp(group.position.y,((telemetry.rideHeight??.69)-.69)*.45,smoothing);
+  group.position.y=THREE.MathUtils.lerp(group.position.y,(telemetry.roadY||0)+((telemetry.rideHeight??.69)-.69)*.45,smoothing);
   if(group.userData.kind==='police'){
     const on=Math.floor(seconds*5)%2===0;
     group.userData.lights[0].visible=on;

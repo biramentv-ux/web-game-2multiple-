@@ -148,6 +148,7 @@ function graphFromOverpass(payload,now=Date.now()){
       edges.push({id:edges.length,a,b,length:Number(len.toFixed(2)),
         width,highway:tag.highway,name:label,
         bridge:!!tag.bridge&&tag.bridge!=='no'&&tag.bridge!=='0',
+        oneway:['yes','1','true','-1'].includes(tag.oneway)?tag.oneway:'',
         layer:Math.min(5,Math.max(-5,Number(tag.layer)||0))});
     }
   }
