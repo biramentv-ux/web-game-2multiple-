@@ -53,6 +53,7 @@ function createSource(config){
         edges.push({id:edges.length,a,b,length:Number(L.toFixed(2)),width,
           highway:tags.highway,name:String(tags.name||'').slice(0,90),
           bridge:!!tags.bridge&&tags.bridge!=='no'&&tags.bridge!=='0',
+          oneway:['yes','1','true','-1'].includes(tags.oneway)?tags.oneway:'',
           layer:Math.min(5,Math.max(-5,Number(tags.layer)||0))});
       }
     }
