@@ -87,11 +87,15 @@ stream.pipe(new Parser()).on('data',batch=>{
      attribution:'© OpenStreetMap contributors',
      licenseUrl:'https://www.openstreetmap.org/copyright'
    }});
-   const audit=auditGraph(graph,{districts:profile.districts});
+   const audit=auditGraph(graph,{districts:profile.districts,
+     preferLargestScc:cityId==='plovdiv'});
    if(graph.city!==profile.city||!graph.edges.length||
        !audit.allDistrictRoutesReachable||audit.districtRoutes.length!==12||
        audit.nodeCount<1000||audit.edgeCount<1000)
-     throw Error('OSM city import failed street connectivity or regional coverage gates');
+     throw Error('OSM city import failed street connectivity or regional coverage gates: '+
+       JSON.stringify({city:profile.city,nodeCount:audit.nodeCount,edgeCount:audit.edgeCount,
+         largestScc:audit.largestScc,anchors:audit.districtAnchors,
+         brokenRoutes:audit.districtRoutes.filter(r=>!r.reachable)}));
    fs.mkdirSync(path.dirname(output),{recursive:true});
    const json=JSON.stringify(graph);
    fs.writeFileSync(output,zlib.gzipSync(json,{level:9}));
