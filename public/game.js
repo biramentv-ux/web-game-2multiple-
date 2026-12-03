@@ -362,7 +362,7 @@ function refreshHud() {
   const tuning = { balanced: 'LSD', grip: 'LSD', speed: 'OPEN', drift: 'LOCKED' };
   $('tire-telemetry').textContent =
     'ГУМИ: ' + contactCount + '/4 · ' + (tuning[self.tune] || 'LSD');
-  $('gear').textContent = self.gear || 1;
+  $('gear').textContent = self.gear===-1?'R':self.gear||1;
   $('rpm').textContent = (self.rpm || 950) + ' RPM';
   $('heat').textContent = Number(self.heat || 0).toFixed(1);
   $('heat-fill').style.width = Math.min(100, (self.heat || 0) * 20) + '%';

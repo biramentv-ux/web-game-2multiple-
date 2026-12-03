@@ -41,6 +41,11 @@ test('real Sofia solo free roam starts without second phone and accepts live dri
   await new Promise(resolve=>setTimeout(resolve,200));
   assert.equal(room.players.get(created.id).car.input.throttle,1);
   assert.equal(room.players.get(created.id).car.input.steer,.6);
+  ws.send(JSON.stringify({type:'input',seq:2,input:{steer:-.5,reverse:true,throttle:0,brake:0}}));
+  await new Promise(resolve=>setTimeout(resolve,130));
+  assert.equal(room.players.get(created.id).car.input.reverse,true);
+  assert.equal(room.players.get(created.id).car.input.throttle,0);
+  assert.equal(room.players.get(created.id).car.input.steer,-.5);
  }finally{
   ws.close();await new Promise(r=>setTimeout(r,25));
   for(const client of wss.clients)client.terminate();

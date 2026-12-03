@@ -2,19 +2,20 @@
  * event.code is a physical key, independent of OS input language (BG/EN).
  * All bindings remain local to the browser. No telemetry or remote writes. */
 export const DEFAULT_BINDINGS=Object.freeze({
- throttle:'KeyW',brake:'KeyS',left:'KeyA',right:'KeyD',
- handbrake:'Space',nitro:'ShiftLeft',focus:'KeyE',
+ throttle:'KeyW',reverse:'KeyS',left:'KeyA',right:'KeyD',brake:'Space',
+ handbrake:'KeyB',nitro:'ShiftLeft',focus:'KeyE',
  camera:'KeyC',help:'KeyH'
 });
 export const ACTION_LABELS=Object.freeze({
- throttle:'ГАЗ',brake:'СПИРАЧКА / НАЗАД',left:'НАЛЯВО',
+ throttle:'НАПРЕД / ГАЗ',brake:'СПИРАЧКА',reverse:'НАЗАД / ЗАДЕН ХОД',left:'НАЛЯВО',
  right:'НАДЯСНО',handbrake:'РЪЧНА / ДРИФТ',nitro:'НИТРО',
  focus:'FOCUS',camera:'КАМЕРА',help:'ПОМОЩ'
 });
 export const ARROW_ALIASES=Object.freeze({
- ArrowUp:'throttle',ArrowDown:'brake',ArrowLeft:'left',ArrowRight:'right'
+ ArrowUp:'throttle',ArrowDown:'reverse',ArrowLeft:'left',ArrowRight:'right'
 });
-const SLOT='dyrak-qwerty-bindings-v1';
+// Explicit WASD reverse layout; new storage key prevents stale remaps overriding it.
+const SLOT='dyrak-qwerty-bindings-v2';
 const EDITABLE=new Set(['INPUT','SELECT','TEXTAREA']);
 export function editableTarget(target){
  return !!(target&&(EDITABLE.has(target.tagName)||

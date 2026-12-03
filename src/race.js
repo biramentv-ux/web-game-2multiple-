@@ -29,6 +29,7 @@ function safeInput(value) {
   return {
     throttle: clamp(Number.isFinite(v.throttle) ? v.throttle : 0, 0, 1),
     brake: clamp(Number.isFinite(v.brake) ? v.brake : 0, 0, 1),
+    reverse: v.reverse === true,
     steer: clamp(Number.isFinite(v.steer) ? v.steer : 0, -1, 1),
     nitro: v.nitro === true,
     handbrake: v.handbrake === true,

@@ -342,3 +342,34 @@
  .keyboard-card{max-height:98dvh}
 }
 @media(prefers-reduced-motion:reduce){.keyboard-row button.listening{animation:none}}
+
+/* Dedicated reverse control on touch screens, independent of brake or steering. */
+.reverse-gear-control{
+ position:absolute;right:max(12px,env(safe-area-inset-right));
+ bottom:calc(145px + env(safe-area-inset-bottom));z-index:11;
+ display:flex;flex-direction:column;justify-content:center;align-items:center;
+ min-width:66px;width:66px;height:53px;padding:4px;
+ border:2px solid rgba(255,200,112,.82);border-radius:15px;
+ background:linear-gradient(145deg,#5b391ddb,#1c2335ed);
+ color:#fff1d2;box-shadow:0 6px 19px #000b;
+ font:900 20px/1 'Barlow Condensed',system-ui;
+ touch-action:none;pointer-events:auto;-webkit-user-select:none;user-select:none;
+}
+.reverse-gear-control small{
+ display:block;margin-top:3px;font:800 10px/1 system-ui;letter-spacing:1px;
+}
+.reverse-gear-control.active{
+ border-color:#ffe19b;background:#946225;transform:scale(.97);
+ box-shadow:0 0 17px #f4b24c8c;
+}
+@media (pointer:coarse) and (orientation:landscape) and (max-height:520px){
+ .reverse-gear-control{bottom:calc(114px + env(safe-area-inset-bottom));
+  right:max(9px,env(safe-area-inset-right));width:62px;min-width:62px;
+  height:46px;font-size:19px}
+}
+@media (pointer:coarse) and (orientation:portrait) and (max-width:420px){
+ .reverse-gear-control{bottom:calc(121px + env(safe-area-inset-bottom));height:47px;width:60px;min-width:60px}
+}
+@media (pointer:fine) and (min-width:840px){
+ .reverse-gear-control{display:none!important}
+}

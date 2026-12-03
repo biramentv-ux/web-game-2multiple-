@@ -18,7 +18,7 @@ test('names are bounded and stripped of markup/control chars', () => {
 });
 test('input controls cannot inject NaN, infinity or out-of-range values', () => {
   assert.deepEqual(safeInput({ throttle: Infinity, brake: -12, steer: 90, nitro: 'true', handbrake: true }),
-    { throttle: 0, brake: 0, steer: 1, nitro: false, handbrake: true, focus: false });
+    { throttle: 0, brake: 0, reverse: false, steer: 1, nitro: false, handbrake: true, focus: false });
 });
 test('map selectors, capacity, garage tuning and paint are validated', () => {
   assert.equal(Object.keys(MAPS).length, 6);
