@@ -101,7 +101,7 @@ function tilePayload(id,world=currentWorld()){
   const streetscape=g.source?.sourceSha256&&world.audit?.graphSha256
     ? STREETSCAPE.tile(id,{roadSourceSha:g.source.sourceSha256,
         roadGraphSha:world.audit.graphSha256}):null;
-  const packet={type:'osm_tile',cell:id,edges,realOsm:true,
+  const packet={type:'osm_tile',city:g.city,cell:id,edges,realOsm:true,
     streetscape:streetscape||{buildings:[],trees:[],lamps:[],footways:[]},
     terrain:SURFACE.tileHeights(id,16,g.tileSize),
     surveyedDecks:SURFACE.deckTrianglesForCell(id,g.tileSize),
