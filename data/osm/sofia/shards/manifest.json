@@ -1,0 +1,312 @@
+{
+  "schemaVersion": 1,
+  "kind": "verified_osm_shards",
+  "graphSha256": "d907c92a6dd962b5e85cb4c9cc892f416cbbe5e6d401ea178abcd4c6e1ba8f4f",
+  "sections": {
+    "meta": [
+      {
+        "file": "meta-000.json.gz",
+        "sha256": "9f6e6ba9abc42f2a8b7483c9ea0a64f683e378d7693a7ae9b8ec34c1e7215454",
+        "bytes": 456,
+        "items": 1
+      }
+    ],
+    "nodes": [
+      {
+        "file": "nodes-000.json.gz",
+        "sha256": "ed3373361638321f876e7cff3af966f09aaca1919564f2291a2e30d7ef4d61a5",
+        "bytes": 280921,
+        "items": 12500
+      },
+      {
+        "file": "nodes-001.json.gz",
+        "sha256": "fe161b440bbf5c9a6d950bacc088fa087917157abb0e684794d5824f390918cf",
+        "bytes": 277512,
+        "items": 12500
+      },
+      {
+        "file": "nodes-002.json.gz",
+        "sha256": "81b756946e473fa420dc7098240a6f799c8615ca01681be855cf26499ae9628a",
+        "bytes": 282269,
+        "items": 12500
+      },
+      {
+        "file": "nodes-003.json.gz",
+        "sha256": "9c2a4f633b36951b39a5878cd084a2c35c7fdc29c5c41b1a635137c6a91670b0",
+        "bytes": 285773,
+        "items": 12500
+      },
+      {
+        "file": "nodes-004.json.gz",
+        "sha256": "c128fcb8456935e115433b530c5f7007958d34a0069a5b95ca9d34c84fafd9ea",
+        "bytes": 294729,
+        "items": 12500
+      },
+      {
+        "file": "nodes-005.json.gz",
+        "sha256": "0b189d1fa81b5af3651bafd042d1fa144d0ad8edb47fa986ef45aeb3642a6ea1",
+        "bytes": 293028,
+        "items": 12500
+      },
+      {
+        "file": "nodes-006.json.gz",
+        "sha256": "1ace1ac9155bbd072ddbfe0b89501e3250f89c1fd3cffe0d2fed78b66e488d17",
+        "bytes": 287465,
+        "items": 12500
+      },
+      {
+        "file": "nodes-007.json.gz",
+        "sha256": "4fbba57ec4a86965f3f3daec2100b0b1e838aa13723d6aad6396ccb8a98f9327",
+        "bytes": 282892,
+        "items": 12500
+      },
+      {
+        "file": "nodes-008.json.gz",
+        "sha256": "7c923f2ce6b050aed6ba6b260f387b516923a9053a2d1d8e85586d8506e1c7b9",
+        "bytes": 287408,
+        "items": 12500
+      },
+      {
+        "file": "nodes-009.json.gz",
+        "sha256": "a1158565cb76d6ba0d08bcab4fa85346f66c7d11e73e6652453b31e53949c072",
+        "bytes": 284174,
+        "items": 12500
+      },
+      {
+        "file": "nodes-010.json.gz",
+        "sha256": "176a2f724e1c72deff26a51ca339845e5c55c7a8bb6691afd5b7cae0d89d00bf",
+        "bytes": 44721,
+        "items": 2022
+      }
+    ],
+    "edges": [
+      {
+        "file": "edges-000.json.gz",
+        "sha256": "f1e8b5c560d6b5f4e93c183a24f59e874828f1b1b50392c3665db0c794801a9f",
+        "bytes": 185650,
+        "items": 12000
+      },
+      {
+        "file": "edges-001.json.gz",
+        "sha256": "a17ebcabd2bd5f0974f3aec314a18028b465dfcf635e7f7cf57d4ade3dd8d4d4",
+        "bytes": 180165,
+        "items": 12000
+      },
+      {
+        "file": "edges-002.json.gz",
+        "sha256": "d69c7d7480001ecb65c3d8b3dd22e6c29a59dd24411c418da907b233b525d87c",
+        "bytes": 183823,
+        "items": 12000
+      },
+      {
+        "file": "edges-003.json.gz",
+        "sha256": "66796bffdd3512f1d5a353b897ad7b3420ad1a980bf73e8d36b7ee8e0b49d0fb",
+        "bytes": 181781,
+        "items": 12000
+      },
+      {
+        "file": "edges-004.json.gz",
+        "sha256": "3bbd2f8dff072916bce8eb0850442f0cb80490f0251881c91c98fd5eba0c5cbd",
+        "bytes": 168186,
+        "items": 12000
+      },
+      {
+        "file": "edges-005.json.gz",
+        "sha256": "de147fc23e931f41d59007b5325471158178478d4c4a3314a4d78b07abde5b54",
+        "bytes": 173507,
+        "items": 12000
+      },
+      {
+        "file": "edges-006.json.gz",
+        "sha256": "600a3b49741f52610f0e801d8e7d8bcc2492df1de5e169a406a77de9aeeaf3d1",
+        "bytes": 194483,
+        "items": 12000
+      },
+      {
+        "file": "edges-007.json.gz",
+        "sha256": "9451d0dadd51a51e694ebac8e14954e38f09c2db138428be37d067c214d9b24b",
+        "bytes": 185025,
+        "items": 12000
+      },
+      {
+        "file": "edges-008.json.gz",
+        "sha256": "84c0328e4fc6926542e8c0be144b19a7b2294f1d1be7e330d08cedb5f3404fd2",
+        "bytes": 177503,
+        "items": 12000
+      },
+      {
+        "file": "edges-009.json.gz",
+        "sha256": "93c469a1c481a3cb8cf8f19bce3646575949962e438ce444764a628da41714e4",
+        "bytes": 178229,
+        "items": 12000
+      },
+      {
+        "file": "edges-010.json.gz",
+        "sha256": "ce5a32f6dd06538895a84435783fd11d637fcf3fa83ed9ce9fa98047a8c6bff2",
+        "bytes": 206821,
+        "items": 12000
+      },
+      {
+        "file": "edges-011.json.gz",
+        "sha256": "7314bfb1d552851e6744b8efbb119ec448763aec9b26461582ea2481868a0d24",
+        "bytes": 190122,
+        "items": 12000
+      },
+      {
+        "file": "edges-012.json.gz",
+        "sha256": "c2b48cb519603e69cecd74616a23ccf946f62a080faa2e63d2274b55366b8d8a",
+        "bytes": 177228,
+        "items": 12000
+      },
+      {
+        "file": "edges-013.json.gz",
+        "sha256": "19b6a73d813ad9f5f6a0b6c700664dbbb1820dc86507e9b11d1fe47a537ab9c2",
+        "bytes": 189128,
+        "items": 12000
+      },
+      {
+        "file": "edges-014.json.gz",
+        "sha256": "d2296addd7acec032b347f6a2b38b0aaf49b8dce60897a040682a41ce6796308",
+        "bytes": 191522,
+        "items": 12000
+      },
+      {
+        "file": "edges-015.json.gz",
+        "sha256": "ec9f1bbb497c143a57fc66742c329271e4af9eb3e73066333d2d5f6cb1fe09e4",
+        "bytes": 191455,
+        "items": 12000
+      },
+      {
+        "file": "edges-016.json.gz",
+        "sha256": "93454dee8bd275d22834370e11bab0edc59326d115efba2914ea01a762ae1470",
+        "bytes": 197052,
+        "items": 12000
+      },
+      {
+        "file": "edges-017.json.gz",
+        "sha256": "f29cdf604551403b9880bf511062d4fd4c7b707db0aeb732c14004c1eec899e3",
+        "bytes": 192139,
+        "items": 12000
+      },
+      {
+        "file": "edges-018.json.gz",
+        "sha256": "420a771e6c5585fdeef11b0df990a48f28d3d39e78a4e51d4de278af36c2d2cd",
+        "bytes": 191675,
+        "items": 12000
+      },
+      {
+        "file": "edges-019.json.gz",
+        "sha256": "06d766b1a2b2230347228bc7389538afcd862aff4a6fad9e3d57379cda27e267",
+        "bytes": 178234,
+        "items": 11988
+      }
+    ],
+    "tiles": [
+      {
+        "file": "tiles-000.json.gz",
+        "sha256": "c1e5ee908b0567e211028fae79a670b4f1abde146e311fecbeba03acc7282159",
+        "bytes": 94485,
+        "items": 100
+      },
+      {
+        "file": "tiles-001.json.gz",
+        "sha256": "e7d7aaf64be0873291c5b589722cac99dd12dc2a19c2bd217be802c9267cca96",
+        "bytes": 88855,
+        "items": 100
+      },
+      {
+        "file": "tiles-002.json.gz",
+        "sha256": "7c4e4fb412cbc233974457fd918c92f1ee74224e9adab014aa819de6615db8b8",
+        "bytes": 87574,
+        "items": 100
+      },
+      {
+        "file": "tiles-003.json.gz",
+        "sha256": "41f4964b2397824d64811b817e78ee429ecf600016d124b4b370cf6e55ec4348",
+        "bytes": 67808,
+        "items": 100
+      },
+      {
+        "file": "tiles-004.json.gz",
+        "sha256": "651f263140fc8e995ce2d080a91c05939d85057bc465098b41bc2863ae735eb7",
+        "bytes": 82601,
+        "items": 100
+      },
+      {
+        "file": "tiles-005.json.gz",
+        "sha256": "b824f9da46d69cbae18ba06a1fc5052fd2c986a89548366f3a691c3c3878089c",
+        "bytes": 41696,
+        "items": 100
+      },
+      {
+        "file": "tiles-006.json.gz",
+        "sha256": "ecd1ca062582b2767117cad1874a3a4601448a85ac698098a1c21c3bd21d9476",
+        "bytes": 43083,
+        "items": 100
+      },
+      {
+        "file": "tiles-007.json.gz",
+        "sha256": "cfbac6c8fa74463d815ac9f730587ab8bb25889ae3e347968d706f4e209bacb4",
+        "bytes": 35253,
+        "items": 100
+      },
+      {
+        "file": "tiles-008.json.gz",
+        "sha256": "bf9d0785c4e9944d89d6e8226fde070a08d31684482a33d18ea1be34af8ffe6d",
+        "bytes": 33411,
+        "items": 100
+      },
+      {
+        "file": "tiles-009.json.gz",
+        "sha256": "9d0db0280b08e7c5a82da7825a4833b30d55b5e19d9690cd2f5b12d083d55f42",
+        "bytes": 20858,
+        "items": 100
+      },
+      {
+        "file": "tiles-010.json.gz",
+        "sha256": "5167f96533e0fa31adf416d59a97f960f9baedfdbbab1d7e48455c21cb78891f",
+        "bytes": 9076,
+        "items": 100
+      },
+      {
+        "file": "tiles-011.json.gz",
+        "sha256": "6a80f87e4991f485e26f1d9f520141e1c5aba492b990aa2c84bbc220aa465f57",
+        "bytes": 880,
+        "items": 19
+      }
+    ],
+    "restrictions": [
+      {
+        "file": "restrictions-000.json.gz",
+        "sha256": "fdd76ed3b0dd41e5903ab0d558114b065e404809ce14e920b0d617ef4fbb1e6a",
+        "bytes": 19992,
+        "items": 1000
+      },
+      {
+        "file": "restrictions-001.json.gz",
+        "sha256": "cb1f6863b73996ec2093ef5db677342b42a2b41560fe5c183508123cc26c8542",
+        "bytes": 18078,
+        "items": 970
+      }
+    ],
+    "connectivity": [
+      {
+        "file": "connectivity-000.json.gz",
+        "sha256": "34dbe97704d2afabf3f3160884a97337751da579ec7b169a3528defb5506f25b",
+        "bytes": 1263,
+        "items": 73
+      }
+    ]
+  },
+  "unsupportedRestrictions": [],
+  "unsupportedConnectivity": [
+    "16184482"
+  ],
+  "expected": {
+    "nodes": 127022,
+    "edges": 239988,
+    "tiles": 1119,
+    "restrictions": 1970,
+    "connectivity": 73
+  }
+}

@@ -113,5 +113,8 @@
       "reachable": true,
       "edges": 376
     }
-  ]
+  ],
+  "shardManifestSha256": "0d1e8f7c2d55e85b4c822bc077754da9c274ff059563fe5cd745c4a2e4dc1595",
+  "shardFiles": 47,
+  "shardedRuntime": true
 }
