@@ -51,3 +51,10 @@ Settings → Pages → Source: GitHub Actions. See
 [`docs/GITHUB_PAGES_RACING_BG.md`](docs/GITHUB_PAGES_RACING_BG.md) for QR invites,
 CORS, the exact asset base, deployment checks, and mobile acceptance limits.
 No DNS changes are required.
+
+## Четири етапа за градска графика, AI трафик и физика
+
+Проверен glTF Transform CarConcept LOD (−49,06% триъгълници), ограничен визуален
+BVH за София/Пловдив, Yuka OSM трафик с 6 m дистанция, GPU-адаптивен Bloom
+и независим Rapier/OBB контакт аудит. Използвайте npm run qa:four-stages.
+Подробни критерии и ограничения: docs/FOUR_STAGE_CITY_UPGRADE_BG.md.
