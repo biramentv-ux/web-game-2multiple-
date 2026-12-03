@@ -3,7 +3,7 @@
 const {
   MAPS, TUNINGS, PAINTS, DEFAULT_MAP_ID, CHECKPOINT_ANGLES, resolveMap,
   safeMapId, safeTune, safePaint, pointOnTrack, tangentOnTrack,
-  spawnPosition, distanceToRoad, checkpointPosition, worldForMap
+  spawnPosition, distanceToRoad, checkpointPosition, worldForMap, safeDistrictId
 } = require('./maps');
 
 const { stepVehicle } = require('./vehicle_engine');
@@ -37,14 +37,15 @@ function safeInput(value) {
     focus: v.focus === true
   };
 }
-function makePlayer(id, name, slot, mapId = DEFAULT_MAP_ID, paint, tune, vehicle, upgrades) {
+function makePlayer(id, name, slot, mapId = DEFAULT_MAP_ID, paint, tune, vehicle, upgrades,district='Center') {
   mapId = safeMapId(mapId);
-  const pos = spawnPosition(mapId, slot);
+  const districtId=safeDistrictId(mapId,district);
+  const pos = spawnPosition(mapId, slot, districtId||'Center');
   const paintId = safePaint(paint, slot);
   const tuneId = safeTune(tune);
   const loadout = safeLoadout(vehicle, upgrades);
   return {
-    id, name: safeName(name), slot, mapId, paint: paintId, tune: tuneId, ...loadout,
+    id, name: safeName(name), slot, mapId, districtId, paint: paintId, tune: tuneId, ...loadout,
     color: PAINTS[paintId], ...pos, massKg: MASS_KG, speed: 0, nitro: 100, damage: 0,
     vx: 0, vz: 0, yawRate: 0, wheelAngle: 0, slip: 0, focus: 100, gear: 1, rpm: 950,
     impact: 0, heat: 0, bustProgress: 0, busted: false,
@@ -52,9 +53,9 @@ function makePlayer(id, name, slot, mapId = DEFAULT_MAP_ID, paint, tune, vehicle
     distanceM: 0, raceTimeMs: null, checkpoint: 0, finishedAt: null, input: safeInput()
   };
 }
-function resetPlayer(player, mapId = player.mapId) {
+function resetPlayer(player, mapId = player.mapId,district=player.districtId||'Center') {
   Object.assign(player, makePlayer(
-    player.id, player.name, player.slot, mapId, player.paint, player.tune, player.vehicle, player.upgrades
+    player.id, player.name, player.slot, mapId, player.paint, player.tune, player.vehicle, player.upgrades,district
   ));
 }
 function stepPlayer(p, dt, map = resolveMap(p.mapId), atmosphere = null) {
@@ -95,10 +96,10 @@ function publicPlayer(p) {
     ...publicSuspension(p)
   };
 }
-function createNPCs(mapOrId, mode = 'circuit') {
+function createNPCs(mapOrId, mode = 'circuit',district='Center') {
   const map = typeof mapOrId === 'string' ? resolveMap(mapOrId) : mapOrId;
   const real=worldForMap(map.id);
-  const traffic = real ? OSM_TRAFFIC.createTraffic(real.currentWorld(),8,citySurface(map)) : map.id === CITY_ID ? Array.from({ length: 8 }, (_, i) => makeCityTraffic(i)) : Array.from({ length: 5 }, (_, i) => {
+  const traffic = real ? OSM_TRAFFIC.createTraffic(real.currentWorld(),8,citySurface(map),district) : map.id === CITY_ID ? Array.from({ length: 8 }, (_, i) => makeCityTraffic(i)) : Array.from({ length: 5 }, (_, i) => {
     const angle = (i * TAU / 5 + .65) % TAU;
     const pos = pointOnTrack(map, angle);
     return { id: 'traffic-' + i, kind: 'traffic', angle, speed: 14 + i * 2,

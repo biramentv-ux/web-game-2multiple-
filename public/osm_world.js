@@ -6,6 +6,7 @@ import {lightingState} from '/sofia_lighting.js';
 import {populateUrbanTile} from '/sofia_city_assets.js';
 import {cityDetailPolicy} from '/sofia_urban_policy.js';
 import {createCityBvh} from '/sofia_bvh.js';
+import {generateCityOsmFeatures} from '/city_osm_features.js';
 
 // Only original OSM segments are rendered. Elevations are Copernicus GLO-30
 // DSM previews, not engineering/surveyed road-deck heights. Bridge/tunnel
@@ -152,6 +153,10 @@ function makeTile(data){
   road.receiveShadow=true;group.userData.osmRoadSurface=road;group.add(road);
   const paint=roadPaint(data,surface.height);
   if(paint)group.add(paint);
+  // Only provenance-verified OSM nodes/ways. Never draw unknown bridge decks.
+  const cityFeatures=generateCityOsmFeatures(data,surface.height,{quality:activeQuality,
+    mobile:typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches});
+  group.add(cityFeatures);
   // Map geometry is sourced from the SAME Geofabrik OSM snapshot. Visual
   // building heights without OSM height tags are intentionally approximate.
   const streets=generateStreetFeatures(data,surface.height,{
@@ -294,7 +299,7 @@ export function radarRoadSegments(x,z,range=170,maxSegments=1500){
   const dz=Math.max(0,Math.max(Math.min(az,bz)-z,z-Math.max(az,bz)));
   if(dx*dx+dz*dz>rangeSq)continue;
   seen.add(uniq);
-  out.push([ax,az,bx,bz,width,flag||layer!==0?1:0]);
+  out.push([ax,az,bx,bz,width,flag===1?1:flag===2?2:layer!==0?3:0]);
   if(out.length>=maxSegments)return out;
  }
  return out;

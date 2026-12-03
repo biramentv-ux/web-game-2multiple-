@@ -6,6 +6,7 @@ const SURFACE=require('./plovdiv_surface');
 // No measured Plovdiv lane surveys have been licensed/imported.
 const LANES={cellGeometry:()=>[]};
 const STREETSCAPE=require('./plovdiv_streetscape');
+const CITY_FEATURES=require('./urban_features');
 const FILE=path.join(__dirname,'..','..','data','osm','plovdiv','road_network.json.gz');
 let instance=null;
 function loadWorld(file=FILE){
@@ -56,7 +57,10 @@ function meta(world=currentWorld()){
   const g=world.graph;
   return {city:g.city,origin:g.origin,tileSize:g.tileSize,source:g.source,
     tiles:Object.keys(g.tiles).length,roads:g.edges.length,
-    verticalStatus:g.verticalStatus,signalStatus:g.signalStatus};
+    verticalStatus:g.verticalStatus,signalStatus:g.signalStatus,
+    cityFeatures:world.audit?.graphSha256&&g.source?.sourceSha256?
+      CITY_FEATURES.stats(g.city,{roadSourceSha:g.source.sourceSha256,
+       roadGraphSha:world.audit.graphSha256}):null};
 }
 function tileId(x,z,world=currentWorld()){return key(x,z,world?.graph.tileSize||512);}
 function tileAround(x,z,radius=1,world=currentWorld()){
@@ -103,6 +107,9 @@ function tilePayload(id,world=currentWorld()){
         roadGraphSha:world.audit.graphSha256}):null;
   const packet={type:'osm_tile',city:g.city,cell:id,edges,realOsm:true,
     streetscape:streetscape||{buildings:[],trees:[],lamps:[],footways:[]},
+    urbanFeatures:world.audit?.graphSha256&&g.source?.sourceSha256?
+      CITY_FEATURES.tile(g.city,id,{roadSourceSha:g.source.sourceSha256,
+       roadGraphSha:world.audit.graphSha256}):null,
     terrain:SURFACE.tileHeights(id,16,g.tileSize),
     surveyedDecks:SURFACE.deckTrianglesForCell(id,g.tileSize),
     surveyedUndersides:SURFACE.undersideTrianglesForCell(id,g.tileSize),
@@ -153,9 +160,9 @@ function nearestRoadPoint(x,z,world=currentWorld()){
     width:selected?.width||6,kind:'osm',osmId:selected?.osmId,
     bridge:!!selected?.bridge,layer:selected?.layer||0};
 }
-function spawnPosition(slot,world=currentWorld()){
+function spawnPosition(slot,world=currentWorld(),district='Center'){
   if(!world?.spawnPoints?.length)throw Error('No verified Plovdiv road spawns');
-  return {...world.spawnPoints[slot%world.spawnPoints.length]};
+  return require('./district_spawns').spawn(world,slot,district);
 }
 function sendInterest(ws,x,z,sendFn,world=currentWorld(),radius=1){
   if(!world||!ws)return;

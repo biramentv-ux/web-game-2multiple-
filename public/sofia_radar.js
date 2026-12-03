@@ -4,7 +4,7 @@ export function radarPosition(x,z,center,heading=0,scale=1){
  const s=Math.sin(heading),c=Math.cos(heading);
  return [dx*c-dz*s,-(dx*s+dz*c)].map(v=>v===0?0:v*scale);
 }
-export function drawSofiaRadar(canvas,cars,myId,roads=[]){
+export function drawSofiaRadar(canvas,cars,myId,roads=[],city='Sofia'){
  if(!canvas)return;
  const ctx=canvas.getContext('2d');
  if(!ctx)return;
@@ -14,7 +14,7 @@ export function drawSofiaRadar(canvas,cars,myId,roads=[]){
  const self=cars.find(c=>c.id===myId);
  if(!self||!Number.isFinite(self.x)||!Number.isFinite(self.z)){
   ctx.fillStyle='#6791a6';ctx.font='12px system-ui';ctx.textAlign='center';
-  ctx.fillText('СОФИЯ • OSM',w/2,h/2);return;
+  ctx.fillText(city==='Plovdiv'?'ПЛОВДИВ • OSM':'СОФИЯ • OSM',w/2,h/2);return;
  }
  const scale=Math.min(w,h)/320,heading=Number(self.yaw)||0;
  const xy=(x,z)=>{
@@ -29,8 +29,11 @@ export function drawSofiaRadar(canvas,cars,myId,roads=[]){
   if(Math.max(x0,x1)<-20||Math.min(x0,x1)>w+20||
     Math.max(z0,z1)<-20||Math.min(z0,z1)>h+20)continue;
   ctx.lineWidth=Math.max(1.2,Math.min(7,(width||6)*scale));
-  ctx.strokeStyle=flag?'#52616a':'#34576b';
+  // Explicit OSM bridge/tunnel flags, not invented deck elevations.
+  ctx.strokeStyle=flag===1?'#b9a371':flag===2?'#8a85bc':flag?'#52616a':'#34576b';
+  ctx.setLineDash?.(flag===2?[4,4]:[]);
   ctx.beginPath();ctx.moveTo(x0,z0);ctx.lineTo(x1,z1);ctx.stroke();
+  ctx.setLineDash?.([]);
  }
  for(const car of cars){
   if(car.id===myId||!Number.isFinite(car.x)||!Number.isFinite(car.z))continue;
@@ -47,5 +50,5 @@ export function drawSofiaRadar(canvas,cars,myId,roads=[]){
  ctx.strokeStyle='#6799a9aa';ctx.lineWidth=1;
  ctx.strokeRect(4.5,4.5,w-9,h-9);
  ctx.fillStyle='#bad9e6';ctx.font='bold 10px sans-serif';ctx.textAlign='left';
- ctx.fillText('SOFIA • REAL OSM',9,16);
+ ctx.fillText(city==='Plovdiv'?'PLOVDIV • REAL OSM':'SOFIA • REAL OSM',9,16);
 }

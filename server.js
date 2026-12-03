@@ -18,7 +18,7 @@ const {
 } = require('./src/race');
 const {
   MAPS, TUNINGS, PAINTS, CITY_GRAPH, DEFAULT_MAP_ID, MIN_PLAYERS, MAX_PLAYERS,
-  resolveMap, safeMapId, safeCapacity, safeTune, safePaint, safeMode, worldForMap
+  resolveMap, safeMapId, safeCapacity, safeTune, safePaint, safeMode, worldForMap, safeDistrictId
 } = require('./src/maps');
 
 const { VEHICLES, PARTS, PRICES, careerReward, safeLoadout } = require('./src/garage');
@@ -64,7 +64,8 @@ function broadcast(room, payload) {
 function roomPublic(room) {
   return {
     type: 'room', code: room.code, status: room.status,
-    hostId: room.hostId, mapId: room.mapId, maxPlayers: room.maxPlayers, mode: room.mode,
+    hostId: room.hostId, mapId: room.mapId, districtId:room.districtId,
+    maxPlayers: room.maxPlayers, mode: room.mode,
     laps: modeInfo(room.mode).laps ?? resolveMap(room.mapId).laps,
     countdownUntil: room.countdownUntil, raceStartAt: room.raceStartAt,
     winnerId: room.winnerId, results: room.results || [],
@@ -323,8 +324,9 @@ wss.on('connection', (ws, req) => {
       leave(ws);
       const code = nextCode(), mapId = safeMapId(data.mapId), maxPlayers = safeCapacity(data.maxPlayers);
       const mode = resolveMap(mapId).realWorld===true?'explore':safeMode(data.mode);
+      const districtId=safeDistrictId(mapId,data.districtId);
       const room = {
-        code, hostId: ws.id, mapId, maxPlayers, mode, players: new Map(), npcs: [],
+        code, hostId: ws.id, mapId, districtId, maxPlayers, mode, players: new Map(), npcs: [],
         status: 'waiting', countdownUntil: null, winnerId: null,
         results: [], raceNumber: 0, raceStartAt: null,
         atmosphere:safeAtmosphere(data.atmosphere),atmosphereSetAt:Date.now(),
@@ -332,7 +334,7 @@ wss.on('connection', (ws, req) => {
       };
       rooms.set(code, room);
       const entry={ws,resumeToken:newResumeToken(),detachedUntil:null,
-        car:makePlayer(ws.id,safeName(data.name),0,mapId,data.paint,data.tune,data.vehicle,data.upgrades)};
+        car:makePlayer(ws.id,safeName(data.name),0,mapId,data.paint,data.tune,data.vehicle,data.upgrades,districtId)};
       room.players.set(ws.id,entry);
       ws.room=room;
       welcome(ws,room,entry);
@@ -351,7 +353,7 @@ wss.on('connection', (ws, req) => {
       if (slot === -1) return send(ws, { type: 'error', message: 'Няма свободни места.' });
       leave(ws);
       const entry={ws,resumeToken:newResumeToken(),detachedUntil:null,
-        car:makePlayer(ws.id,safeName(data.name),slot,room.mapId,data.paint,data.tune,data.vehicle,data.upgrades)};
+        car:makePlayer(ws.id,safeName(data.name),slot,room.mapId,data.paint,data.tune,data.vehicle,data.upgrades,room.districtId)};
       room.players.set(ws.id,entry);
       ws.room=room;
       room.lastActive=Date.now();
@@ -381,6 +383,7 @@ wss.on('connection', (ws, req) => {
       }
       const previousMap=room.mapId;
       room.maxPlayers = capacity; room.mapId = safeMapId(data.mapId);
+      room.districtId=safeDistrictId(room.mapId,data.districtId);
       room.mode = resolveMap(room.mapId).realWorld===true?'explore':safeMode(data.mode);
       if(previousMap!==room.mapId)for(const player of room.players.values()){
         if(player.ws){player.ws.osmManifestSent=false;player.ws.osmSeen=new Set();}
@@ -389,7 +392,7 @@ wss.on('connection', (ws, req) => {
         room.atmosphere=safeAtmosphere(data.atmosphere);
         room.atmosphereSetAt=Date.now();
       }
-      for (const entry of room.players.values()) resetPlayer(entry.car, room.mapId);
+      for (const entry of room.players.values()) resetPlayer(entry.car, room.mapId,room.districtId);
       broadcast(room, roomPublic(room));
       return;
     }
@@ -408,8 +411,8 @@ wss.on('connection', (ws, req) => {
       if (room.hostId !== ws.id) return send(ws, { type: 'error', message: 'Само домакинът стартира състезанието.' });
       if (room.players.size < MIN_PLAYERS && room.mode!=='explore') return send(ws, { type: 'error', message: 'Нужни са поне двама играчи.' });
       if (room.status !== 'waiting') return;
-      for (const entry of room.players.values()) resetPlayer(entry.car, room.mapId);
-      room.npcs = createNPCs(room.mapId, room.mode);
+      for (const entry of room.players.values()) resetPlayer(entry.car, room.mapId,room.districtId);
+      room.npcs = createNPCs(room.mapId, room.mode,room.districtId);
       room.status = 'countdown';
       room.winnerId = null; room.results=[]; room.raceNumber++;
       room.raceStartAt=null;
@@ -423,7 +426,7 @@ wss.on('connection', (ws, req) => {
       if (room.hostId !== ws.id || room.status !== 'finished') return;
       room.status = 'waiting'; room.countdownUntil = null; room.winnerId = null;
       room.raceStartAt=null; room.results=[]; room.npcs = [];
-      for (const entry of room.players.values()) resetPlayer(entry.car, room.mapId);
+      for (const entry of room.players.values()) resetPlayer(entry.car, room.mapId,room.districtId);
       broadcast(room, roomPublic(room));
     }
   });
