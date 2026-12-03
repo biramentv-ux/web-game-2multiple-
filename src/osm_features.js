@@ -37,9 +37,14 @@ function parseOsmXml(xml){
       lon=Number(attribute(match[1],'lon'));
     if(!id||!Number.isFinite(lat)||!Number.isFinite(lon))continue;
     nodes.set(id,{lat,lon});
-    if(match[2]&&/\bhighway="traffic_signals"/.test(match[2]))continue;
-    if(match[2]&&/<tag\s+[^>]*k="highway"[^>]*v="traffic_signals"/.test(match[2]))
-      signals.push({lat,lon});
+    if(match[2]){
+      for(const tag of match[2].matchAll(/<tag\b([^>]*?)\/?\s*>/g)){
+        if(attribute(tag[1],'k')==='highway'&&
+           attribute(tag[1],'v')==='traffic_signals'){
+          signals.push({lat,lon});break;
+        }
+      }
+    }
   }
   const ways=[];
   for(const match of xml.matchAll(/<way\b[^>]*>([\s\S]*?)<\/way>/g)){
