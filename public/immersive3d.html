@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="bg">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#081321">
+  <meta name="description" content="Dyrak Racing, отделен фотореалистичен 3D изглед на София и Пловдив чрез Google Maps JavaScript 3D.">
+  <title>Градски 3D преглед | Dyrak Racing</title>
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/immersive3d.css">
+</head>
+<body>
+  <header class="view-header">
+    <a class="back" href="/" aria-label="Назад към Dyrak Racing">‹ ИГРАЙ DYRAK RACING</a>
+    <div class="brand"><strong>DYRAK <span>RACING</span></strong><small>ВИЗУАЛЕН РЕЖИМ · 3D ГРАДОВЕ</small></div>
+  </header>
+  <main>
+    <section class="intro">
+      <span class="eyebrow">GOOGLE MAPS 3D · САМО ВИЗУАЛИЗАЦИЯ</span>
+      <h1>Погледни града <em>отвисоко.</em></h1>
+      <p>Разгледай София и Пловдив в отделен фотореалистичен 3D изглед, когато Google Maps JavaScript API е активиран и има покритие. Без промяна на улици, физика, автомобили или мултиплейър.</p>
+    </section>
+    <div class="layout">
+      <aside class="panel" aria-label="Управление на 3D прегледа">
+        <div class="tag">🗺️ ГРАДСКИ ПРЕГЛЕД</div>
+        <label for="viewer-city">Град</label>
+        <select id="viewer-city">
+          <option value="sofia">София</option>
+          <option value="plovdiv">Пловдив</option>
+        </select>
+        <label for="viewer-district">Район</label>
+        <select id="viewer-district"><option value="Center">Център</option></select>
+        <label for="viewer-mode">Изглед</label>
+        <select id="viewer-mode">
+          <option value="HYBRID">Фотореалистичен с надписи</option>
+          <option value="SATELLITE">Фотореалистичен без надписи</option>
+          <option value="ROADMAP">Картографски 3D</option>
+        </select>
+        <p id="viewer-status" class="status" role="status" aria-live="polite">Проверка на достъпа…</p>
+        <button id="viewer-start" class="primary" type="button" disabled>▶ СТАРТИРАЙ GOOGLE 3D</button>
+        <button id="viewer-stop" class="secondary" type="button" disabled>■ СПРИ 3D ПРЕГЛЕДА</button>
+        <p class="note"><strong>Важно:</strong> Натискането на „Стартирай“ може да доведе до таксуване в Google Cloud. Безплатен демонстрационен ключ и скрито зареждане няма.</p>
+        <a class="backline" href="/">← Върни се към безплатната OSM игра</a>
+      </aside>
+      <section class="viewport" aria-label="Google Maps 3D">
+        <div id="viewer-host" class="viewer-host">
+          <div class="placeholder">
+            <div class="wire" aria-hidden="true">⌁</div>
+            <strong>3D изгледът е изключен</strong>
+            <span>Платените Google данни се зареждат само след изрично включване.</span>
+          </div>
+        </div>
+        <div class="viewport-note">Преглед на град. Не е игра с Google карта и не предоставя функции за шофиране.</div>
+      </section>
+    </div>
+    <footer>
+      <p>Източник на 3D картата: Google Maps. Логото и атрибуциите се показват от оригиналния Google Maps компонент. Покритието на 3D сгради варира по райони.</p>
+      <p>Използването на Google Maps се регулира от <a href="https://maps.google.com/help/terms_maps/" target="_blank" rel="noopener noreferrer">условията на Google Maps</a> и <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">политиката за поверителност на Google</a>. Dyrak Racing не извлича, съхранява или препубликува Google 3D модели.</p>
+      <p>За нови проекти с EEA billing account директният <strong>Map Tiles API: Photorealistic 3D Tiles</strong> е недостъпен. Тази страница използва отделната, официално препоръчана услуга <strong>Maps JavaScript API: 3D Maps</strong> при разрешено активиране.</p>
+    </footer>
+  </main>
+  <script type="module" src="/immersive3d.js"></script>
+</body>
+</html>
