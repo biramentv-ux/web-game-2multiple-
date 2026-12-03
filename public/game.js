@@ -5,6 +5,7 @@ import {attachOsmScene,acceptOsmTile,forgetOsmTiles} from '/osm_world.js';
 import { createCareerUI } from '/career.js';
 import { apiUrl, wsUrl, shareUrl, isNativeBuild } from '/runtime.js';
 import { createNetworkMeter, readGamepad, extrapolateCar, createAdaptiveQuality } from '/mobile.js';
+import { createTouchControls,mergeDrivingInput } from '/touch_controls.js';
 import { createRacingAudio } from '/audio.js';
 import { createSettings } from '/settings.js';
 import { createAtmosphere, readAtmosphere, progressedHour } from '/atmosphere.js';
@@ -26,7 +27,7 @@ function showSofiaAttribution(visible){
     const cop=document.createElement('a');cop.href='https://registry.opendata.aws/copernicus-dem/';
     cop.target='_blank';cop.rel='noopener noreferrer';cop.textContent='Copernicus DEM GLO-30';cop.style.color='#99d9ff';
     container.append(osm,document.createTextNode(' | '),cop,
-      document.createTextNode(' · © DLR / Airbus, European Union / ESA · DSM only; bridges unverified'));
+      document.createTextNode(' · © DLR / Airbus, EU / ESA · OSM очертания на сгради/дървета; височините без OSM данни са приблизителни; мостовете без измервания са блокирани'));
     document.body.append(container);
   }
   container.hidden=!visible;
@@ -55,6 +56,9 @@ async function loadMaps() {
   for (const item of data.maps) mapCatalog[item.id] = item;
   const sofiaButton=document.querySelector('[data-map="sofia-osm"]');
   if(sofiaButton)sofiaButton.hidden=!data.maps.some(m=>m.id==='sofia-osm');
+  // The actual imported streets, not the stylized placeholder circuit, are
+  // the default for new unjoined visitors who requested Sofia.
+  if(sofiaButton&&!sofiaButton.hidden&&!room)selectMap('sofia-osm');
   if (data.cityGraph && data.cityGraph.mapId === 'metro-core') cityGraph = data.cityGraph;
 }
 function getMap(id) { return mapCatalog[id] || FALLBACK_TRACK; }
@@ -200,13 +204,16 @@ function showStage() {
   $('room-cycle').checked=room.atmosphere?.cycle===true;
   for(const id of ['room-weather','room-time','room-cycle','apply-atmosphere'])
     $(id).disabled=!hostControls;
-  $('waiting-message').textContent = players.length >= 2
+  const soloDrive=room.mode==='explore'&&players.length>=1;
+  $('waiting-message').textContent = soloDrive
+    ? 'Свободно шофиране: стартирай сам или покани приятели.'
+    : players.length >= 2
     ? (room.hostId === myId
       ? 'Готови сте! Може да започнете или да поканите още хора.'
       : 'Свързани сте. Изчакване домакинът да стартира.')
     : 'Изчакване на още поне един играч...';
-  $('start').disabled = players.length < 2 || room.hostId !== myId;
-  $('start').textContent = room.hostId === myId ? 'СТАРТИРАЙ СЪСТЕЗАНИЕТО →' : 'ИЗЧАКВАНЕ НА ДОМАКИНА';
+  $('start').disabled = (players.length < 2&&!soloDrive) || room.hostId !== myId;
+  $('start').textContent = room.hostId === myId ? (soloDrive?'🚗 ЗАПОЧНИ ШОФИРАНЕТО →':'СТАРТИРАЙ СЪСТЕЗАНИЕТО →') : 'ИЗЧАКВАНЕ НА ДОМАКИНА';
   $('race-map').textContent = 'DYRAK // ' + map.name;
   $('hud-mode').textContent=room.status==='finished'?'FINISH':
     room.status==='countdown'?'GET READY':(modeLabel[room.mode]||'CIRCUIT RACE');
@@ -432,19 +439,14 @@ $('tilt').addEventListener('click', async () => {
   } catch { toast('Няма наличен сензор за наклон.'); }
 });
 window.addEventListener('deviceorientation', updateTilt);
-for (const button of document.querySelectorAll('[data-control]')) {
-  const key = button.dataset.control;
-  const set = (value, event) => {
-    if (event) event.preventDefault();
-    if (key in pressed) pressed[key] = value;
-    button.classList.toggle('active', value);
-  };
-  button.addEventListener('pointerdown', event => {
-    button.setPointerCapture(event.pointerId);
-    set(true, event);
-  });
-  for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) button.addEventListener(name, event => set(false, event));
-}
+const touchControls=createTouchControls({wheel:$('steer-wheel'),
+  buttons:[...document.querySelectorAll('[data-control]')]});
+$('steer-wheel').addEventListener('keydown',event=>{
+  if(!['ArrowLeft','ArrowRight'].includes(event.key))return;
+  event.preventDefault();
+  const button=document.querySelector('[data-control="'+(event.key==='ArrowLeft'?'left':'right')+'"]');
+  button?.focus();
+});
 const keyboard = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'throttle', KeyW: 'throttle', ArrowDown: 'brake', KeyS: 'brake', ShiftLeft: 'nitro', ShiftRight: 'nitro', Space: 'handbrake', KeyE: 'focus' };
 const keyStates = new Set();
 function keyboardChange(event, down) {
@@ -453,7 +455,7 @@ function keyboardChange(event, down) {
   if (down) keyStates.add(event.code); else keyStates.delete(event.code);
   for (const key of Object.keys(pressed)) {
     const keyboardActive = Object.entries(keyboard).some(([code, name]) => name === key && keyStates.has(code));
-    pressed[key] = keyboardActive || document.querySelector('[data-control="' + key + '"].active') !== null;
+    pressed[key] = keyboardActive;
   }
 }
 window.addEventListener('keydown', e => keyboardChange(e, true));
@@ -461,7 +463,10 @@ window.addEventListener('keyup', e => keyboardChange(e, false));
 window.addEventListener('blur', () => {
   keyStates.clear();
   for (const key of Object.keys(pressed)) pressed[key] = false;
-  document.querySelectorAll('[data-control]').forEach(el => el.classList.remove('active'));
+  touchControls.reset();
+});
+document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='hidden')touchControls.reset();
 });
 setInterval(() => {
   if (!room || !socket || socket.readyState!==WebSocket.OPEN) return;
@@ -469,15 +474,7 @@ setInterval(() => {
   $('gamepad-status').textContent=pad?'GAMEPAD: ON':'GAMEPAD: --';
   send({
     type: 'input', seq:++inputSequence,
-    input: {
-      throttle: Math.max(pressed.throttle?1:0,pad?.throttle||0),
-      brake: Math.max(pressed.brake?1:0,pad?.brake||0),
-      steer: pressed.left?-1:pressed.right?1:
-        (Math.abs(pad?.steer||0)>.1?pad.steer:tiltEnabled?tiltSteer:0),
-      nitro: pressed.nitro||!!pad?.nitro,
-      handbrake: pressed.handbrake||!!pad?.handbrake,
-      focus: pressed.focus||!!pad?.focus
-    }
+    input: mergeDrivingInput({keys:pressed,touch:touchControls.read(),pad,tiltEnabled,tiltSteer})
   });
   if (room.status === 'countdown') {
     const sec = Math.max(0, Math.ceil((room.countdownUntil - Date.now()) / 1000));
@@ -709,6 +706,7 @@ function renderCars(dt) {
     const prediction=extrapolateCar(car,performance.now()-lastSnapshotAt);
     node.position.x+=(prediction.x-node.position.x)*blend;
     node.position.z+=(prediction.z-node.position.z)*blend;
+    if(Number.isFinite(car.y))node.position.y+=(car.y-node.position.y)*blend;
     const deltaAngle = Math.atan2(Math.sin(car.yaw - node.rotation.y), Math.cos(car.yaw - node.rotation.y));
     node.rotation.y += deltaAngle * blend;
     animateCarModel(node, car, dt, roadClock);
@@ -747,10 +745,14 @@ function frame(time) {
   const focus = new THREE.Vector3();
   if (self && room && ['racing', 'countdown', 'finished'].includes(room.status)) {
     const yaw = self.rotation.y;
-    const far = cameraMode === 2 ? 3 : cameraMode === 1 ? 22 : 15;
-    const up = cameraMode === 2 ? 2.5 : cameraMode === 1 ? 12 : 7;
-    desired.set(self.position.x - Math.sin(yaw) * far, up, self.position.z - Math.cos(yaw) * far);
-    focus.set(self.position.x + Math.sin(yaw) * 9, 1.35, self.position.z + Math.cos(yaw) * 9);
+    // Shorter road-following camera in real Sofia: prevent a 15m chase camera
+    // from drifting behind dense, correctly positioned OSM buildings.
+    const realCity=TRACK.realWorld===true;
+    const far = cameraMode === 2 ? 3 : cameraMode === 1 ? 22 : realCity?8.5:15;
+    const up = cameraMode === 2 ? 2.5 : cameraMode === 1 ? 12 : realCity?4.8:7;
+    desired.set(self.position.x - Math.sin(yaw) * far, self.position.y+up, self.position.z - Math.cos(yaw) * far);
+    const ahead=realCity?5:9;
+    focus.set(self.position.x + Math.sin(yaw) * ahead, self.position.y+1.45, self.position.z + Math.cos(yaw) * ahead);
     const stats = latestCars.find(car => car.id === myId);
     if (stats) {
       const blur = Math.min(1, Math.abs(stats.speed || 0) / 70);

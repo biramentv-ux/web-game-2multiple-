@@ -11,7 +11,7 @@
   <title>Dyrak Racing | Multiplayer</title>
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="icon" href="/icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="/styles.css">
+  <link rel="stylesheet" href="/styles.css?v=0.10.1">
   <script type="importmap">{"imports":{"three":"/vendor/three.module.js","three/addons/":"/vendor/addons/"}}</script>
 </head>
 <body>
@@ -20,7 +20,7 @@
     <div class="grain" aria-hidden="true"></div>
     <div class="topbar">
       <div class="brand"><span class="brand-glyph">D<span>R</span></span><div><strong>DYRAK<span>RACING</span></strong><small>MULTIPLAYER // STREET SERIES</small></div></div>
-      <div class="top-right"><span id="network" class="net"><span class="net-dot"></span> СВЪРЗВАНЕ</span><span class="build-label">ALPHA 0.9 / SOFIA 3D TEST</span></div>
+      <div class="top-right"><span id="network" class="net"><span class="net-dot"></span> СВЪРЗВАНЕ</span><span class="build-label">ALPHA 0.10 / REAL SOFIA OSM</span></div>
     </div>
 
     <section id="lobby" class="lobby" aria-label="Създаване или присъединяване към сесия">
@@ -37,7 +37,7 @@
             <button class="map-card" type="button" data-map="red-canyon" aria-pressed="false"><span class="map-icon">🏜️</span><strong>RED CANYON</strong><small>Пустиня</small></button>
             <button class="map-card" type="button" data-map="industrial-night" aria-pressed="false"><span class="map-icon">🏭</span><strong>INDUSTRIAL</strong><small>Заводи</small></button>
             <button class="map-card" type="button" data-map="alpine-pass" aria-pressed="false"><span class="map-icon">🏔️</span><strong>ALPINE PASS</strong><small>Планини</small></button>
-            <button class="map-card city-card" type="button" data-map="sofia-osm" hidden aria-pressed="false"><span class="map-icon">🗺️</span><strong>SOFIA OSM</strong><small>Реални OSM улици · 6DoF · непроверените мостове са блокирани</small></button>
+            <button class="map-card city-card" type="button" data-map="sofia-osm" hidden aria-pressed="false"><span class="map-icon">🗺️</span><strong>SOFIA OSM</strong><small>Реални улици и сгради · 6DoF · височини приблизителни</small></button>
             <button class="map-card city-card" type="button" data-map="metro-core" aria-pressed="false"><span class="map-icon">🌆</span><strong>METRO CORE</strong><small>49 кръстовища · Град</small></button>
           </div>
         </div>
@@ -56,8 +56,8 @@
             </select></div>
             <div><label for="time-of-day">ЧАС</label><select id="time-of-day">
               <option value="dawn">🌅 Изгрев</option>
-              <option value="day">☀️ Ден</option>
-              <option value="dusk" selected>🌇 Залез</option>
+              <option value="day" selected>☀️ Ден</option>
+              <option value="dusk">🌇 Залез</option>
               <option value="night">🌙 Нощ</option>
             </select></div>
           </div>
@@ -156,13 +156,13 @@
     </section>
 
     <section id="controls" class="controls hidden" aria-label="Сензорно управление">
-      <div class="steering"><button class="touch-button steer" data-control="left" aria-label="Ляв завой">◀</button><button class="touch-button steer" data-control="right" aria-label="Десен завой">▶</button></div>
+      <div class="steering"><div id="steer-wheel" class="steer-wheel" role="slider" aria-label="Волан: плъзни наляво или надясно" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0" tabindex="0"><div class="steer-track"></div><div class="steer-thumb">↔</div><small>УПРАВЛЕНИЕ</small></div><button class="touch-button steer" data-control="left" aria-label="Ляв завой">◀</button><button class="touch-button steer" data-control="right" aria-label="Десен завой">▶</button></div>
       <div class="misc-controls"><button id="tilt" class="mini-control" aria-pressed="false">GYRO</button><button id="camera" class="mini-control">CAM</button><button id="audio" class="mini-control" aria-pressed="false">🔈 SOUND</button><button class="mini-control" data-control="handbrake">DRIFT</button><button class="mini-control" data-control="focus">FOCUS</button></div>
       <div class="pedals"><button class="touch-button nitro" data-control="nitro">N₂O</button><button class="touch-button brake" data-control="brake">BRAKE</button><button class="touch-button gas" data-control="throttle">GAS</button></div>
     </section>
     <div id="connection-overlay" class="connection-overlay hidden" role="status">⚠ ВРЪЗКАТА Е ПРЕКЪСНАТА · АВТОМАТИЧНО ВЪЗСТАНОВЯВАНЕ</div>
     <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
   </main>
-  <script type="module" src="/game.js"></script>
+  <script type="module" src="/game.js?v=0.10.1"></script>
 </body>
 </html>

@@ -4,6 +4,7 @@ const SHARDS=require('./shard_loader');
 const {key,indexes}=require('./road_network');
 const SURFACE=require('./surface_world');
 const LANES=require('./lane_survey');
+const STREETSCAPE=require('./streetscape');
 const FILE=path.join(__dirname,'..','..','data','osm','sofia','road_network.json.gz');
 let instance=null;
 function loadWorld(file=FILE){
@@ -96,14 +97,19 @@ function tilePayload(id,world=currentWorld()){
     edges.push([...clipped,edge.width,edge.layer,
       edge.bridge?1:edge.tunnel?2:0,edge.osmId]);
   }
+  const streetscape=g.source?.sourceSha256&&world.audit?.graphSha256
+    ? STREETSCAPE.tile(id,{roadSourceSha:g.source.sourceSha256,
+        roadGraphSha:world.audit.graphSha256}):null;
   const packet={type:'osm_tile',cell:id,edges,realOsm:true,
+    streetscape:streetscape||{buildings:[],trees:[]},
     terrain:SURFACE.tileHeights(id,16,g.tileSize),
     surveyedDecks:SURFACE.deckTrianglesForCell(id,g.tileSize),
     surveyedUndersides:SURFACE.undersideTrianglesForCell(id,g.tileSize),
     surveyedLanes:LANES.cellGeometry(id,g.tileSize),
     origin:g.origin,verticalStatus:g.verticalStatus};
   world.cache.set(id,packet);
-  if(world.cache.size>300)world.cache.delete(world.cache.keys().next().value);
+  // Bounded server memory for 10 concurrent cars with detailed building cells.
+  if(world.cache.size>64)world.cache.delete(world.cache.keys().next().value);
   return packet;
 }
 const nearestCache=new WeakMap();

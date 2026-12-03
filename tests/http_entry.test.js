@@ -16,7 +16,7 @@ test('default entry exports the same HTTP server used for browser bootstrap and 
   try {
     const home = await fetch(origin + '/');
     assert.equal(home.status, 200);
-    assert.match(await home.text(), /src="\/game\.js"/);
+    assert.match(await home.text(), /src="\/game\.js(?:\?v=[^"]+)?"/);
     const health = await fetch(origin + '/api/health');
     assert.equal(health.status, 200);
     assert.deepEqual(await health.json(), { ok: true, rooms: 0 });
