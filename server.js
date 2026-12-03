@@ -110,6 +110,7 @@ function serveFile(req, res) {
   // same installed three@0.180.0 version as the existing renderer.
   const allowedVendor = {
     '/vendor/three.module.js': path.join(__dirname, 'node_modules','three','build','three.module.js'),
+    '/vendor/three.core.js': path.join(__dirname,'node_modules','three','build','three.core.js'),
     '/vendor/addons/loaders/GLTFLoader.js': path.join(__dirname,'node_modules','three','examples','jsm','loaders','GLTFLoader.js'),
     '/vendor/addons/utils/BufferGeometryUtils.js': path.join(__dirname,'node_modules','three','examples','jsm','utils','BufferGeometryUtils.js')
   };
