@@ -3,6 +3,8 @@ const {allowedTurn}=require('./road_network');
 const LANES=require('./lane_graph');
 const {transition}=require('./restriction_engine');
 const SURFACE=require('./surface_world');
+const YUKA_ADVISOR=require('./yuka_traffic');
+const YUKA_ENABLED=process.env.DYRAK_YUKA_TRAFFIC!=='0';
 // Deterministic ACTUAL-OSM-TOPOLOGY arcade traffic. The light schedules below
 // are invented for the game, explicitly not observational city signal timing.
 const timeline=new WeakMap();
@@ -73,7 +75,15 @@ function stepTrafficFleet(cars,dt,world){
       c.turnContext||[],c.lane||0);
     const next=movement?.id??null;
     const stop=next===null||light[axis]!=='green'||reservedIntersections.has(e.b);
-    let advance=Math.max(0,Math.min(dt,MS_TICK)*Math.max(0,c.speed));
+    const lead=ordered.filter(other=>other!==c&&other.edgeId===c.edgeId&&
+      other.travel>c.travel).reduce((min,other)=>Math.min(min,other.travel),Infinity);
+    // Yuka can advise speed only; road geometry, lane restrictions,
+    // authoritative pose and red-light gates stay in this OSM module.
+    const advisedSpeed=YUKA_ENABLED?YUKA_ADVISOR.advisorySpeed(c,a,b,{
+      dt,stopAt:stop?Math.max(0,length-3.5):null,
+      leadTravel:Number.isFinite(lead)?lead:null
+    }):c.speed;
+    let advance=Math.max(0,Math.min(dt,MS_TICK)*Math.max(0,advisedSpeed));
     if(stop)advance=Math.min(advance,Math.max(0,left-3.5));
     // Deterministic same-edge queue, minimum 6m apart. No teleportation.
     for(const lead of ordered){
