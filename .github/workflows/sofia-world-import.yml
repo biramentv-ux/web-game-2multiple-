@@ -6,6 +6,7 @@ on:
       - feature/sofia-districts-real-3d-world
     paths:
       - .github/workflows/sofia-world-import.yml
+      - scripts/fetch_sofia_world.mjs
 permissions:
   contents: write
 jobs:
