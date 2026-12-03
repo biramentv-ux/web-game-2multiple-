@@ -65,6 +65,8 @@ async function loadMaps() {
   for (const item of data.maps) mapCatalog[item.id] = item;
   const sofiaButton=document.querySelector('[data-map="sofia-osm"]');
   if(sofiaButton)sofiaButton.hidden=!data.maps.some(m=>m.id==='sofia-osm');
+  const plovdivButton=document.querySelector('[data-map="plovdiv-osm"]');
+  if(plovdivButton)plovdivButton.hidden=!data.maps.some(m=>m.id==='plovdiv-osm');
   // The actual imported streets, not the stylized placeholder circuit, are
   // the default for new unjoined visitors who requested Sofia.
   if(sofiaButton&&!sofiaButton.hidden&&!room)selectMap('sofia-osm');
@@ -696,7 +698,8 @@ function environment(mapId = 'neon-harbor') {
     showSofiaAttribution(true);
     scene.fog=new THREE.FogExp2(TRACK.sky,.00025);
     // Only measured DSM cells become ground in the real-world preview.
-    attachOsmScene(scene,{quality:visualProfile.quality});
+    attachOsmScene(scene,{quality:visualProfile.quality,
+      city:TRACK.id==='plovdiv-osm'?'plovdiv':'sofia'});
     // Capture scene-aware reflections only on capable desktop profiles.
     spatialProbe=createSpatialReflectionProbe({quality:visualProfile.quality,mobile:isTouch});
     // Limited real-OSM streetlamp lights. No lights on unmapped lamp positions.

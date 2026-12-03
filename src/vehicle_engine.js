@@ -42,7 +42,8 @@ function roadSurface(map, x, z) {
     offroad: nearest.distance > nearest.width * .48 };
 }
 function stepVehicle(p, input, seconds, map, tune) {
-  if(map.realWorld)return SIXDOF.integrate(p,input,seconds,map,tune);
+  if(map.realWorld)return SIXDOF.integrate(p,input,seconds,map,tune,
+    map.id==='plovdiv-osm'?require('./osm/plovdiv_surface'):undefined);
   ensureState(p);
   let remaining = clamp(finite(seconds), 0, .08);
   const initial = remaining;

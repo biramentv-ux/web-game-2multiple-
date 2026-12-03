@@ -18,7 +18,7 @@ const {
 } = require('./src/race');
 const {
   MAPS, TUNINGS, PAINTS, CITY_GRAPH, DEFAULT_MAP_ID, MIN_PLAYERS, MAX_PLAYERS,
-  resolveMap, safeMapId, safeCapacity, safeTune, safePaint, safeMode
+  resolveMap, safeMapId, safeCapacity, safeTune, safePaint, safeMode, worldForMap
 } = require('./src/maps');
 
 const { VEHICLES, PARTS, PRICES, careerReward, safeLoadout } = require('./src/garage');
@@ -170,6 +170,11 @@ const server = http.createServer(async (req, res) => {
     const world=SOFIA.currentWorld();
     return json(res,world?200:404,world?{available:true,...SOFIA.meta(world),audit:world.audit}:{available:false},req);
   }
+  if(url.pathname==='/api/osm/plovdiv'){
+    const source=worldForMap('plovdiv-osm');
+    const world=source?.currentWorld()||null;
+    return json(res,world?200:404,world?{available:true,...source.meta(world),audit:world.audit}:{available:false},req);
+  }
   if(url.pathname==='/api/osm/sofia/terrain'){
     const terrain=TERRAIN.currentTerrain();
     return json(res,terrain?200:404,terrain?TERRAIN.report(terrain):{available:false},req);
@@ -243,7 +248,8 @@ function expireDetached(now=Date.now()) {
 function welcome(ws,room,entry,resumed=false){
   send(ws,{type:'welcome',id:entry.car.id,code:room.code,slot:entry.car.slot,
     resumeToken:entry.resumeToken,resumed});
-  if(room.mapId==='sofia-osm')SOFIA.sendInterest(ws,entry.car.x,entry.car.z,send);
+  const city=worldForMap(room.mapId);
+  if(city)city.sendInterest(ws,entry.car.x,entry.car.z,send);
 }
 wss.on('connection', (ws, req) => {
   ws.id = crypto.randomBytes(12).toString('hex');
@@ -316,7 +322,7 @@ wss.on('connection', (ws, req) => {
       if (rooms.size >= MAX_ROOMS) return send(ws, { type: 'error', message: 'Няма свободни сесии.' });
       leave(ws);
       const code = nextCode(), mapId = safeMapId(data.mapId), maxPlayers = safeCapacity(data.maxPlayers);
-      const mode = mapId==='sofia-osm' ? 'explore' : safeMode(data.mode);
+      const mode = resolveMap(mapId).realWorld===true?'explore':safeMode(data.mode);
       const room = {
         code, hostId: ws.id, mapId, maxPlayers, mode, players: new Map(), npcs: [],
         status: 'waiting', countdownUntil: null, winnerId: null,
@@ -373,7 +379,12 @@ wss.on('connection', (ws, req) => {
       if (capacity < room.players.size || Array.from(room.players.values()).some(v => v.car.slot >= capacity)) {
         return send(ws, { type: 'error', message: 'Новият лимит е по-малък от заетите места.' });
       }
-      room.maxPlayers = capacity; room.mapId = safeMapId(data.mapId); room.mode = room.mapId==='sofia-osm'?'explore':safeMode(data.mode);
+      const previousMap=room.mapId;
+      room.maxPlayers = capacity; room.mapId = safeMapId(data.mapId);
+      room.mode = resolveMap(room.mapId).realWorld===true?'explore':safeMode(data.mode);
+      if(previousMap!==room.mapId)for(const player of room.players.values()){
+        if(player.ws){player.ws.osmManifestSent=false;player.ws.osmSeen=new Set();}
+      }
       if(data.atmosphere){
         room.atmosphere=safeAtmosphere(data.atmosphere);
         room.atmosphereSetAt=Date.now();
@@ -512,10 +523,9 @@ const timer = setInterval(() => {
     tick++;
     if (tick % SNAPSHOT_INTERVAL === 0) {
       for (const room of rooms.values()) {
-        if(room.mapId==='sofia-osm'){
-          for(const entry of room.players.values())
-            SOFIA.sendInterest(entry.ws,entry.car.x,entry.car.z,send);
-        }
+        const city=worldForMap(room.mapId);
+        if(city)for(const entry of room.players.values())
+          city.sendInterest(entry.ws,entry.car.x,entry.car.z,send);
         broadcast(room, {
           type: 'state', at: now, serverTick: tick, status: room.status, mapId: room.mapId,
           atmosphere: publicAtmosphere(room,now),

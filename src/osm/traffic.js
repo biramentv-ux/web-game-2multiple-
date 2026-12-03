@@ -30,7 +30,7 @@ function chooseEdge(g,idx,previous,at,seed,active=[],lane=0){
   const chosen=options[Math.abs(seed)%options.length];
   return {id:chosen.to,lane:chosen.toLane,active:chosen.active};
 }
-function createTraffic(world,count=8){
+function createTraffic(world,count=8,surface=SURFACE){
   if(!world)return [];
   const g=world.graph,anchor=g.nodes[world.audit.districtAnchors.Center.nodeId];
   const eligible=g.edges.filter(e=>{
@@ -47,14 +47,14 @@ function createTraffic(world,count=8){
   }
   return selected.map(({e,x,z},i)=>{
     const a=g.nodes[e.a],b=g.nodes[e.b],length=Math.hypot(a[0]-b[0],a[1]-b[1]);
-    return {id:'sofia-traffic-'+i,kind:'traffic',edgeId:e.id,from:e.a,to:e.b,
+    return {id:String(world.graph.city).toLowerCase()+'-traffic-'+i,kind:'traffic',edgeId:e.id,from:e.a,to:e.b,
       travel:.35*length,turns:0,routeSeed:i*41+11,speed:9+i%4*1.1,
-      lane:0,turnContext:[],x,z,y:SURFACE.sampleGround(x,z)||0,
+      lane:0,turnContext:[],x,z,y:surface.sampleGround(x,z)||0,
       yaw:Math.atan2(b[0]-a[0],b[1]-a[1]),color:i%2?0x6987a3:0xb9a082,
       waits:0};
   });
 }
-function stepTrafficFleet(cars,dt,world){
+function stepTrafficFleet(cars,dt,world,surface=SURFACE){
   if(!world||!Array.isArray(cars)||!cars.length)return;
   const g=world.graph,idx=world.idx;
   const tick=(timeline.get(cars)||0)+1;timeline.set(cars,tick);
@@ -100,7 +100,7 @@ function stepTrafficFleet(cars,dt,world){
       d=Math.hypot(q[0]-p[0],q[1]-p[1]),t=Math.min(1,c.travel/Math.max(.01,d));
     c.from=seg.a;c.to=seg.b;c.x=p[0]+(q[0]-p[0])*t;c.z=p[1]+(q[1]-p[1])*t;
     c.yaw=Math.atan2(q[0]-p[0],q[1]-p[1]);
-    c.y=SURFACE.sampleGround(c.x,c.z)||0;
+    c.y=surface.sampleGround(c.x,c.z)||0;
   }
 }
 function laneGraphAt(world,node){
