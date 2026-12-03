@@ -140,3 +140,13 @@ The loader uses the already installed Three.js 0.180.0; GLB files are never comm
 The game itself **does not run an LLM agent**. [Tracely-ai](https://github.com/jwuthri-cloud/Tracely-ai) (MIT) is a developer-facing trace/replay/regression tool, **not gameplay AI or a replacement for multiplayer tests**. An optional [Tracely CI workflow](.github/workflows/tracely-agent-gate.yml) can gate the behavior of an independently deployed *AI coding/QA agent* when the repository owner explicitly enables it, registers an agent with live scenarios, and supplies a secure Tracely API URL and ingest key in GitHub Settings. The job skips by default, while the existing Node.js/game/WebSocket CI continues to run. No gameplay or player trace is collected or sent to Tracely.
 
 For configuration, security boundaries, agent instrumentation, CI setup and current limitations, see [Tracely AI QA integration (BG)](docs/TRACELY_AI_QA_BG.md). Do not mark the Tracely check as required until a real agent, enabled scenarios and a failure-producing negative control have been verified.
+
+## v0.10 experimental driving dynamics + genuine Plovdiv OSM street sector
+
+**Physics**: `src/tire_dynamics.js` adds a deterministic nonlinear *dynamic bicycle* model: front/rear slip angles, saturating tire cornering forces, load-sensitive friction circle approximation, chassis yaw inertia and more responsive handbrake drift. Original four-wheel vertical suspension and authoritative 60Hz multiplayer remain. Still not a measured real-world vehicle model, tire temperature/suspension geometry, mesh raycast or 6DoF rigid body.
+
+**Real streets**: the optional **ПЛОВДИВ · РЕАЛНИ УЛИЦИ** choice loads motor-vehicle street segments for a fixed small central Plovdiv area, using a bounded OpenStreetMap Overpass request. Roads, junctions and a four-checkpoint connected sprint route come from OSM geometry, projected to meters and validated on the server. Original procedural buildings are *not* real city building footprints. Only Sprint, Time Attack and Free Roam modes are enabled on this first sector.
+
+The Plovdiv option is **unavailable until actual OSM data loads**. On a network/provider failure the UI disables it rather than inventing a street grid. The map exposes the derived road geometry through `GET /api/plovdiv`; data and derivative roads are made available under ODbL 1.0, with in-game **© OpenStreetMap contributors** credit. The current bounded pilot is not all of Plovdiv, satellite imagery, 3D terrain or live traffic.
+
+Development notes, licence and future milestones: [docs/PLOVDIV_OSM_PHYSICS_BG.md](docs/PLOVDIV_OSM_PHYSICS_BG.md).
