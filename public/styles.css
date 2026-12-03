@@ -437,6 +437,7 @@
 .garage-3d-controls button{border:1px solid #65bdd9;background:#12344b;color:#e5faff;
   padding:7px 12px;border-radius:4px;cursor:pointer;font:800 12px Rajdhani,sans-serif}
 .garage-3d-controls small{font-size:10px;color:#a7cadc;flex:1}
+#garage-light-mode[aria-pressed="true"]{background:#1b2342;border-color:#789bd2;color:#d9e8ff}
 .garage-3d-stage{background:radial-gradient(ellipse at 50% 30%,#23445d,#071321);
   min-height:180px;overflow:hidden;border:1px solid #446e82;border-radius:8px;
   margin:4px 0 12px;touch-action:pan-y}
