@@ -64,8 +64,22 @@ async function request(url,limit=MAX_BODY_BYTES,timeoutMs=25000){
   }finally{clearTimeout(timer);}
 }
 let graph=null,lastError=null;
+// Official OSM API is a better single-snapshot source for a small fixed bbox;
+// query it FIRST before trying busy public Overpass mirror servers.
+try{
+  const url='https://api.openstreetmap.org/api/0.6/map?bbox='+
+    [BBOX.west,BBOX.south,BBOX.east,BBOX.north].join(',');
+  const xml=await request(url);
+  graph=graphFromOverpass(readOsmXml(xml));
+  console.log('Verified official OSM XML '+graph.edges.length+' roads and '+
+    graph.route.length+'m connected route');
+}catch(error){
+  lastError=error;
+  console.warn('Official OSM import unavailable: '+String(error?.message||error).slice(0,200));
+}
 const query=encodeURIComponent(overpassQuery());
 for(const endpoint of SOURCES){
+  if(graph)break;
   try{
     const body=await request(endpoint+'?data='+query,8*1024*1024);
     graph=graphFromOverpass(JSON.parse(body));
@@ -76,16 +90,6 @@ for(const endpoint of SOURCES){
     lastError=error;
     console.warn(new URL(endpoint).hostname+' unavailable: '+String(error?.message||error).slice(0,200));
   }
-}
-if(!graph){
-  const url='https://api.openstreetmap.org/api/0.6/map?bbox='+
-    [BBOX.west,BBOX.south,BBOX.east,BBOX.north].join(',');
-  try{
-    const xml=await request(url);
-    graph=graphFromOverpass(readOsmXml(xml));
-    console.log('Verified official OSM XML '+graph.edges.length+' roads and '+
-      graph.route.length+'m connected route');
-  }catch(error){lastError=error;}
 }
 if(!graph)throw Error('No verified Plovdiv OSM data could be retrieved: '+String(lastError));
 if(graph.route.checkpoints.length!==4||graph.edges.length<20||graph.license!=='ODbL-1.0')
