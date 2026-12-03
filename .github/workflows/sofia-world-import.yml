@@ -40,4 +40,8 @@ jobs:
             exit 0
           fi
           git commit -m "Update verified Sofia districts and real OSM building geometry (ODbL 1.0)"
+          # Rebase the reviewed data-only commit onto newer source changes;
+          # never use force-push or overwrite concurrent user work.
+          git fetch origin feature/sofia-districts-real-3d-world
+          git rebase origin/feature/sofia-districts-real-3d-world
           git push origin HEAD:feature/sofia-districts-real-3d-world
