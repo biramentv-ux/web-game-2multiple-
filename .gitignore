@@ -31,3 +31,6 @@ public/vendor/three-mesh-bvh.module.js
 
 # Generated from pinned postprocessing dependency
 public/vendor/postprocessing.module.js
+
+# Generated GitHub Pages output (artifact-only)
+dist/
