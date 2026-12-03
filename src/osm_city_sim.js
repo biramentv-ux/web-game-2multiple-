@@ -69,7 +69,7 @@ function prepare(graph){
   cached={graph,buildings,grid,adjacent,signalByNode};compiled.set(graph,cached);
   return cached;
 }
-function collidingBuildings(graph,x,z,radius=VEHICLE_RADIUS){
+function collidingBuildings(graph,x,z,radius=VEHICLE_RADIUS,roadY=0){
   const scene=prepare(graph);
   if(!scene)return[];
   const result=[],used=new Set();
@@ -79,6 +79,7 @@ function collidingBuildings(graph,x,z,radius=VEHICLE_RADIUS){
         if(used.has(id))continue;
         used.add(id);
         const b=scene.buildings[id];
+        if(roadY>b.height+1.6)continue;
         if(x<b.minX-radius||x>b.maxX+radius||z<b.minZ-radius||z>b.maxZ+radius)
           continue;
         const boundary=nearestBoundary(x,z,b.poly);
@@ -93,7 +94,7 @@ function resolveBuildings(car,graph){
   let hits=0;
   // A bounded 3-pass projection prevents deep penetrations and corner jitter.
   for(let iter=0;iter<3;iter++){
-    const contact=collidingBuildings(graph,car.x,car.z)[0];
+    const contact=collidingBuildings(graph,car.x,car.z,VEHICLE_RADIUS,car.roadY||0)[0];
     if(!contact)break;
     const len=Math.max(.001,contact.distance);
     let nx=contact.inside?(contact.x-car.x)/len:(car.x-contact.x)/len;
