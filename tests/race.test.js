@@ -49,7 +49,7 @@ test('all 10 starting slots are unique and lie on each road map', () => {
   }
 });
 test('maps have visibly different geometry and symmetric checkpoints', () => {
-  const points = Object.values(MAPS).map(map => pointOnTrack(map, .8));
+  const points = Object.values(MAPS).filter(m=>!m.osm).map(map => pointOnTrack(map, .8));
   assert.equal(new Set(points.map(p => Math.round(p.x))).size, 5);
   assert.equal(CHECKPOINT_ANGLES.length, 4);
   for (const map of Object.values(MAPS).filter(m=>!m.osm)) {
