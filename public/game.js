@@ -41,6 +41,8 @@ async function loadMaps() {
   if (data.cityGraph && data.cityGraph.mapId === 'metro-core') cityGraph = data.cityGraph;
   void loadRealCity('plovdiv');
   void loadRealCity('sofia');
+  for(const area of ['sofia-lozenets','sofia-mladost','sofia-lyulin'])
+    void loadRealCity(area);
 }
 async function loadRealCity(city) {
   const id=city+'-osm', button=document.querySelector('[data-map="'+id+'"]');
@@ -281,7 +283,7 @@ function connect() {
       room=data;
       $('osm-attribution').classList.toggle('hidden',!getMap(data.mapId).osm);
       if(getMap(data.mapId).osm && !realCityGraphs[data.mapId])
-        void loadRealCity(data.mapId.split('-')[0]);
+        void loadRealCity(data.mapId.slice(0,-4));
       latestAtmosphere=readAtmosphere(data.atmosphere);
       lastAtmosphereAt=performance.now();
       if(renderedMapId!==data.mapId)environment(data.mapId);
@@ -746,6 +748,12 @@ function frame(time) {
   const dt = Math.min(.06, (time - lastFrame) / 1000 || .016);
   lastFrame = time;
   roadClock += dt;
+  if(scene?.children){
+    // Signals change in a deterministic 12-second visual cycle. They are
+    // informative environment props, not yet traffic-law enforcement.
+    for(const child of scene.children)
+      child.userData?.updateTrafficLights?.(Date.now());
+  }
   if(atmosphereFx){
     const hour=progressedHour(latestAtmosphere,performance.now()-lastAtmosphereAt);
     atmosphereFx.update({...latestAtmosphere,hour},dt,camera);
