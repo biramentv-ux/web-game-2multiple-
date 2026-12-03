@@ -50,13 +50,20 @@ test('ten real WebSocket drivers share one chosen map, private QR code, countdow
     assert.match(vendor.headers.get('content-type'), /javascript/);
 
     const meta = await mapsResponse.json();
-    assert.equal(meta.maps.length, 5);
+    assert.ok(meta.maps.length===5||meta.maps.length===6);
     assert.equal(meta.cityGraph.nodes.length, 49);
     assert.equal(meta.cityGraph.edges.length, 84);
     assert.ok(meta.maps.some(map => map.id === 'metro-core'));
     assert.equal(meta.maxPlayers, 10);
     const plovdivEntry=meta.maps.find(m=>m.id==='plovdiv-osm');
-    assert.equal(plovdivEntry,undefined,'never advertise fake/uncached real roads');
+    if(plovdivEntry){
+      const road=await (await fetch(origin+'/api/plovdiv')).json();
+      assert.equal(road.ready,true);
+      assert.equal(road.graph.license,'ODbL-1.0');
+      assert.ok(road.graph.edges.length>=20);
+    }else{
+      assert.equal(meta.maps.length,5,'without verified data no OSM map is advertised');
+    }
     const mapButton=(await (await fetch(origin+'/')).text());
     assert.match(mapButton,/data-map="plovdiv-osm"/);
     assert.match(mapButton,/© OpenStreetMap contributors/);
