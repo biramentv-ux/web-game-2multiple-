@@ -59,7 +59,10 @@ async function loadRealCity(city) {
     button.disabled=false;
     status.textContent='Реални улици · '+payload.graph.edges.length+
       ' отсечки · Sprint '+Math.round(payload.graph.route.length)+' м';
-    if(room?.mapId===id){renderedMapId='';environment(id);}
+    if(room?.mapId===id){
+      $('osm-attribution').classList.remove('hidden');
+      renderedMapId='';environment(id);
+    }
   }catch(error) {
     button.disabled=true;
     status.textContent='OSM временно недостъпен · презареди за нов опит';
