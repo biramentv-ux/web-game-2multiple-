@@ -403,3 +403,11 @@
  }
  .speed-cluster{margin-left:auto}
 }
+
+/* Local performance QA export; compact even on portrait iPhone viewport. */
+.qa-export{display:block;width:100%;margin:7px 0 2px;padding:9px 10px;
+  border:1px solid #536e88;border-radius:8px;background:#1a2938;
+  color:#e7f6ff;font:600 12px Rajdhani,system-ui,sans-serif;
+  letter-spacing:.045em;cursor:pointer;min-height:38px}
+.qa-export:hover,.qa-export:focus-visible{border-color:#9ee3f9;background:#213b4d}
+.qa-caption{font:11px/1.35 Rajdhani,system-ui,sans-serif;color:#95a9b5;margin:2px 0 9px}

@@ -187,6 +187,53 @@ function buildDetailedCar(color, kind = 'player') {
     brakeLightMaterial:brakelights,previousSpeed:null };
   return group;
 }
+/**
+ * Lightweight, original distant NPC/rival silhouette.
+ * Low-tessellation wheels, no clearcoat, interior, plane shadow or headlamp
+ * emitters. Wheel pivots deliberately retain the same telemetry contract.
+ * Only presentation changes: race vehicle dimensions are server-owned.
+ */
+function buildLiteCar(color,kind='traffic'){
+  if(kind==='roadblock')return buildDetailedCar(color,kind);
+  const group=new THREE.Group();
+  const paint=new THREE.MeshStandardMaterial({color,metalness:.18,roughness:.7});
+  const dark=new THREE.MeshStandardMaterial({color:0x111823,roughness:.9});
+  const glass=new THREE.MeshStandardMaterial({color:0x314b5d,roughness:.44});
+  const tireMat=new THREE.MeshStandardMaterial({color:0x161719,roughness:.99});
+  const rimMat=new THREE.MeshStandardMaterial({color:0xa0adbd,metalness:.5,roughness:.62});
+  const brakeMat=new THREE.MeshStandardMaterial({color:0xcc3444,emissive:0xd0172c,
+    emissiveIntensity:.42,roughness:.55});
+  cube(group,[2.45,.65,4.84],paint,0,.76,0);
+  cube(group,[1.95,.58,2.52],glass,0,1.35,-.18);
+  cube(group,[2.49,.12,.43],dark,0,.52,2.38);
+  cube(group,[2.43,.1,.36],dark,0,.54,-2.36);
+  for(const side of [-1,1]){
+    cube(group,[.48,.13,.09],new THREE.MeshBasicMaterial({color:0xe9f3e8}),
+      side*.87,.93,2.43);
+    cube(group,[.56,.12,.09],brakeMat,side*.88,.94,-2.44);
+  }
+  const wheels=[];
+  const tireGeom=new THREE.CylinderGeometry(.48,.48,.32,8,1);
+  const rimGeom=new THREE.CylinderGeometry(.24,.24,.335,6,1);
+  for(const side of [-1,1])for(const z of [-1.67,1.67]){
+    const pivot=new THREE.Group();pivot.position.set(side*1.27,.47,z);group.add(pivot);
+    const tire=new THREE.Mesh(tireGeom,tireMat);
+    tire.rotation.z=Math.PI/2;pivot.add(tire);
+    const rim=new THREE.Mesh(rimGeom,rimMat);
+    rim.rotation.z=Math.PI/2;pivot.add(rim);
+    wheels.push({pivot,tire,rim,front:z>0,id:(z>0?'F':'R')+(side<0?'L':'R')});
+  }
+  const lights=[];
+  if(kind==='police'){
+    const a=cube(group,[.55,.14,.3],new THREE.MeshBasicMaterial({color:0xff2a4d}),-.4,1.78,-.2);
+    const b=cube(group,[.55,.14,.3],new THREE.MeshBasicMaterial({color:0x2e6dff}),.4,1.78,-.2);
+    lights.push(a,b);
+  }
+  group.userData={wheels,kind,lights,brakeParts:[],brakeLightMaterial:brakeMat,
+    previousSpeed:null,lod:'lite'};
+  return group;
+}
+
 function animateCarModel(group, telemetry, dt, seconds) {
   if (!group?.userData?.wheels) return;
   const speed=telemetry.speed||0;
@@ -296,4 +343,4 @@ export function drawRadar(canvas, map, players, npcs, myId, cityGraph = null) {
     }
   }
 }
-export { buildDetailedCar, animateCarModel };
+export { buildDetailedCar, buildLiteCar, animateCarModel };
