@@ -80,6 +80,9 @@ export function inspectGarageGLB(bytes,{id,lod}){
      (tex.sampler!=null&&(!Number.isInteger(tex.sampler)||tex.sampler>=doc.samplers.length)))
    throw Error('GLB texture references unknown source');
  }
+ const glass=doc.materials?.find(m=>m.name==='DYRAK_LaminatedGlass');
+ if(!glass||glass.pbrMetallicRoughness==null)
+  throw Error('Missing authored laminated glass material');
  const paint=doc.materials?.find(m=>m.name==='DYRAK_Studio_Paint');
  if(!paint?.pbrMetallicRoughness?.baseColorTexture||
     !paint?.pbrMetallicRoughness?.metallicRoughnessTexture||

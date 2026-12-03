@@ -146,6 +146,7 @@ function buildCar(id,quality,paintColor){
  const cabinRoof=mat(c.clone().multiplyScalar(.74),.54,.34);cabinRoof.name='DYRAK_Studio_Roof';
  const glass=mat(id==='iron-v8'?0x1d2b37:0x14293c,.22,.18,
    {side:THREE.DoubleSide,transparent:hi,opacity:hi?.66:1,depthWrite:!hi});
+ glass.name='DYRAK_LaminatedGlass';
  const carbon=mat(0x455366,.44,.53);carbon.name='DYRAK_CarbonWeave';
  const rubber=mat(0x111215,.05,.97);
  const brushed=mat(0x9caabb,.92,.28),rotor=mat(0x445265,.76,.35),caliper=mat(s.accent,.35,.33);

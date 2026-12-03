@@ -145,6 +145,35 @@ export function addStudioCarDetails(group,s,id,lod,{paint,carbon,rubber,rim,roto
   }
  }
  if(ultra){
+  // Separate authored reflector domes and grille apertures; real geometry
+  // (not billboards or externally downloaded meshes), preserving collision hull.
+  const projector=new THREE.MeshStandardMaterial({color:0xe9f9ff,
+    metalness:.20,roughness:.11,emissive:0x36688b,emissiveIntensity:.26});
+  const opticalFrame=new THREE.MeshStandardMaterial({color:0x27323b,
+    metalness:.72,roughness:.33});
+  const rearLens=new THREE.MeshStandardMaterial({color:0xb93452,metalness:.14,
+    roughness:.18,emissive:0x912136,emissiveIntensity:.38});
+  for(const side of [-1,1]){
+   const suffix=side<0?'Left':'Right',x=side*s.width*.81;
+   node(group,'ProjectorLens'+suffix,
+     new THREE.SphereGeometry(.12,16,10),projector,x,.83,2.553);
+   const ring=node(group,'ProjectorBezel'+suffix,
+     new THREE.TorusGeometry(.137,.015,8,24),opticalFrame,x,.83,2.568);
+   ring.rotation.y=0;
+   // Wiper assembly follows the windshield base. A-pillars are separately
+   // modeled to outline its sloped aperture without new transparency passes.
+   const wiper=box(group,'WiperBlade'+suffix,[.74,.026,.045],seal,
+     side*.44,1.083,.43);
+   wiper.rotation.y=side*.16;
+   const pillar=box(group,'WindshieldPillar'+suffix,[.055,.61,.065],opticalFrame,
+     side*(s.width*.73),1.37,.17);
+   pillar.rotation.x=.32;
+   box(group,'BrakeCoolingDuct'+suffix,[.22,.13,.09],carbon,
+     side*(s.width*.76),.59,2.515);
+   for(let j=0;j<3;j++)
+    box(group,'TailLensFacet'+suffix+j,[.10,.041,.055],rearLens,
+      side*(s.width*.63+j*.10),.945,-2.548);
+  }
   // Bespoke aerodynamic underbody / rear diffuser fins, no extra collision bodies.
   for(const side of [-1,1]){
    for(let j=0;j<3;j++)

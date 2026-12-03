@@ -97,6 +97,12 @@ test('Pages export rebases JS imports, HTML links, PWA shell, source-pinned GLB 
     /from '\/web-game-2multiple-\/garage_reflections\.js'/);
   assert.match(await fs.readFile(path.join(out,'garage_reflections.js'),'utf8'),
     /SpotLight/);
+  assert.match(await fs.readFile(path.join(out,'garage_reflections.js'),'utf8'),
+    /setMode\(/);
+  assert.match(await fs.readFile(path.join(out,'garage_3d_preview.js'),'utf8'),
+    /id="garage-light-mode"|nightButton/);
+  assert.match(await fs.readFile(path.join(out,'index.html'),'utf8'),
+    /id="garage-light-mode"/);
   assert.match(await fs.readFile(path.join(out,'game.js'),'utf8'),
     /from '\/web-game-2multiple-\/vehicle_city_reflections\.js'/);
   assert.match(await fs.readFile(path.join(out,'vehicle_city_reflections.js'),'utf8'),

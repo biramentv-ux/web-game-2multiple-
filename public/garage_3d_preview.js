@@ -7,10 +7,25 @@ export function createGarage3DPreview({
  canvas=document.getElementById('garage-3d-canvas'),
  stage=document.getElementById('garage-3d-stage'),
  vehicle=document.getElementById('vehicle'),
- status=document.getElementById('garage-3d-status')
+ status=document.getElementById('garage-3d-status'),
+ nightButton=document.getElementById('garage-light-mode')
 }={}){
  if(!button||!canvas||!stage||!vehicle||!status)return {dispose(){}};
- let renderer,scene,camera,rotor,root,studioEnv,active=false,frame=0,previousFrame=0,lastX=0,dragging=false,token=0;
+ let renderer,scene,camera,rotor,root,studioEnv,studioSun,studioBack,studioHemi,
+  nightMode=false,active=false,frame=0,previousFrame=0,lastX=0,dragging=false,token=0;
+ function setStudioLighting(){
+  if(studioSun){studioSun.intensity=nightMode?.30:3.3;
+   studioSun.color.setHex(nightMode?0x9cb6e9:0xffffff);}
+  if(studioBack){studioBack.intensity=nightMode?.72:1.5;
+   studioBack.color.setHex(nightMode?0xffba8b:0x56aaff);}
+  if(studioHemi)studioHemi.intensity=nightMode?.90:2.4;
+  studioEnv?.setMode(nightMode?'night':'day');
+  if(renderer)renderer.toneMappingExposure=nightMode?.95:1;
+  if(nightButton){
+   nightButton.setAttribute('aria-pressed',String(nightMode));
+   nightButton.textContent=nightMode?'☀ ДНЕВНО ОСВЕТЛЕНИЕ':'☾ НОЩНО ОСВЕТЛЕНИЕ';
+  }
+ }
  function cleanupMesh(group){
   const textures=new Set(),materials=new Set();
   group?.traverse(obj=>{
@@ -53,9 +68,13 @@ export function createGarage3DPreview({
       studioEnv=createGarageStudioReflections(scene);
     }catch(error){console.warn('DYRAK studio IBL fallback',String(error?.message||error));}
   }
-  scene.add(new THREE.HemisphereLight(0xbde9ff,0x243245,2.4));
-  const sun=new THREE.DirectionalLight(0xffffff,3.3);sun.position.set(-5,9,7);scene.add(sun);
-  const back=new THREE.DirectionalLight(0x56aaff,1.5);back.position.set(6,5,-4);scene.add(back);
+  studioHemi=new THREE.HemisphereLight(0xbde9ff,0x243245,2.4);
+  scene.add(studioHemi);
+  studioSun=new THREE.DirectionalLight(0xffffff,3.3);
+  studioSun.position.set(-5,9,7);scene.add(studioSun);
+  studioBack=new THREE.DirectionalLight(0x56aaff,1.5);
+  studioBack.position.set(6,5,-4);scene.add(studioBack);
+  setStudioLighting();
   camera=new THREE.PerspectiveCamera(42,1,.1,100);
   camera.position.set(5.5,3.1,6.4);camera.lookAt(0,.85,0);
   rotor=new THREE.Group();rotor.rotation.y=.35;scene.add(rotor);
@@ -93,7 +112,8 @@ export function createGarage3DPreview({
   stage.hidden=true;button.textContent='◈ ОТВОРИ 3D ПРЕГЛЕД';
   button.setAttribute('aria-pressed','false');
   if(studioEnv){studioEnv.dispose();studioEnv=null;}
-  if(renderer){renderer.dispose();renderer.forceContextLoss();renderer=null;scene=null;camera=null;rotor=null;}
+  if(renderer){renderer.dispose();renderer.forceContextLoss();renderer=null;scene=null;camera=null;rotor=null;
+   studioSun=null;studioBack=null;studioHemi=null;}
   status.textContent='3D прегледът е изключен. SVG остава достъпен.';
  }
  function open(){
@@ -116,6 +136,7 @@ export function createGarage3DPreview({
   }
  }
  button.addEventListener('click',open);
+ nightButton?.addEventListener('click',()=>{nightMode=!nightMode;setStudioLighting();});
  vehicle.addEventListener('change',()=>{if(active)void refresh();});
  document.getElementById('graphics')?.addEventListener('change',()=>{if(active)void refresh();});
  canvas.addEventListener('pointerdown',pointerStart);

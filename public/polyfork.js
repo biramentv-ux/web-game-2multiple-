@@ -172,7 +172,9 @@ export function createPolyforkSkins(onStatus=()=>{}){
         .map(name=>overlay.getObjectByName(name)).filter(Boolean);
     }
     node.add(overlay);
-    for(const child of node.children)child.visible=child===overlay;
+    // Preserve the lightweight original vehicle contact AO under custom 3D skins.
+    for(const child of node.children)
+      child.visible=child===overlay||child.name==='Soft vehicle contact shadow';
     node.userData.polyforkOverlay=overlay;
     node.userData.polyforkSelection=selected;
     attached.add(node);
