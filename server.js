@@ -38,6 +38,8 @@ const MOBILE_WEBVIEW_ORIGINS=new Set([
 function corsHeader(req){
   const origin=req.headers.origin;
   if(MOBILE_WEBVIEW_ORIGINS.has(origin))return origin;
+  // Exact origin only: this one project's static GitHub Pages frontend.
+  if(origin==='https://biramentv-ux.github.io')return origin;
   // Public read-only APIs may be served to the website's Vercel frontend.
   // Scope CORS to this specific project, not every *.vercel.app deployment.
   try{
@@ -176,7 +178,9 @@ const server = http.createServer(async (req, res) => {
     const code = url.searchParams.get('room');
     if (!/^[0-9]{6}$/.test(code || '') || !rooms.has(code)) return json(res, 404, { error: 'Session not found' });
     try {
-      const target = clientOrigin(req) + '/?room=' + code;
+      const target = (url.searchParams.get('frontend')==='github-pages'
+        ? 'https://biramentv-ux.github.io/web-game-2multiple-/'
+        : clientOrigin(req) + '/') + '?room=' + code;
       const svg = await QRCode.toString(target, {
         type: 'svg', margin: 1, width: 240, color: { dark: '#092134', light: '#FFFFFFFF' }
       });
