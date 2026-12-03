@@ -154,6 +154,25 @@ export function drawRadar(canvas, map, players, npcs, myId, cityGraph = null) {
   ctx.fillStyle='rgba(2,15,26,.93)';ctx.fillRect(0,0,w,h);
   const scale=Math.min((w-30)/(map.rx*2.8),(h-30)/(map.rz*2.8));
   function xy(p){return [w/2+p.x*scale,h/2-p.z*scale];}
+  if(map.osm && cityGraph?.nodes && cityGraph?.edges){
+    ctx.lineWidth=1.6;
+    ctx.strokeStyle='rgba(100,166,200,.57)';
+    ctx.beginPath();
+    for(const edge of cityGraph.edges){
+      const a=cityGraph.nodes[edge.a],b=cityGraph.nodes[edge.b];
+      if(!a||!b)continue;
+      const [ax,ay]=xy(a),[bx,by]=xy(b);
+      ctx.moveTo(ax,ay);ctx.lineTo(bx,by);
+    }
+    ctx.stroke();
+    if(cityGraph.route?.points){
+      ctx.lineWidth=2.3;ctx.strokeStyle='#ffcb6a';ctx.beginPath();
+      cityGraph.route.points.forEach((p,i)=>{
+        const [px,py]=xy(p);if(!i)ctx.moveTo(px,py);else ctx.lineTo(px,py);
+      });
+      ctx.stroke();
+    }
+  }
   if (map.id === 'metro-core' && cityGraph?.nodes && cityGraph?.edges) {
     ctx.lineWidth = Math.max(2, cityGraph.roadWidth * scale);
     ctx.strokeStyle = 'rgba(100,152,176,.32)';
@@ -166,6 +185,7 @@ export function drawRadar(canvas, map, players, npcs, myId, cityGraph = null) {
     }
     ctx.stroke();
   }
+  if(!map.osm){
   ctx.lineWidth=Math.max(4,map.width*scale);
   ctx.strokeStyle='rgba(96,113,130,.58)';
   ctx.beginPath();
@@ -177,6 +197,7 @@ export function drawRadar(canvas, map, players, npcs, myId, cityGraph = null) {
   }
   ctx.closePath();ctx.stroke();
   ctx.lineWidth=1;ctx.strokeStyle='rgba(176,224,238,.5)';ctx.stroke();
+  }
   for(const npc of npcs||[]){
     const [x,y]=xy(npc);
     ctx.fillStyle=npc.kind==='police'?'#ff4d6e':'#95a8b5';
