@@ -4,7 +4,7 @@ import { buildCityWorld, chooseGraphicsQuality } from '/city_world.js';
 import {attachOsmScene,acceptOsmTile,forgetOsmTiles,radarRoadSegments,updateOsmStreetLife,updateOsmLighting,nearbyOsmLampSites,osmCameraObstructionDistance,releaseOsmBvh} from '/osm_world.js';
 import {drawSofiaRadar} from '/sofia_radar.js';
 import { createCareerUI } from '/career.js';
-import { apiUrl, wsUrl, shareUrl, isNativeBuild } from '/runtime.js';
+import { apiUrl, wsUrl, shareUrl, roomQrUrl, isNativeBuild } from '/runtime.js';
 import { createNetworkMeter, readGamepad, extrapolateCar, createAdaptiveQuality } from '/mobile.js';
 import { createTouchControls,mergeDrivingInput } from '/touch_controls.js';
 import {createFramePacing} from '/graphics_pacing.js';
@@ -169,7 +169,7 @@ function linkForRoom(code) { return shareUrl(code); }
 function setRoomCode(code) {
   $('room-code').textContent = code;
   $('hud-code').textContent = code;
-  $('qr').src = apiUrl('/api/qr?room=' + encodeURIComponent(code));
+  $('qr').src = roomQrUrl(code);
 }
 function showStage() {
   const active = !!room && ['countdown', 'racing', 'finished'].includes(room.status);

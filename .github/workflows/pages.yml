@@ -1,0 +1,71 @@
+name: Publish Dyrak Racing to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: dyrak-racing-github-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Validate and package static racing client
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Install exact pinned dependencies and generate 3D vendor bundles
+        run: npm ci --no-audit --no-fund
+      - name: Check physics/game syntax and signed 3D asset provenance
+        run: npm run check
+      - name: Validate Sofia OSM topology, car dynamics and reconnect
+        run: npm run geo:qa
+      - name: Run unit, real socket, static export and native packaging tests
+        run: npm test
+      - name: Export root-relative frontend as GitHub Pages project site
+        run: npm run pages:build
+      - name: Verify project-root build manifest and original GLB
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s dist/github-pages/index.html
+          test -s dist/github-pages/sw.js
+          test -s dist/github-pages/vendor/three.module.js
+          test -s dist/github-pages/vendor/postprocessing.module.js
+          test -s dist/github-pages/vendor/three-mesh-bvh.module.js
+          test -s dist/github-pages/assets/cars/CarConcept.glb
+          grep -q 'web-game-2multiple-/game.js' dist/github-pages/index.html
+          grep -q 'web-game-2multiple-/sw.js' dist/github-pages/game.js
+          test "$(stat -c%s dist/github-pages/assets/cars/CarConcept.glb)" -eq 11778688
+          test "$(sha256sum dist/github-pages/assets/cars/CarConcept.glb | cut -d' ' -f1)" = "c272098089d78c5cd9fd9f24ff50ee8acf8d932c55f2d55fc10adb6c8998966b"
+      - name: Upload GitHub Pages site
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist/github-pages
+
+  deploy:
+    name: Publish Pages only after tested artifact is built
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: build
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+      - name: Publish static artifact
+        id: deployment
+        uses: actions/deploy-pages@v4
