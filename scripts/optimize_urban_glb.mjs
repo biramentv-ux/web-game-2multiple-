@@ -12,9 +12,9 @@ function contained(file){
  if(!r.startsWith(base+sep)||!r.endsWith('.glb'))throw Error('Use .glb files inside public/assets/urban only');
  return r;
 }
-export async function inspectOptimizedGlb(file){
+export async function inspectOptimizedGlb(file,{maxBytes=2*1024*1024}={}){
  const b=await readFile(file);
- if(b.length<28||b.length>2*1024*1024)throw Error('GLB exceeds 2 MiB size budget');
+ if(b.length<28||b.length>maxBytes)throw Error('GLB exceeds size budget');
  if(b.readUInt32LE(0)!==0x46546c67||b.readUInt32LE(4)!==2||
     b.readUInt32LE(8)!==b.length||b.readUInt32LE(16)!==0x4e4f534a)
    throw Error('Invalid standalone GLB v2');
@@ -50,7 +50,7 @@ if(process.argv[1]&&resolve(process.argv[1])===resolve(import.meta.filename)){
  if(await realpath(dirname(dest))!==base)throw Error('Output directory must be the canonical urban directory');
  try{await stat(dest);throw Error('Output exists; choose a different filename');}
  catch(error){if(error.code!=='ENOENT')throw error;}
- const original=await inspectOptimizedGlb(src);
+ const original=await inspectOptimizedGlb(src,{maxBytes:16*1024*1024});
  const temp=join(base,'.dyrak-'+process.pid+'-'+Date.now()+'.glb');
  const cli=join(root,'node_modules','@gltf-transform','cli','bin','cli.js');
  try{
