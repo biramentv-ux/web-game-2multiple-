@@ -3,12 +3,14 @@ import {generateStreetFeatures} from '/sofia_streetscape.js';
 import {asphaltMaterial,groundMaterial,pavingMaterial} from '/sofia_materials.js';
 import {createPedestrianVisuals} from '/sofia_pedestrians.js';
 import {lightingState} from '/sofia_lighting.js';
+import {populateUrbanTile} from '/sofia_city_assets.js';
+import {cityDetailPolicy} from '/sofia_urban_policy.js';
 
 // Only original OSM segments are rendered. Elevations are Copernicus GLO-30
 // DSM previews, not engineering/surveyed road-deck heights. Bridge/tunnel
 // road decks are withheld until a verified same-datum mesh is supplied.
 const received=new Map(),rendered=new Map();
-let root=null,activeQuality='medium',lastLightingState=null;
+let root=null,activeQuality='medium',lastLightingState=null,lastDetailUpdate=-100;
 function applyTileLighting(group,state){
  if(!state)return;
  const road=group.userData.osmRoadSurface?.material;
@@ -29,10 +31,10 @@ export function updateOsmLighting(hour,weather){
 }
 function dispose(group){
   group.traverse(o=>{
-    if(o.geometry)o.geometry.dispose();
+    if(o.geometry&&!o.userData?.sharedUrbanAsset)o.geometry.dispose();
     if(o.material){
       const materials=Array.isArray(o.material)?o.material:[o.material];
-      for(const m of materials)m.dispose();
+      if(!o.userData?.sharedUrbanAsset)for(const m of materials)m.dispose();
     }
   });
   group.parent?.remove(group);
@@ -137,6 +139,7 @@ function makeTile(data){
   group.name='Sofia OSM / '+data.cell+' / measured DSM preview';
   const surface=surfaceGrid(data);
   if(!surface)return group;
+  group.userData.surfaceHeight=surface.height;
   const terrain=new THREE.Mesh(surface.geo,groundMaterial(activeQuality));
   terrain.receiveShadow=true;group.add(terrain);
   const shoulders=new THREE.Mesh(roadGeometry(data,surface.height,{shoulder:true}),
@@ -156,6 +159,8 @@ function makeTile(data){
   group.userData.osmWindowGlass=streets.children.find(n=>n.userData.osmWindowGlass)||null;
   group.userData.osmStreetLamp=streets.children.find(n=>n.userData.osmStreetLamp)||null;
   group.userData.osmLampSites=streets.userData.osmLampSites||[];
+  group.userData.osmFacadeWindows=streets.children.find(n=>n.name==='OSM wall approximate window panes')||null;
+  group.userData.osmArchitecturalTrim=streets.children.find(n=>n.name==='Approximate architectural lintels and window sills')||null;
   const streetLife=createPedestrianVisuals(data,surface.height,{quality:activeQuality});
   if(streetLife){group.add(streetLife.group);group.userData.streetLife=streetLife;}
   // Survey meshes, when supplied with validated vertical datum and licence,
@@ -209,6 +214,9 @@ function renderTile(data){
   const group=makeTile(data);
   root.add(group);rendered.set(data.cell,group);
   applyTileLighting(group,lastLightingState);
+  // Optional CC0 assets may resolve later; removed cells must never reappear.
+  void populateUrbanTile(data,group,group.userData.surfaceHeight,activeQuality)
+    .catch(error=>console.warn('Optional urban visuals:',error.message));
 }
 export function nearbyOsmLampSites(position,{max=5,radius=85}={}){
  if(!position||!Number.isFinite(position.x)||!Number.isFinite(position.z))return [];
@@ -221,13 +229,29 @@ export function nearbyOsmLampSites(position,{max=5,radius=85}={}){
  candidates.sort((a,b)=>a.d-b.d||String(a.site.id).localeCompare(String(b.site.id)));
  return candidates.slice(0,limit).map(entry=>entry.site);
 }
-export function updateOsmStreetLife(position,timeSeconds){
+export function updateOsmStreetLife(position,timeSeconds,p95=null){
   if(!position||!Number.isFinite(position.x)||!Number.isFinite(position.z))return;
   for(const group of rendered.values())
     group.userData.streetLife?.update(timeSeconds,position.x,position.z);
+  if(timeSeconds-lastDetailUpdate<.55)return;
+  lastDetailUpdate=timeSeconds;
+  // Toggle cosmetic draw calls; never remove OSM roads, buildings or collisions.
+  for(const [cell,group] of rendered){
+    const [ix,iz]=cell.split(':').map(Number);
+    // Distance to cell bounds, not its center: nearby facades remain detailed
+    // when the driver is at the edge of a 512 m streaming cell.
+    const dx=Math.max(ix*512-position.x,0,position.x-(ix+1)*512);
+    const dz=Math.max(iz*512-position.z,0,position.z-(iz+1)*512);
+    const distance=Math.hypot(dx,dz);
+    const policy=cityDetailPolicy(activeQuality,distance,p95);
+    if(group.userData.osmFacadeWindows)group.userData.osmFacadeWindows.visible=policy.windows;
+    if(group.userData.osmArchitecturalTrim)group.userData.osmArchitecturalTrim.visible=policy.trim;
+    if(group.userData.osmUrbanOverlays)group.userData.osmUrbanOverlays.visible=policy.urban;
+  }
 }
 export function attachOsmScene(scene,{quality='medium'}={}){
   activeQuality=quality;
+  lastDetailUpdate=-100;
   if(root){
     for(const node of rendered.values())dispose(node);
     rendered.clear();dispose(root);
@@ -262,7 +286,7 @@ export function radarRoadSegments(x,z,range=170,maxSegments=1500){
  return out;
 }
 export function resetOsm(){
-  lastLightingState=null;
+  lastLightingState=null;lastDetailUpdate=-100;
   received.clear();
   if(root){
     for(const node of rendered.values())dispose(node);

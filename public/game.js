@@ -120,7 +120,8 @@ let inputSequence=0,pingNonce=0,reconnectAttempts=0,lastSnapshotAt=0,framesCount
 let snapshotHistory=[];
 let radarTick=0,lastBusted=false,lastSofiaLightAt=-100,lastSofiaReflectionMode='';
 let streetLightPool=[];
-const pacing=createFramePacing({maxSamples:180,targetFps:60});
+const pacing=createFramePacing({maxSamples:180,targetFps:matchMedia('(pointer:coarse)').matches?30:60});
+let lastFrameP95=null;
 const adaptive=createAdaptiveQuality({
   onLower: () => {
     if(renderer && $('graphics').value==='auto') {
@@ -620,8 +621,8 @@ function clearOldScene() {
   if (!scene) return;
   for(const node of carMeshes.values())polyforkSkins.detach(node);
   scene.traverse(object => {
-    if (object.geometry) object.geometry.dispose();
-    if (object.material) {
+    if (object.geometry&&!object.userData?.sharedUrbanAsset) object.geometry.dispose();
+    if (object.material&&!object.userData?.sharedUrbanAsset) {
       const materials = Array.isArray(object.material) ? object.material : [object.material];
       for (const material of materials) {
         if (material.map&&!material.map.userData?.sharedSofiaTexture) material.map.dispose();
@@ -803,11 +804,12 @@ function frame(time) {
   framesCount++;framesElapsed+=actualMs/1000;
   if(framesElapsed>=1){
     const statistics=pacing.snapshot();
+    lastFrameP95=statistics.p95;
     const fps=Math.round(framesCount/framesElapsed);
     $('fps-value').textContent='FPS '+fps+
       (matchMedia('(pointer:fine)').matches&&statistics.p95!==null?
       ' · P95 '+statistics.p95.toFixed(1)+'ms':'');
-    $('fps-value').title='60 FPS target: frame p95 <= 16.7 ms; runtime observations, not a certified benchmark';
+    $('fps-value').title=statistics.targetFps+' FPS target: frame P95 budget '+(1000/statistics.targetFps).toFixed(1)+'ms; not a certified device benchmark';
     if(location.hostname==='127.0.0.1')window.__dyrakPerformance=statistics;
     framesCount=0;framesElapsed=0;
   }
@@ -853,7 +855,7 @@ function frame(time) {
   else camera.position.lerp(desired,Math.min(1,dt*(cameraGap>18?15:cameraGap>9?9:5.5)));
   camera.lookAt(focus);
   if(sunLight&&self)updateSunShadow(sunLight,self);
-  if(TRACK.realWorld&&self)updateOsmStreetLife(self.position,roadClock);
+  if(TRACK.realWorld&&self)updateOsmStreetLife(self.position,roadClock,lastFrameP95);
   if(TRACK.realWorld&&roadClock-lastSofiaLightAt>.45){
     const hour=progressedHour(latestAtmosphere,performance.now()-lastAtmosphereAt);
     const lighting=lightingState(hour,latestAtmosphere.weather,visualProfile.quality);
