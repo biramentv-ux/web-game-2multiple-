@@ -164,3 +164,11 @@ Sofia Center, Lozenets, Mladost and Lyulin are independently sourced OpenStreetM
 Official source/import instructions, district bounds, licence, accuracy limits and device acceptance: [docs/SOFIA_3D_DISTRICTS_BG.md](docs/SOFIA_3D_DISTRICTS_BG.md).
 
 `npm run test:mobile-emulation` is an **optional** Chromium Android/WebKit iPhone mobile-browser emulation suite (Playwright), not physical device QA or thermal/battery certification. It saves browser screenshots and frame timing diagnostics; use `npx playwright install chromium webkit` before local execution.
+
+## v0.13 OSM city simulation: physical polygons, AI street traffic, bridge deck & synchronized arcade signals
+
+New server-authoritative urban driving on verified Plovdiv and four Sofia OSM sectors. The OSM street layer retains original ODbL attribution; static polygon collisions are calculated against true OSM building outlines (bounded spatial index, impact/damage); six original AI traffic cars navigate the real connected road graph and respond to **fictional virtual signal phases**, never to live municipal feeds. The server sends signal penalty and car `roadY` telemetry; the WebGL renderer shows bridge-tagged roads as sampled visual elevation ramps (**estimated, not surveyed DEM height**) and culls genuine 3D OSM buildings by nearby 180m geographic chunks instead of invisible static build-list truncation.
+
+**Honest release gate:** the currently reviewed Sofia sector maps are geographically disconnected and cannot yet support genuine seamless cross-district free roam. `GET /api/world/sectors` reports physically verified connectivity and does not invent interdistrict roads. Vertical suspension remains a flat-contact approximation, not 6DoF raycast; signal timings are gameplay mechanics, not real-world phases.
+
+Read [the Bulgarian engineering roadmap and acceptance gates](docs/OSM_CITY_SIM_V013_BG.md).
