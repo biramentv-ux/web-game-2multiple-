@@ -107,16 +107,17 @@ function allowedTurn(g,idx,previous,next,active=[],at=new Date()){
 function findRoute(g,idx,start,target,maxStates=500000){
   return RE.route(g,idx,start,target,{maxStates});
 }
-function nearestAnchor(g,lat,lon,idx){
+function nearestAnchor(g,lat,lon,idx,allowedNodes=null){
   const [x,z]=project(lat,lon,g.origin);let best=null,d=Infinity;
   for(const [id,p] of Object.entries(g.nodes)){
+    if(allowedNodes&&!allowedNodes.has(id))continue;
     if(!(idx.out.get(id)||[]).length||!(idx.into.get(id)||[]).length)continue;
     const delta=(p[0]-x)**2+(p[1]-z)**2;
     if(delta<d){best=id;d=delta;}
   }
   return {nodeId:best,distanceMeters:Math.sqrt(d)};
 }
-function auditGraph(g,{districts=null}={}){
+function auditGraph(g,{districts=null,preferLargestScc=false}={}){
   const actualDistricts=districts||Object.values(require('./city_profiles').PROFILES)
     .find(p=>p.city===g.city)?.districts||DISTRICTS;
   const idx=indexes(g);let invalidEdges=0,tileMismatches=0,borderShared=0;
@@ -145,21 +146,25 @@ function auditGraph(g,{districts=null}={}){
     }
   }
   const components=[],seenReverse=new Set();
+  let largestNodes=null,largestSize=0;
   for(let i=order.length-1;i>=0;i--){
     const n=order[i];if(seenReverse.has(n))continue;
     const stack=[n];seenReverse.add(n);let size=0;
+    const members=preferLargestScc?[]:null;
     while(stack.length){
       const cur=stack.pop();size++;
+      if(members)members.push(cur);
       for(const id of idx.into.get(cur)||[]){
         const v=g.edges[id].a;
         if(!seenReverse.has(v)){seenReverse.add(v);stack.push(v);}
       }
     }
     components.push(size);
+    if(members&&size>largestSize){largestSize=size;largestNodes=new Set(members);}
   }
   components.sort((a,b)=>b-a);
   const anchors=Object.fromEntries(Object.entries(actualDistricts).map(([district,[lat,lon]])=>
-    [district,nearestAnchor(g,lat,lon,idx)])),routes=[];
+    [district,nearestAnchor(g,lat,lon,idx,largestNodes)])),routes=[];
   for(const [from,a] of Object.entries(anchors))
     for(const [to,b] of Object.entries(anchors)){
       if(from===to)continue;
