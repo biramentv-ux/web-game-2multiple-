@@ -21,7 +21,8 @@ test('input controls cannot inject NaN, infinity or out-of-range values', () => 
     { throttle: 0, brake: 0, steer: 1, nitro: false, handbrake: true, focus: false });
 });
 test('map selectors, capacity, garage tuning and paint are validated', () => {
-  assert.equal(Object.keys(MAPS).length, 5);
+  assert.equal(Object.keys(MAPS).length, 6);
+  assert.ok(MAPS['plovdiv-osm'].osm,'real OSM maps are distinct from procedural circuits');
   assert.equal(MIN_PLAYERS, 2);
   assert.equal(MAX_PLAYERS, 10);
   assert.equal(safeCapacity(30), 10);
@@ -37,7 +38,7 @@ test('map selectors, capacity, garage tuning and paint are validated', () => {
   assert.equal(Object.keys(TUNINGS).length, 4);
 });
 test('all 10 starting slots are unique and lie on each road map', () => {
-  for (const map of Object.values(MAPS)) {
+  for (const map of Object.values(MAPS).filter(m=>!m.osm)) {
     const spawns = Array.from({ length: 10 }, (_, slot) => spawnPosition(map, slot));
     for (let i = 0; i < spawns.length; i++) {
       assert.ok(distanceToRoad(map, spawns[i].x, spawns[i].z) < map.width / 2, map.id);
@@ -51,7 +52,7 @@ test('maps have visibly different geometry and symmetric checkpoints', () => {
   const points = Object.values(MAPS).map(map => pointOnTrack(map, .8));
   assert.equal(new Set(points.map(p => Math.round(p.x))).size, 5);
   assert.equal(CHECKPOINT_ANGLES.length, 4);
-  for (const map of Object.values(MAPS)) {
+  for (const map of Object.values(MAPS).filter(m=>!m.osm)) {
     const left = pointOnTrack(map, Math.PI);
     assert.ok(Math.abs(left.x) > 60);
   }
@@ -77,7 +78,7 @@ test('server physics accelerates, steers and uses finite nitro capacity', () => 
   assert.equal(p.tune, 'speed');
 });
 test('sequential checkpoints require two laps, no instant finish', () => {
-  for (const map of Object.values(MAPS)) {
+  for (const map of Object.values(MAPS).filter(m=>!m.osm)) {
     const p = makePlayer('x', 'x', 0, map.id);
     const other = pointOnTrack(map, Math.PI / 2);
     p.x = other.x; p.z = other.z;
@@ -94,7 +95,7 @@ test('sequential checkpoints require two laps, no instant finish', () => {
   }
 });
 test('NPC traffic and police are deterministic, limited and physically finite', () => {
-  for (const map of Object.values(MAPS)) {
+  for (const map of Object.values(MAPS).filter(m=>!m.osm)) {
     const p = makePlayer('x', 'Alice', 0, map.id);
     const traffic = createNPCs(map, 'circuit');
     const pursuit = createNPCs(map, 'pursuit');
