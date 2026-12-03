@@ -93,6 +93,11 @@ test('Pages export rebases JS imports, HTML links, PWA shell, source-pinned GLB 
     /'assets\/vehicles3d\/manifest\.json'/);
   assert.match(await fs.readFile(path.join(out,'garage_3d_preview.js'),'utf8'),
     /from '\/web-game-2multiple-\/garage_3d\.js'/);
+  assert.match(await fs.readFile(path.join(out,'garage_3d_preview.js'),'utf8'),
+    /from '\/web-game-2multiple-\/garage_reflections\.js'/);
+  assert.match(await fs.readFile(path.join(out,'garage_reflections.js'),'utf8'),
+    /SpotLight/);
+  assert.match(sw,/\/web-game-2multiple-\/garage_reflections\.js/);
   const concept=JSON.parse(await fs.readFile(path.join(out,'assets','cars','carconcept-manifest.json'),'utf8'));
   assert.equal(concept.path,PAGES_BASE+'assets/cars/CarConcept.glb');
   assert.equal(concept.sha256,'c272098089d78c5cd9fd9f24ff50ee8acf8d932c55f2d55fc10adb6c8998966b');

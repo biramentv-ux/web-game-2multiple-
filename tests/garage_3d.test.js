@@ -23,6 +23,26 @@ test('GLB files can be parsed independently by glTF-Transform',async()=>{
    const names=doc.getRoot().listNodes().map(x=>x.getName());
    assert.ok(names.includes('WheelLeftFront'));
    assert.ok(names.includes('WheelRightRear'));
+   const textures=doc.getRoot().listTextures();
+   assert.equal(textures.length,lod==='high'?4:2);
+   assert.equal(info.textures,textures.length);
+   for(const texture of textures){
+     assert.equal(texture.getMimeType(),'image/png');
+     const image=texture.getImage();
+     assert.ok(image?.byteLength>1000);
+     assert.equal(new DataView(image.buffer,image.byteOffset,image.byteLength).getUint32(16),lod==='high'?512:128);
+   }
+   const paint=doc.getRoot().listMaterials().find(m=>m.getName()==='DYRAK_Studio_Paint');
+   assert.ok(paint?.getBaseColorTexture());
+   assert.ok(paint?.getMetallicRoughnessTexture());
+   if(lod==='high'){
+     assert.ok(paint.getNormalTexture());
+     for(const feature of ['SeatCushionLeft','SeatCushionRight','Dashboard','SteeringWheel','DigitalCluster'])
+       assert.ok(names.includes(feature),'missing high LOD cockpit: '+feature);
+   }else{
+     assert.ok(!names.includes('SeatCushionLeft'));
+     assert.equal(paint.getNormalTexture(),null);
+   }
  }
 });
 test('GLB files reject corrupted magic, length and unknown embedded scene',async()=>{
@@ -35,6 +55,13 @@ test('GLB files reject corrupted magic, length and unknown embedded scene',async
    assert.throws(()=>inspectGarageGLB(corrupted,{id:'street-fox',lod:'low'}),/GLB/);
  }
  assert.throws(()=>inspectGarageGLB(original,{id:'iron-v8',lod:'low'}),/Missing native/);
+ const corrupted=Buffer.from(original);
+ const jsonLength=corrupted.readUInt32LE(12);
+ const json=JSON.parse(corrupted.subarray(20,20+jsonLength).toString('utf8'));
+ const binStart=20+jsonLength+8;
+ const pngView=json.bufferViews[json.images[0].bufferView];
+ corrupted[binStart+(pngView.byteOffset||0)]=0;
+ assert.throws(()=>inspectGarageGLB(corrupted,{id:'street-fox',lod:'low'}),/PNG/);
 });
 test('manifest hash prevents tampered models, and LODs are tied to the SVG source',async()=>{
  const {verifyGarage3D}=await import('../scripts/verify_garage_3d.mjs');
@@ -72,6 +99,10 @@ test('racing, garage UI and Pages build reference the native GLB loader and anim
  assert.match(game,/polyforkSkins\.animate\(node,car,dt\)/);
  assert.match(polyfork,/source:'dyrak3d'/);
  assert.match(viewer,/loadNativeGarageCar/);
+ assert.match(viewer,/createGarageStudioReflections/);
+ const reflection=await read('public/garage_reflections.js');
+ assert.match(reflection,/SpotLight/);
+ assert.match(reflection,/castShadow=false/);
  assert.match(build,/verifyGarage3D\(\)/);
  assert.match(native,/verifyGarage3D\(\)/);
 });

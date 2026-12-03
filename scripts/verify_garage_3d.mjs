@@ -1,4 +1,5 @@
-// Strict static GLB gate: no remote dependencies, hash pinned, small geometry budgets.
+// Production GLB gate: first-party original geometry, bounded internal PBR maps, SHA-256.
+// No data URI, external network requests, texture extensions, scripts or textures from unknown sources.
 import {readFile,readdir} from 'node:fs/promises';
 import {resolve,join} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -9,19 +10,22 @@ const DEFAULT=join(ROOT,'public','assets','vehicles3d');
 const GARAGE=join(ROOT,'public','assets','garage');
 const sha=x=>createHash('sha256').update(x).digest('hex');
 const MODES=['low','high'];
+const PNG_HEADER=Buffer.from([137,80,78,71,13,10,26,10]);
 export function inspectGarageGLB(bytes,{id,lod}){
- if(!Buffer.isBuffer(bytes)||bytes.length<32||bytes.length>2*1024*1024)throw Error('GLB byte budget exceeded');
+ if(!VEHICLE_IDS.includes(id)||!MODES.includes(lod))throw Error('Unknown vehicle or LOD');
+ if(!Buffer.isBuffer(bytes)||bytes.length<32||bytes.length>2*1024*1024)
+  throw Error('GLB byte budget exceeded');
  const magic=bytes.readUInt32LE(0),version=bytes.readUInt32LE(4),length=bytes.readUInt32LE(8);
  if(magic!==0x46546c67||version!==2||length!==bytes.length||bytes.readUInt32LE(16)!==0x4e4f534a)
   throw Error('Invalid GLB header');
  const jsonLength=bytes.readUInt32LE(12);
  if(jsonLength<=0||jsonLength>bytes.length-28||jsonLength%4)throw Error('Invalid GLB JSON chunk');
  let doc;
- try{doc=JSON.parse(bytes.subarray(20,20+jsonLength).toString('utf8'));}catch{throw Error('Invalid glTF JSON');}
+ try{doc=JSON.parse(bytes.subarray(20,20+jsonLength).toString('utf8'));}
+ catch{throw Error('Invalid glTF JSON');}
  if(doc.asset?.version!=='2.0'||doc.extensionsUsed?.length||doc.extensionsRequired?.length)
   throw Error('Unsupported or extended GLB');
- if(doc.images?.length||doc.textures?.length||doc.skins?.length||doc.animations?.length||
-   doc.cameras?.length||doc.materials?.length>20)
+ if(doc.skins?.length||doc.animations?.length||doc.cameras?.length||doc.materials?.length>24)
   throw Error('Forbidden embedded GLB resource');
  if(!Array.isArray(doc.buffers)||doc.buffers.length!==1||doc.buffers[0].uri||
    !Array.isArray(doc.nodes)||!Array.isArray(doc.meshes)||doc.nodes.length>160)
@@ -30,18 +34,60 @@ export function inspectGarageGLB(bytes,{id,lod}){
  if(!names.has('DYRAK_'+id.toUpperCase().replaceAll('-','_')+'_'+lod)||
     !['WheelLeftFront','WheelRightFront','WheelLeftRear','WheelRightRear','SculptedMonocoque']
       .every(x=>names.has(x)))throw Error('Missing native car geometry/wheels');
+ const interior=['SeatCushionLeft','SeatCushionRight','Dashboard','SteeringWheel','DigitalCluster'];
+ if(lod==='high'&&!interior.every(x=>names.has(x)))throw Error('High LOD cockpit missing');
+ if(lod==='low'&&interior.some(x=>names.has(x)))throw Error('Low LOD includes heavy cockpit');
+ // All PBR textures must be actual PNGs embedded in the sole GLB BIN chunk.
+ const expected=lod==='high'?4:2;
+ if(!Array.isArray(doc.images)||doc.images.length!==expected||
+    !Array.isArray(doc.textures)||doc.textures.length!==expected||
+    doc.samplers?.length>4)throw Error('Unexpected GLB embedded PBR texture count');
+ const binHeader=20+jsonLength;
+ if(binHeader+8>bytes.length||bytes.readUInt32LE(binHeader+4)!==0x004e4942)
+  throw Error('Missing GLB binary chunk');
+ const binLength=bytes.readUInt32LE(binHeader),start=binHeader+8;
+ if(start+binLength>bytes.length||doc.buffers[0].byteLength>binLength)
+  throw Error('Invalid GLB binary chunk bounds');
+ for(const [index,img] of doc.images.entries()){
+  if(img.uri||img.mimeType!=='image/png'||!Number.isInteger(img.bufferView))
+   throw Error('External or non-PNG PBR resource forbidden');
+  const view=doc.bufferViews?.[img.bufferView];
+  if(!view||view.buffer!==0||!Number.isInteger(view.byteLength)||view.byteLength<36||
+      view.byteLength>450000||!Number.isInteger(view.byteOffset??0)||
+      (view.byteOffset??0)+view.byteLength>binLength)
+   throw Error('Embedded texture bufferView exceeds budget');
+  const begin=start+(view.byteOffset??0);
+  const png=bytes.subarray(begin,begin+view.byteLength);
+  if(!png.subarray(0,8).equals(PNG_HEADER)||png.toString('ascii',12,16)!=='IHDR'||
+     png.readUInt32BE(8)!==13||png[24]!==8||png[25]!==6||
+     png.readUInt32BE(16)!==(lod==='high'?512:128)||
+     png.readUInt32BE(20)!==(lod==='high'?512:128))
+   throw Error('Invalid or over-budget embedded PNG image '+index);
+ }
+ for(const tex of doc.textures){
+  if(!Number.isInteger(tex.source)||tex.source<0||tex.source>=expected||
+     (tex.sampler!=null&&(!Number.isInteger(tex.sampler)||tex.sampler>=doc.samplers.length)))
+   throw Error('GLB texture references unknown source');
+ }
+ const paint=doc.materials?.find(m=>m.name==='DYRAK_Studio_Paint');
+ if(!paint?.pbrMetallicRoughness?.baseColorTexture||
+    !paint?.pbrMetallicRoughness?.metallicRoughnessTexture||
+    (lod==='high'&&!paint.normalTexture))
+  throw Error('PBR paint map bundle not bound to car material');
+ if(lod==='high'&&!doc.materials.some(m=>m.alphaMode==='BLEND'))
+  throw Error('High LOD must expose transparent cockpit glazing');
  let triangles=0;
  for(const mesh of doc.meshes)for(const primitive of mesh.primitives||[]){
    if((primitive.mode??4)!==4||primitive.attributes?.POSITION==null)
      throw Error('Expected triangles only');
-   const idx=doc.accessors?.[primitive.indices];
-   const pos=doc.accessors?.[primitive.attributes.POSITION];
+   const idx=doc.accessors?.[primitive.indices],pos=doc.accessors?.[primitive.attributes.POSITION];
    const count=idx?idx.count:pos?.count;
    if(!Number.isInteger(count)||count<=0||count%3)throw Error('Triangle accessor invalid');
    triangles+=count/3;
  }
- if(triangles<250||triangles>(lod==='high'?18000:5000))throw Error('Triangle count out of budget');
- return {triangles,materials:doc.materials?.length||0,nodes:doc.nodes.length};
+ if(triangles<250||triangles>(lod==='high'?18000:5000))
+  throw Error('Triangle count out of budget');
+ return {triangles,materials:doc.materials?.length||0,nodes:doc.nodes.length,textures:expected};
 }
 export async function verifyGarage3D({directory=DEFAULT,garage=GARAGE}={}){
  await verifyGarageAssets({dir:garage});
@@ -59,13 +105,16 @@ export async function verifyGarage3D({directory=DEFAULT,garage=GARAGE}={}){
   for(const lod of MODES){
    const info=entry.lods[lod],name=id+'-'+lod+'.glb',src='assets/vehicles3d/'+name;
    if(info?.src!==src||!/^[a-f0-9]{64}$/.test(info.sha256)||
-      !Number.isInteger(info.bytes)||info.bytes<100||info.bytes>2*1024*1024)
-    throw Error('Unexpected car GLB manifest entry');
+      !Number.isInteger(info.bytes)||info.bytes<100||info.bytes>2*1024*1024||
+      info.textures!==(lod==='high'?4:2)||
+      info.textureResolution!==(lod==='high'?512:128)||
+      info.interior!==(lod==='high'))
+    throw Error('Unexpected PBR GLB manifest entry');
    const bytes=await readFile(join(directory,name));
    const observed=inspectGarageGLB(bytes,{id,lod});
    if(bytes.length!==info.bytes||sha(bytes)!==info.sha256||
-      observed.triangles!==info.triangles)
-    throw Error('Car GLB size/hash/triangles mismatch: '+id+' '+lod);
+      observed.triangles!==info.triangles||observed.textures!==info.textures)
+    throw Error('Car GLB size/hash/triangles/textures mismatch: '+id+' '+lod);
    files.add(name);
   }
   if(!(entry.lods.high.triangles>entry.lods.low.triangles))
