@@ -53,6 +53,10 @@ test('Pages export rebases JS imports, HTML links, PWA shell, source-pinned GLB 
   assert.match(html,/href="\/web-game-2multiple-\/styles\.css\?v=/);
   assert.match(html,/"three":"\/web-game-2multiple-\/vendor\/three\.module\.js"/);
   assert.match(html,/href="\/web-game-2multiple-\/gta-collection\.html"/);
+  assert.match(html,/id="district-choice"/);
+  const cityFeatures=await fs.readFile(path.join(out,'city_osm_features.js'),'utf8');
+  assert.match(cityFeatures,/from '\/web-game-2multiple-\/vendor\/three\.module\.js'/);
+  assert.doesNotMatch(cityFeatures,/from '\/vendor\/three\.module\.js'/);
   const game=await fs.readFile(path.join(out,'game.js'),'utf8');
   assert.match(game,/from '\/web-game-2multiple-\/runtime\.js'/);
   assert.match(game,/register\('\/web-game-2multiple-\/sw\.js'\)/);
