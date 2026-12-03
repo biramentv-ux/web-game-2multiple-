@@ -10,14 +10,14 @@ const {nearestRoadPoint,MAPS,realCity}=require('../src/maps');
 const {makePlayer,stepPlayer,stepNPCs,createNPCs,publicPlayer}=require('../src/race');
 
 function fixture(){
-  const nodes=Array.from({length:8},(_,id)=>({id,x:id*30,z:0}));
-  const edges=Array.from({length:7},(_,id)=>({
+  const nodes=Array.from({length:32},(_,id)=>({id,x:id*30,z:0}));
+  const edges=Array.from({length:31},(_,id)=>({
     id,a:id,b:id+1,length:30,width:12,highway:'residential',
     name:'Fixture Street',bridge:id===4,layer:1
   }));
   return {
     mapId:'sofia-mladost-osm',source:'© OpenStreetMap contributors',license:'ODbL-1.0',
-    nodes,edges,signals:[{x:60,z:0}],
+    nodes,edges,signals:[{x:90,z:0}],
     buildings:[
       {points:[{x:0,z:10},{x:10,z:10},{x:10,z:20},{x:0,z:20}],
         height:12,heightSource:'height'}
@@ -57,13 +57,13 @@ test('virtual red/green traffic light rule is deterministic and server-owned',()
   assert.equal(trafficRed(0,0),true);
   assert.equal(trafficRed(0,12000),false);
   assert.equal(trafficRed(1,0),false);
-  assert.equal(trafficAspect(graph,60,0,0).red,true);
-  const player={x:60,z:0,speed:12,heat:0,signalViolations:0};
+  assert.equal(trafficAspect(graph,90,0,0).red,true);
+  const player={x:90,z:0,speed:12,heat:0,signalViolations:0};
   assert.equal(applySignalRules(player,graph,1000),true);
   assert.equal(player.signalViolations,1);
   assert.equal(applySignalRules(player,graph,1300),false);
   player.x=0;applySignalRules(player,graph,2000);
-  player.x=60;
+  player.x=90;
   assert.equal(applySignalRules(player,graph,5000),true);
   assert.equal(player.signalViolations,2);
   assert.equal(applySignalRules(player,graph,13000),false,
@@ -77,9 +77,9 @@ test('OSM AI traffic follows connected road graph and respects red light stop li
   const npc=npcs[0];
   for(let i=0;i<320;i++)stepCityTraffic(npc,1/60,graph,1000);
   assert.ok(Number.isFinite(npc.x)&&Number.isFinite(npc.yaw));
-  assert.ok(npc.x<60,'first red signal is at x=60, car should not cross');
+  assert.ok(npc.x<90,'first red signal is at x=90, car should not cross');
   for(let i=0;i<400;i++)stepCityTraffic(npc,1/60,graph,13000);
-  assert.ok(npc.x>60,'the car must proceed when the server signal turns green');
+  assert.ok(npc.x>90,'the car must proceed when the server signal turns green');
   assert.ok(Number.isFinite(npc.roadY));
 });
 test('10 players and AI stay bounded on a real road sector with bridge and polygon sources',()=>{
