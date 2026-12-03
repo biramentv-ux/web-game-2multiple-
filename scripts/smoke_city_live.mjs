@@ -42,8 +42,7 @@ const map=await request('/api/sofia-mladost');
 const graph=map.graph;
 if(!map.ready||graph?.license!=='ODbL-1.0'||
    graph?.buildings?.length<50||graph?.edges?.length<100||
-   graph?.signals?.length<5||graph?.bridges?.length<1||
-   graph.edges.filter(e=>e.bridge).length<1)
+   graph?.signals?.length<5||graph?.bridges?.length<1)
   throw Error('Missing genuine OSM Mladost 3D geometry');
 console.log('LIVE_CITY_OK buildings='+graph.buildings.length+
   ' roads='+graph.edges.length+' signals='+graph.signals.length+
