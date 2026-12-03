@@ -18,6 +18,8 @@ test('Capacitor wraps first-party local HTML, not a remote server.url production
   }
   const three=fs.statSync(path.join(root,'mobile','www','vendor','three.module.js'));
   assert.ok(three.size>100000);
+  const core=fs.statSync(path.join(root,'mobile','www','vendor','three.core.js'));
+  assert.ok(core.size>100000,'Three.js core must be bundled with module');
   for(const file of ['career.js','polyfork.js','plovdiv_world.js','runtime.js','game.js','mobile.js','audio.js','settings.js']){
     assert.ok(fs.statSync(path.join(root,'mobile','www',file)).size>100,file);
   }
