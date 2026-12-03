@@ -41,8 +41,13 @@
             <button class="map-card city-card" type="button" data-map="plovdiv-osm" hidden aria-pressed="false"><span class="map-icon">🌉</span><strong>PLOVDIV OSM</strong><small>Истински улици · Център / Тракия / Кършияка / Коматево · ALPHA</small></button>
             <button class="map-card city-card" type="button" data-map="metro-core" aria-pressed="false"><span class="map-icon">🌆</span><strong>METRO CORE</strong><small>49 кръстовища · Град</small></button>
           </div>
-        </div>
-        <div class="option-columns">
+         </div>
+         <div id="district-picker" class="district-picker" hidden>
+           <label for="district-choice">🗺️ ИЗБЕРИ РАЙОН И НАЧАЛНА УЛИЦА</label>
+           <select id="district-choice" aria-label="Начален район в реалния град"><option value="Center">Център</option></select>
+           <small>Старт само от проверени OSM улици. Мостове и тунели без измерени височини не се използват за начални позиции.</small>
+         </div>
+         <div class="option-columns">
           <div><label for="capacity">МАКС. ИГРАЧИ</label><select id="capacity"><option value="2">2 играчи</option><option value="3">3 играчи</option><option value="4">4 играчи</option><option value="5">5 играчи</option><option value="6">6 играчи</option><option value="7">7 играчи</option><option value="8">8 играчи</option><option value="9">9 играчи</option><option value="10" selected>10 играчи</option></select></div>
           <div><label for="race-mode">РЕЖИМ</label><select id="race-mode"><option value="circuit">Състезание + трафик</option><option value="pursuit">Полицейско преследване</option><option value="explore">Свободно шофиране</option><option value="sprint">SPRINT • 1 обиколка</option><option value="time-attack">TIME ATTACK • срещу часовника</option><option value="drag">DRAG • 500 метра</option></select></div>
         </div>

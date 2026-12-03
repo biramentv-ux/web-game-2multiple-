@@ -1,11 +1,11 @@
 /* Dyrak Racing PWA app-shell only. Live multiplayer always requires online WSS.
  * Network-first to avoid silently running an obsolete client against the server.
  */
-const CACHE='dyrak-racing-shell-v0.22.0-adaptive-postfx';
+const CACHE='dyrak-racing-shell-v0.23.0-osm-transit-districts';
 const SHELL=[
   '/','/gta-collection.html','/gta-collection.css','/gta-collection.mjs','/gta-arcade-engine.mjs','/styles.css','/game.js','/graphics.js','/car_lod_policy.js','/graphics_qa_report.js','/city_world.js',
   '/career.js','/polyfork.js','/khronos_car.js','/atmosphere.js','/mobile.js','/keyboard_controls.js','/touch_controls.js','/audio.js','/settings.js','/runtime.js',
-  '/osm_world.js','/sofia_streetscape.js','/sofia_materials.js','/sofia_radar.js',
+  '/osm_world.js','/city_osm_features.js','/sofia_streetscape.js','/sofia_materials.js','/sofia_radar.js',
   '/sofia_facade_pbr.js','/sofia_pedestrians.js','/graphics_pacing.js',
   '/sofia_roof_shapes.js','/sofia_lighting.js',
   '/sofia_spatial_reflections.js','/sofia_building_colors.js',

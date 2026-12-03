@@ -70,6 +70,7 @@ async function loadMaps() {
   // The actual imported streets, not the stylized placeholder circuit, are
   // the default for new unjoined visitors who requested Sofia.
   if(sofiaButton&&!sofiaButton.hidden&&!room)selectMap('sofia-osm');
+  else updateCityDistrictPicker(selectedMapId);
   if (data.cityGraph && data.cityGraph.mapId === 'metro-core') cityGraph = data.cityGraph;
 }
 function getMap(id) { return mapCatalog[id] || FALLBACK_TRACK; }
@@ -77,9 +78,24 @@ function playerOptions() {
   return { name: saveName(), paint: $('paint').value, tune: $('tune').value,
     ...careerUI.loadout() };
 }
+const districtLabels={Center:'Център',Lozenets:'Лозенец',Mladost:'Младост',Lyulin:'Люлин',
+ Trakia:'Тракия',Karshiyaka:'Кършияка',Komatevo:'Коматево'};
+function updateCityDistrictPicker(id){
+ const all=mapCatalog[id]?.districts||[];
+ const picker=$('district-picker'),selector=$('district-choice');
+ picker.hidden=!all.length;
+ if(!all.length)return;
+ const old=selector.value;
+ selector.replaceChildren(...all.map(name=>{
+  const option=document.createElement('option');option.value=name;
+  option.textContent=districtLabels[name]||name;return option;
+ }));
+ selector.value=all.includes(old)?old:'Center';
+}
 function selectMap(id) {
   if (!Object.hasOwn(mapCatalog, id) && !document.querySelector('[data-map="' + id + '"]')) return;
   selectedMapId = id;
+  updateCityDistrictPicker(id);
 for (const button of document.querySelectorAll('[data-map]')) {
     const active = button.dataset.map === id;
     button.classList.toggle('selected', active);
@@ -222,7 +238,8 @@ function showStage() {
     drag:'500M DRAG',pursuit:'POLICE PURSUIT',explore:'FREE ROAM'
   };
   $('room-spec').textContent = map.name+' · '+players.length+'/'+room.maxPlayers+
-    ' играчи · '+(room.mode==='explore'?'СВОБОДНО ШОФИРАНЕ':
+    ' играчи · '+(room.districtId?'📍 '+(districtLabels[room.districtId]||room.districtId)+' · ':'')+
+    (room.mode==='explore'?'СВОБОДНО ШОФИРАНЕ':
       room.mode==='drag'?'500 МЕТРА':(room.laps||map.laps)+' ОБИКОЛКИ')+
     ' · '+(modeLabel[room.mode]||'CIRCUIT');
   const hostControls=room.hostId===myId&&room.status==='waiting';
@@ -402,6 +419,8 @@ function refreshHud() {
 }
 $('create').addEventListener('click', () => send({
   type: 'create', ...playerOptions(), atmosphere:lobbyAtmosphere(), mapId: selectedMapId,
+  districtId:mapCatalog[selectedMapId]?.districts?.includes($('district-choice').value)?
+    $('district-choice').value:undefined,
   maxPlayers: Number($('capacity').value), mode: $('race-mode').value
 }));
 $('join').addEventListener('click', () => {
@@ -872,7 +891,7 @@ function frame(time) {
     const selfCar=latestCars.find(c=>c.id===myId);
     if(TRACK.realWorld&&selfCar)
       drawSofiaRadar($('radar'),latestCars.concat(latestNPCs),myId,
-        radarRoadSegments(selfCar.x,selfCar.z));
+        radarRoadSegments(selfCar.x,selfCar.z),TRACK.id==='plovdiv-osm'?'Plovdiv':'Sofia');
     else drawRadar($('radar'), TRACK, latestCars, latestNPCs, myId, cityGraph);
   }
   const self = carMeshes.get(myId);

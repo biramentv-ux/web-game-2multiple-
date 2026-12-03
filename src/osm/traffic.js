@@ -41,9 +41,11 @@ function chooseEdge(g,idx,previous,at,seed,active=[],lane=0){
   const chosen=options[Math.abs(seed)%options.length];
   return {id:chosen.to,lane:chosen.toLane,active:chosen.active};
 }
-function createTraffic(world,count=8,surface=SURFACE){
+function createTraffic(world,count=8,surface=SURFACE,district='Center'){
   if(!world)return [];
-  const g=world.graph,anchor=g.nodes[world.audit.districtAnchors.Center.nodeId];
+  const g=world.graph,anchorId=world.audit.districtAnchors[district]?.nodeId||
+    world.audit.districtAnchors.Center.nodeId;
+  const anchor=g.nodes[anchorId];
   const eligible=g.edges.filter(e=>{
     const a=g.nodes[e.a],b=g.nodes[e.b],length=Math.hypot(a[0]-b[0],a[1]-b[1]);
     return !e.bridge&&!e.tunnel&&e.layer===0&&length>7 &&
