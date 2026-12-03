@@ -1,6 +1,7 @@
 import * as THREE from '/vendor/three.module.js';
 import {facadeMaterial,roofMaterial} from '/sofia_facade_pbr.js';
 import {roofPlan} from '/sofia_roof_shapes.js';
+import {buildingColors} from '/sofia_building_colors.js';
 
 // Exact OSM building outlines and tagged tree locations. Where building
 // height tags are absent, height is only a CARTOGRAPHIC visual estimate.
@@ -48,8 +49,10 @@ export function generateStreetFeatures(tile,surfaceHeight,{lowPower=false,qualit
   if(!Number.isFinite(base))continue;
   const idHash=featureId(building.id),top=base+height;
   const roofGeometryPlan=roofPlan(outline,base,height,building.roof);
-  const facade=colorValue(FACADES[idHash%FACADES.length]);
-  const roof=colorValue(ROOFS[(idHash>>>4)%ROOFS.length]);
+  const palette=buildingColors(building,FACADES[idHash%FACADES.length],
+    ROOFS[(idHash>>>4)%ROOFS.length]);
+  const facade=colorValue(palette.facade);
+  const roof=colorValue(palette.roof);
   // Individual window geometry is cosmetic, not a reconstruction of actual
   // window positions; the OSM polygon itself is the authenticated geometry.
   const signedArea=outline.reduce((sum,p,i)=>{
@@ -70,6 +73,17 @@ export function generateStreetFeatures(tile,surfaceHeight,{lowPower=false,qualit
    triangle(vertices,colors,p,r,s,wall);
    const wallU=len/4.5,lo=base/3.2,hiA=hA/3.2,hiB=hB/3.2;
    uvs.push(0,lo,wallU,lo,wallU,hiB,0,lo,wallU,hiB,0,hiA);
+   // Recessed-looking decorative roofline edge uses ONLY existing OSM corners;
+   // it is a visual approximation, never a surveyed cornice measurement.
+   if(!lowPower&&['high','ultra'].includes(quality)&&architecturalTrim.length<48000){
+    const outward=(signedArea>=0?1:-1)*.15/len;
+    const ox=(b[1]-a[1])*outward,oz=-(b[0]-a[0])*outward;
+    const col=colorValue(0xa6a7a5);
+    const c0=[a[0]+ox,hA-.4,a[1]+oz],c1=[b[0]+ox,hB-.4,b[1]+oz],
+      c2=[b[0]+ox,hB-.12,b[1]+oz],c3=[a[0]+ox,hA-.12,a[1]+oz];
+    triangle(architecturalTrim,architecturalTrimColors,c0,c1,c2,col);
+    triangle(architecturalTrim,architecturalTrimColors,c0,c2,c3,col);
+   }
    // A few batched facade details avoid hundreds of separate draw calls.
    // Their spacing is deliberately approximate when OSM has no facade data.
    if(windows.length<(lowPower?320:1000)*18&&height>=7){
