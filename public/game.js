@@ -15,6 +15,7 @@ import { createRacingAudio } from '/audio.js';
 import { createSettings } from '/settings.js';
 import { createAtmosphere, readAtmosphere, progressedHour } from '/atmosphere.js';
 import { createPolyforkSkins } from '/polyfork.js';
+import { createGarage3DPreview } from '/garage_3d_preview.js';
 import {initializeVectorGarage} from '/vector_garage.js';
 import {qualityParameters,applyRendererQuality,setupSunShadow,updateSunShadow,createHorizonReflection} from '/sofia_materials.js';
 import {lightingState} from '/sofia_lighting.js';
@@ -137,6 +138,7 @@ $('polyfork-skin').addEventListener('change',()=>{
 const careerUI = createCareerUI({
   onChange: loadout => { if (room?.status === 'waiting') send({type:'garage',...loadout}); }
 });
+createGarage3DPreview();
 const audio=createRacingAudio();
 const settings=createSettings($);
 // Purely local garage emblem; does not change player physics or network state.
@@ -856,7 +858,10 @@ function renderCars(dt) {
     animateCarModel(node, car, dt, roadClock);
     // Only the local player's graphics change; authoritative server state,
     // vehicle dimensions and other clients remain untouched.
-    if(car.id===myId)polyforkSkins.apply(node);
+    if(car.id===myId){
+      polyforkSkins.apply(node);
+      polyforkSkins.animate(node,car,dt);
+    }
   }
   for (const [id,node] of carMeshes) if(!visible.has(id)){
     releaseCarGraphics(node);

@@ -433,6 +433,16 @@
 .hud-car-art{display:block;width:110px;height:48px;object-fit:contain;margin-bottom:4px;
   border:1px solid rgba(75,193,227,.26);background:#091824a6;border-radius:4px}
 .garage-art[hidden],.hud-car-art[hidden]{display:none!important}
+.garage-3d-controls{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:7px 0}
+.garage-3d-controls button{border:1px solid #65bdd9;background:#12344b;color:#e5faff;
+  padding:7px 12px;border-radius:4px;cursor:pointer;font:800 12px Rajdhani,sans-serif}
+.garage-3d-controls small{font-size:10px;color:#a7cadc;flex:1}
+.garage-3d-stage{background:radial-gradient(ellipse at 50% 30%,#23445d,#071321);
+  min-height:180px;overflow:hidden;border:1px solid #446e82;border-radius:8px;
+  margin:4px 0 12px;touch-action:pan-y}
+.garage-3d-stage[hidden]{display:none!important}
+.garage-3d-stage canvas{display:block;width:100%;height:auto;min-height:180px;touch-action:none;outline-offset:-3px}
+@media(max-width:620px){.garage-3d-controls{gap:6px}.garage-3d-stage{min-height:180px}}
 @media(max-width:620px){
   .garage-art{max-height:116px}
   .garage-preview figcaption{font-size:9px}

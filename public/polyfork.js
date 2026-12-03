@@ -10,6 +10,9 @@ import * as THREE from '/vendor/three.module.js';
  */
 export const SKINS = Object.freeze([
   Object.freeze({id:'procedural',name:'DYRAK / стандартна 3D кола',asset:null}),
+  Object.freeze({id:'dyrak-street-fox-3d',name:'DYRAK Street Fox 3D · Original',source:'dyrak3d',vehicle:'street-fox'}),
+  Object.freeze({id:'dyrak-iron-v8-3d',name:'DYRAK Iron V8 3D · Original',source:'dyrak3d',vehicle:'iron-v8'}),
+  Object.freeze({id:'dyrak-aero-r-3d',name:'DYRAK Aero R 3D · Original',source:'dyrak3d',vehicle:'aero-r'}),
   Object.freeze({id:'hatchback-80s-e95554',name:'RETRO HATCHBACK',asset:'hatchback-80s-e95554'}),
   Object.freeze({id:'muscle-car-60s-524d46',name:'RETRO MUSCLE',asset:'muscle-car-60s-524d46'}),
   Object.freeze({id:'boxy-sedan-70s-7d55f7',name:'RETRO SEDAN',asset:'boxy-sedan-70s-7d55f7'}),
@@ -87,6 +90,12 @@ function normalizeMesh(scene,triangleLimit=MAX_TRIANGLES){
 }
 async function loadAsset(id){
   const skin=BY_ID.get(id);
+  if(skin?.source==='dyrak3d'){
+    const {loadNativeGarageCar}=await import('/garage_3d.js');
+    const quality=typeof document!=='undefined'?document.querySelector('#graphics')?.value:'auto';
+    const mobile=typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches;
+    return normalizeMesh(await loadNativeGarageCar(skin.vehicle,{quality,mobile}),MAX_TRIANGLES);
+  }
   if(skin?.source==='khronos'){
     const {loadKhronosConcept,MAX_CAR_TRIANGLES}=await import('/khronos_car.js');
     const quality=typeof document!=='undefined'?document.querySelector('#graphics')?.value:'auto';
@@ -131,14 +140,18 @@ export function createPolyforkSkins(onStatus=()=>{}){
       onStatus('Оригинален DYRAK автомобил · без външни файлове.');
       return;
     }
-    onStatus(BY_ID.get(value)?.source==='khronos'?
+    onStatus(BY_ID.get(value)?.source==='dyrak3d'?
+      'Проверка на оригинален DYRAK 3D GLB и SHA-256…':
+      BY_ID.get(value)?.source==='khronos'?
       'Проверка на Khronos CarConcept · около 10 MB, CC BY 4.0…':
       'Зареждане на външен 3D модел…');
     try {
       const loaded=await loadAsset(value);
       if(token!==pending)return;
       template=loaded;
-      onStatus(BY_ID.get(value)?.source==='khronos'?
+      onStatus(BY_ID.get(value)?.source==='dyrak3d'?
+        'Оригинален DYRAK 3D модел · локален GLB, SHA-256 проверен.':
+        BY_ID.get(value)?.source==='khronos'?
         'CarConcept активен · © 2024 Darmstadt Graphics Group / Eric Chadwick · CC BY 4.0. Логата са марки на Khronos.':
         '3D моделът е активен само на това устройство.');
     }catch(error){
@@ -153,11 +166,25 @@ export function createPolyforkSkins(onStatus=()=>{}){
     if(node.userData.polyforkSelection===selected)return;
     detach(node);
     const overlay=template.clone(true); // only one local driver needs this skin
+    if(BY_ID.get(selected)?.source==='dyrak3d'){
+      overlay.userData.dyrakWheelGroups=['WheelLeftFront','WheelRightFront','WheelLeftRear','WheelRightRear']
+        .map(name=>overlay.getObjectByName(name)).filter(Boolean);
+    }
     node.add(overlay);
     for(const child of node.children)child.visible=child===overlay;
     node.userData.polyforkOverlay=overlay;
     node.userData.polyforkSelection=selected;
     attached.add(node);
   }
-  return {select,apply,detach,get selected(){return selected;}};
+  function animate(node,telemetry,dt){
+    const wheels=node?.userData?.polyforkOverlay?.userData?.dyrakWheelGroups;
+    if(!wheels?.length)return;
+    const spin=(Number.isFinite(telemetry?.speed)?telemetry.speed:0)*Math.min(.06,Math.max(0,dt))/.495;
+    const steer=Number.isFinite(telemetry?.wheelAngle)?telemetry.wheelAngle:0;
+    for(const wheel of wheels){
+      wheel.rotation.x-=spin;
+      if(wheel.name.endsWith('Front'))wheel.rotation.y+=(steer-wheel.rotation.y)*Math.min(1,dt*12);
+    }
+  }
+  return {select,apply,animate,detach,get selected(){return selected;}};
 }

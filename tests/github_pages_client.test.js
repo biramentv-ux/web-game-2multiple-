@@ -81,6 +81,18 @@ test('Pages export rebases JS imports, HTML links, PWA shell, source-pinned GLB 
     /from '\/web-game-2multiple-\/garage_art\.js'/);
   assert.match(await fs.readFile(path.join(out,'garage_art.js'),'utf8'),
     /assets\/garage\/manifest\.json/);
+  const native3d=JSON.parse(await fs.readFile(path.join(out,'assets','vehicles3d','manifest.json'),'utf8'));
+  for(const id of ['street-fox','iron-v8','aero-r'])for(const lod of ['low','high']){
+   const entry=native3d.vehicles[id].lods[lod];
+   assert.equal(entry.src,'assets/vehicles3d/'+id+'-'+lod+'.glb');
+   assert.equal((await fs.stat(path.join(out,'assets','vehicles3d',id+'-'+lod+'.glb'))).size,entry.bytes);
+  }
+  assert.match(await fs.readFile(path.join(out,'game.js'),'utf8'),
+    /from '\/web-game-2multiple-\/garage_3d_preview\.js'/);
+  assert.match(await fs.readFile(path.join(out,'garage_3d.js'),'utf8'),
+    /'assets\/vehicles3d\/manifest\.json'/);
+  assert.match(await fs.readFile(path.join(out,'garage_3d_preview.js'),'utf8'),
+    /from '\/web-game-2multiple-\/garage_3d\.js'/);
   const concept=JSON.parse(await fs.readFile(path.join(out,'assets','cars','carconcept-manifest.json'),'utf8'));
   assert.equal(concept.path,PAGES_BASE+'assets/cars/CarConcept.glb');
   assert.equal(concept.sha256,'c272098089d78c5cd9fd9f24ff50ee8acf8d932c55f2d55fc10adb6c8998966b');

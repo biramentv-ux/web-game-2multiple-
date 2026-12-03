@@ -30,8 +30,10 @@ function makeGlb(json){
 
 test('curated free Polyfork skin allowlist cannot construct arbitrary remote model URLs',async()=>{
   const m=await loadLogic();
-  assert.equal(m.SKINS.length,7);
+  assert.equal(m.SKINS.length,10);
   assert.equal(m.SKINS.filter(s=>s.source==='khronos').length,3);
+  assert.equal(m.SKINS.filter(s=>s.source==='dyrak3d').length,3);
+  assert.ok(m.SKINS.filter(s=>s.source==='dyrak3d').every(s=>m.assetGlbUrl(s.id)===null));
   assert.equal(m.assetGlbUrl('khronos-concept-carmine'),null);
   assert.equal(m.safeSkinId('invalid-id'),'procedural');
   assert.equal(m.assetGlbUrl('invalid-id'),null);

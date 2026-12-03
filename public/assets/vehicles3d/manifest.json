@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "format": "glb",
+  "origin": "first-party procedural geometry guided by offline AI SVG concepts",
+  "vehicles": {
+    "street-fox": {
+      "svg_sha256": "3d6697f4e5d8ea5bdb5f0f42b9f8f5f027715377e518625ab87db0a08c2934f3",
+      "lods": {
+        "low": {
+          "src": "assets/vehicles3d/street-fox-low.glb",
+          "bytes": 80124,
+          "sha256": "7554e6add7a14e9ad5801177d10d34b69a249b37951918438f0a7cf1133169a3",
+          "triangles": 1562
+        },
+        "high": {
+          "src": "assets/vehicles3d/street-fox-high.glb",
+          "bytes": 207148,
+          "sha256": "180c98f5a4aeb6276018cb1e3b3c980366360fa53eb714e3fd4fdd595ed2de8d",
+          "triangles": 4278
+        }
+      }
+    },
+    "iron-v8": {
+      "svg_sha256": "f5027b1570214a04955c9833191d17663f360f9442e6b9457d566524129285b2",
+      "lods": {
+        "low": {
+          "src": "assets/vehicles3d/iron-v8-low.glb",
+          "bytes": 84016,
+          "sha256": "a9263c59c92e0d115cab509ac048284167680ffc7825f7850001e93a76632807",
+          "triangles": 1598
+        },
+        "high": {
+          "src": "assets/vehicles3d/iron-v8-high.glb",
+          "bytes": 218288,
+          "sha256": "b8069a409c2a3b6ba73ae6f3f2b1194e364cf0203000298fe80136f0377ff951",
+          "triangles": 4422
+        }
+      }
+    },
+    "aero-r": {
+      "svg_sha256": "a3768da056f0053deba6488451ad717957e9f34b9d1114d48a839759853e0cbf",
+      "lods": {
+        "low": {
+          "src": "assets/vehicles3d/aero-r-low.glb",
+          "bytes": 84220,
+          "sha256": "ff0cd46cfda2f97b31501fdd137e34363fc467e32b3df9cf14963d4899f0dac2",
+          "triangles": 1598
+        },
+        "high": {
+          "src": "assets/vehicles3d/aero-r-high.glb",
+          "bytes": 212644,
+          "sha256": "f899bb751cf82361d34aa317ba2de4863cb112654274891d86b45bd1536bc60a",
+          "triangles": 4326
+        }
+      }
+    }
+  }
+}
