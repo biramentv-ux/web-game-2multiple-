@@ -3,9 +3,9 @@
 const RE=require('./restriction_engine');
 const LANES=require('./lane_graph');
 const CONNECT=require('./connectivity');
-const R=6378137, DEG=Math.PI/180, TILE=512, ORIGIN={lat:42.6977,lon:23.3219};
-const DISTRICTS={'Center':[42.6977,23.3219],'Lozenets':[42.6652,23.329],
-  'Mladost':[42.6452,23.381],'Lyulin':[42.715,23.251]};
+const {cityProfile}=require('./city_profiles');
+const R=6378137,DEG=Math.PI/180,TILE=512;
+const ORIGIN=cityProfile('sofia').origin,DISTRICTS=cityProfile('sofia').districts;
 function project(lat,lon,o=ORIGIN){return [
   +((lon-o.lon)*DEG*R*Math.cos(o.lat*DEG)).toFixed(3),
   +((lat-o.lat)*DEG*R).toFixed(3)];}
@@ -28,8 +28,9 @@ function tileKeysForSegment(a,b,size=TILE){
 }
 function roadWidth(h){return /motorway|trunk/.test(h)?13:/primary|secondary/.test(h)?9:
   /tertiary|unclassified/.test(h)?7:5.8;}
-function buildGraph({nodes,ways,relations=[],connectivityRelations=[],bbox,source}){
-  const graph={schemaVersion:1,city:'Sofia',origin:ORIGIN,tileSize:TILE,bbox,source,
+function buildGraph({nodes,ways,relations=[],connectivityRelations=[],bbox,source,
+  city='Sofia',origin=ORIGIN}){
+  const graph={schemaVersion:1,city,origin,tileSize:TILE,bbox,source,
     nodes:{},edges:[],tiles:{},restrictions:[],unsupportedRestrictions:[],
     connectivity:[],unsupportedConnectivity:[],
     verticalStatus:'NO_SURVEYED_ELEVATION_IMPORTED',
@@ -40,8 +41,8 @@ function buildGraph({nodes,ways,relations=[],connectivityRelations=[],bbox,sourc
     for(let i=1;i<w.refs.length;i++){
       const a=String(w.refs[i-1]),b=String(w.refs[i]),na=nodes.get(a),nb=nodes.get(b);
       if(!na||!nb||a===b)continue;
-      if(!graph.nodes[a])graph.nodes[a]=[...project(...na),...na];
-      if(!graph.nodes[b])graph.nodes[b]=[...project(...nb),...nb];
+      if(!graph.nodes[a])graph.nodes[a]=[...project(...na,origin),...na];
+      if(!graph.nodes[b])graph.nodes[b]=[...project(...nb,origin),...nb];
       const p=graph.nodes[a],q=graph.nodes[b];
       if(Math.hypot(p[0]-q[0],p[1]-q[1])<.05)continue;
       const cover=tileKeysForSegment(p,q);
@@ -106,16 +107,19 @@ function allowedTurn(g,idx,previous,next,active=[],at=new Date()){
 function findRoute(g,idx,start,target,maxStates=500000){
   return RE.route(g,idx,start,target,{maxStates});
 }
-function nearestAnchor(g,lat,lon,idx){
+function nearestAnchor(g,lat,lon,idx,allowedNodes=null){
   const [x,z]=project(lat,lon,g.origin);let best=null,d=Infinity;
   for(const [id,p] of Object.entries(g.nodes)){
+    if(allowedNodes&&!allowedNodes.has(id))continue;
     if(!(idx.out.get(id)||[]).length||!(idx.into.get(id)||[]).length)continue;
     const delta=(p[0]-x)**2+(p[1]-z)**2;
     if(delta<d){best=id;d=delta;}
   }
   return {nodeId:best,distanceMeters:Math.sqrt(d)};
 }
-function auditGraph(g){
+function auditGraph(g,{districts=null,preferLargestScc=false}={}){
+  const actualDistricts=districts||Object.values(require('./city_profiles').PROFILES)
+    .find(p=>p.city===g.city)?.districts||DISTRICTS;
   const idx=indexes(g);let invalidEdges=0,tileMismatches=0,borderShared=0;
   for(const e of g.edges){
     const a=g.nodes[e.a],b=g.nodes[e.b];
@@ -142,21 +146,25 @@ function auditGraph(g){
     }
   }
   const components=[],seenReverse=new Set();
+  let largestNodes=null,largestSize=0;
   for(let i=order.length-1;i>=0;i--){
     const n=order[i];if(seenReverse.has(n))continue;
     const stack=[n];seenReverse.add(n);let size=0;
+    const members=preferLargestScc?[]:null;
     while(stack.length){
       const cur=stack.pop();size++;
+      if(members)members.push(cur);
       for(const id of idx.into.get(cur)||[]){
         const v=g.edges[id].a;
         if(!seenReverse.has(v)){seenReverse.add(v);stack.push(v);}
       }
     }
     components.push(size);
+    if(members&&size>largestSize){largestSize=size;largestNodes=new Set(members);}
   }
   components.sort((a,b)=>b-a);
-  const anchors=Object.fromEntries(Object.entries(DISTRICTS).map(([district,[lat,lon]])=>
-    [district,nearestAnchor(g,lat,lon,idx)])),routes=[];
+  const anchors=Object.fromEntries(Object.entries(actualDistricts).map(([district,[lat,lon]])=>
+    [district,nearestAnchor(g,lat,lon,idx,largestNodes)])),routes=[];
   for(const [from,a] of Object.entries(anchors))
     for(const [to,b] of Object.entries(anchors)){
       if(from===to)continue;
