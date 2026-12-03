@@ -15,6 +15,7 @@ import { createRacingAudio } from '/audio.js';
 import { createSettings } from '/settings.js';
 import { createAtmosphere, readAtmosphere, progressedHour } from '/atmosphere.js';
 import { createPolyforkSkins } from '/polyfork.js';
+import {initializeVectorGarage} from '/vector_garage.js';
 import {qualityParameters,applyRendererQuality,setupSunShadow,updateSunShadow,createHorizonReflection} from '/sofia_materials.js';
 import {lightingState} from '/sofia_lighting.js';
 import {createSpatialReflectionProbe} from '/sofia_spatial_reflections.js';
@@ -138,6 +139,9 @@ const careerUI = createCareerUI({
 });
 const audio=createRacingAudio();
 const settings=createSettings($);
+// Purely local garage emblem; does not change player physics or network state.
+void initializeVectorGarage({select:$('vector-badge'),preview:$('vector-badge-preview'),
+ status:$('vector-badge-status'),hud:$('vector-badge-hud')});
 const netMeter=createNetworkMeter();
 let inputSequence=0,pingNonce=0,reconnectAttempts=0,lastSnapshotAt=0,framesCount=0,framesElapsed=0;
 let snapshotHistory=[];

@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "assets": [
+    {
+      "id": "racing-crest",
+      "label": "DYRAK Racing Crest",
+      "path": "/assets/vector-badges/racing-crest.svg",
+      "sha256": "1efd35e1abf4433aca0d113a02bc7afbe74df5682e7e716bb126e74cd2e41f38",
+      "credit": "Original DYRAK Racing vector artwork",
+      "source": "original-art"
+    }
+  ]
+}

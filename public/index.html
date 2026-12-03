@@ -86,6 +86,18 @@
           <div class="upgrade-row"><button id="upgrade-engine" type="button">ENGINE</button><button id="upgrade-tires" type="button">TIRES</button><button id="upgrade-brakes" type="button">BRAKES</button></div>
           <small class="career-disclaimer">Кариерата се съхранява само в този браузър. Онлайн акаунти и защитена икономика предстоят.</small>
         </div>
+        <div class="vector-garage" aria-label="Dyrak Vector Garage: SVG емблеми">
+          <div class="vector-garage-heading">◇ VECTOR GARAGE · UNLIMITED-SVG READY</div>
+          <div class="vector-garage-row">
+            <img id="vector-badge-preview" alt="Избрана SVG емблема" width="54" height="54" hidden>
+            <div class="vector-garage-options">
+              <label for="vector-badge">ВЕКТОРНА ЕМБЛЕМА ЗА ГАРАЖА</label>
+              <select id="vector-badge" aria-label="Избери SVG емблема"><option value="none">Без емблема</option></select>
+            </div>
+          </div>
+          <small id="vector-badge-status" role="status">Зареждане на проверените емблеми…</small>
+          <small>Графиките се генерират предварително локално и преминават XML/SHA-256 проверка. Няма AI модел, външни заявки или качване на изображения при игра.</small>
+        </div>
         <div class="polyfork-preview" aria-label="Допълнителни 3D визуални автомобили">
           <div class="polyfork-title">🚘 DYRAK VISUAL LAB · POLYFORK + KHRONOS 3D</div>
           <label for="polyfork-skin">ВИЗУАЛЕН СТИЛ НА ТВОЯ АВТОМОБИЛ</label>
@@ -158,7 +170,7 @@
     </section>
 
     <section id="hud" class="hud hidden" aria-label="Информация за състезанието">
-      <div class="hud-top"><div class="hud-status"><span id="race-map" class="race-label">DYRAK // NEON HARBOR</span><strong id="hud-mode">FREE ROAM</strong></div><div class="hud-pos"><small>ПРОГРЕС</small><b id="progress">0 / 8</b></div><div class="hud-time"><small>СЪСТЕЗАНИЕ</small><b id="timer">00:00</b></div></div>
+      <div class="hud-top"><img id="vector-badge-hud" class="vector-hud-icon" hidden width="44" height="44" alt="Емблема на водача"><div class="hud-status"><span id="race-map" class="race-label">DYRAK // NEON HARBOR</span><strong id="hud-mode">FREE ROAM</strong></div><div class="hud-pos"><small>ПРОГРЕС</small><b id="progress">0 / 8</b></div><div class="hud-time"><small>СЪСТЕЗАНИЕ</small><b id="timer">00:00</b></div></div>
       <div id="pursuit-banner" class="pursuit-banner hidden">🚨 ПОЛИЦЕЙСКО ПРЕСЛЕДВАНЕ</div>
       <div id="countdown" class="countdown hidden" aria-live="polite">3</div>
       <div id="result" class="result hidden" role="status"></div>
