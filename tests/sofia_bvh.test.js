@@ -31,7 +31,7 @@ test('desktop BVH policy is bounded; mobile and low/medium never create visual B
  assert.equal(shouldIndexOsmMesh({quality:'high',triangles:90000,limit:8}),false);
  assert.equal(shouldIndexOsmMesh({quality:'high',triangles:500,limit:0}),false);
  assert.equal(cameraClearance(4,8),3.3);
- assert.equal(cameraClearance(null,8),1.7); // null represents zero-length hit, clamped
+ assert.equal(cameraClearance(null,8),null); // null is not a valid BVH hit
  assert.equal(cameraClearance(Infinity,8),null);
  assert.equal(cameraClearance(9,8),null);
 });
