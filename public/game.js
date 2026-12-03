@@ -16,6 +16,7 @@ import { createPolyforkSkins } from '/polyfork.js';
 import {qualityParameters,applyRendererQuality,setupSunShadow,updateSunShadow,createHorizonReflection} from '/sofia_materials.js';
 import {lightingState} from '/sofia_lighting.js';
 import {createSpatialReflectionProbe} from '/sofia_spatial_reflections.js';
+import {createAdaptivePostfx} from '/postfx.js';
 
 const $ = id => document.getElementById(id);
 const TAU = Math.PI * 2;
@@ -97,6 +98,7 @@ try {
 let socket, myId = null, room = null, latestCars = [], cameraMode = 0, tiltEnabled = false, tiltSteer = 0;
 let lastFrame = performance.now(), toastTimer, joinedFromUrl = false, scene, camera, renderer, roadClock = 0;
 let sunLight=null,visualProfile=null,spatialProbe=null,lastProbeAttemptAt=-100;
+const postfx=createAdaptivePostfx();
 let lastCameraObstacleAt=-100,cachedCameraObstacleDistance=null;
 const carMeshes = new Map();
 // Explicit visual opt-in: never download CDN assets merely by opening the game.
@@ -618,6 +620,7 @@ function addTerrainFeature(i, angle, radius) {
   }
 }
 function clearOldScene() {
+  postfx.dispose();
   releaseOsmBvh();
   spatialProbe?.dispose();spatialProbe=null;
   if (!scene) return;
@@ -659,6 +662,10 @@ function environment(mapId = 'neon-harbor') {
     window.addEventListener('resize', resize);
   }
   applyRendererQuality(renderer,visualProfile);
+  // Lazily initialize actual postprocessing only for capable desktop GPUs.
+  // All other profiles keep the original single-pass WebGL renderer.
+  void postfx.attach({renderer,scene,camera,quality:visualProfile.quality,
+    mobile:isTouch});
   if(visualProfile.quality==='high'||visualProfile.quality==='ultra'){
     scene.environment=createHorizonReflection();
     scene.environmentIntensity=.62;
@@ -738,6 +745,7 @@ function resize() {
   if (!renderer) return;
   const w = Math.max(1, window.innerWidth), h = Math.max(1, window.innerHeight);
   renderer.setSize(w, h, false);
+  postfx.resize(w,h);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
 }
@@ -920,7 +928,10 @@ function frame(time) {
     if(!updated)spatialProbe.restore(scene,fallback);
     if(location.hostname==='127.0.0.1')window.__dyrakReflectionQA=spatialProbe.stats();
   }
-  renderer.render(scene, camera);
+  postfx.render(dt,lastFrameP95,{
+    hour:progressedHour(latestAtmosphere,performance.now()-lastAtmosphereAt),
+    weather:latestAtmosphere.weather
+  });
   requestAnimationFrame(frame);
 }
 try {
