@@ -68,7 +68,6 @@ function stepPlayer(p, dt, map = resolveMap(p.mapId), atmosphere = null, nowMs =
   if(map.osm){
     const graph=realCity(map.id)?.getGraph();
     if(graph){
-      resolveBuildings(p,graph);
       const closest=nearestRoadPoint(map,p.x,p.z);
       const target=roadHeightAt(graph,closest);
       // The bridge height is a conservative OSM layer proxy, not surveyed DEM.
@@ -76,6 +75,7 @@ function stepPlayer(p, dt, map = resolveMap(p.mapId), atmosphere = null, nowMs =
       const current=Number.isFinite(p.roadY)?p.roadY:0;
       const limit=Math.max(0,dt)*9;
       p.roadY=Math.max(0,Math.min(8,current+clamp(target-current,-limit,limit)));
+      resolveBuildings(p,graph);
       applySignalRules(p,graph,nowMs);
     }
   }
