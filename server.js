@@ -521,5 +521,16 @@ watchdog.unref();
 
 if (require.main === module) server.listen(PORT, '0.0.0.0', () => {
   console.log('Dyrak Racing listening on port ' + PORT);
+  if(process.env.PLOVDIV_PRELOAD!=='false'){
+    // This is a best-effort immutable-source import, not a startup gate.
+    // The game remains healthy when the optional public OSM API is down.
+    void plovdiv.loadGraph().then(graph=>{
+      console.info('PLOVDIV_OSM_READY roads='+graph.edges.length+
+        ' checkpoints='+graph.route.checkpoints.length+
+        ' source=OpenStreetMap/ODbL');
+    }).catch(error=>{
+      console.warn('PLOVDIV_OSM_UNAVAILABLE '+String(error?.message||error).slice(0,160));
+    });
+  }
 });
 module.exports = { server, wss, rooms, roomPublic, assignSlot, simulateRoom, finishRoom, expireDetached };
