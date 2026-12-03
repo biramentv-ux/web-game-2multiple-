@@ -32,13 +32,13 @@ jobs:
           mkdir -p public/assets/cars
           BASE=https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/e124e8d8d7330a5372bc2b4d00d39a4a9d7997ea/Models/CarConcept
           curl --fail --location --retry 3 --connect-timeout 20 --max-time 240 \
-            "$BASE/GLB/CarConcept.glb" -o public/assets/cars/CarConcept.glb
+            "$BASE/glTF-Binary/CarConcept.glb" -o public/assets/cars/CarConcept.glb
           curl --fail --location --retry 3 --connect-timeout 20 --max-time 45 \
             "$BASE/LICENSE.md" -o public/assets/cars/KHRONOS-CARCONCEPT-LICENSE.md
           curl --fail --location --retry 3 --connect-timeout 20 --max-time 45 \
             "$BASE/metadata.json" -o public/assets/cars/KHRONOS-CARCONCEPT-METADATA.json
-          test "$(stat -c%s public/assets/cars/CarConcept.glb)" -eq 10267996
-          test "$(git hash-object public/assets/cars/CarConcept.glb)" = "391795d5e3f7daa5519ec2e077e8def16bcecdd7"
+          test "$(stat -c%s public/assets/cars/CarConcept.glb)" -eq 11778688
+          test "$(git hash-object public/assets/cars/CarConcept.glb)" = "c0f38c989a78cc4ba63253b5338705e0afb0142f"
           sha256sum public/assets/cars/CarConcept.glb
       - name: Validate GLB metadata, colors, no forbidden codecs, license
         run: |
