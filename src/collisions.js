@@ -13,6 +13,9 @@ function resolveVehicleContacts(cars) {
   for (let i = 0; i < cars.length; i++) {
     for (let j = i + 1; j < cars.length; j++) {
       const a = cars[i], b = cars[j];
+      // A verified multilevel 3D road must never collide with an underpass
+      // simply because the horizontal footprints overlap.
+      if(a.is6dof && b.is6dof && Math.abs(a.bodyY-b.bodyY)>2.0)continue;
       let dx = a.x - b.x, dz = a.z - b.z;
       let distance = Math.hypot(dx, dz);
       const minimum = COLLISION_RADIUS_M * 2;

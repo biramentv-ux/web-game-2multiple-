@@ -634,7 +634,7 @@ function environment(mapId = 'neon-harbor') {
   if(TRACK.realWorld){
     showSofiaAttribution(true);
     scene.fog=new THREE.FogExp2(TRACK.sky,.00025);
-    scene.add(box(30000,.10,30000,new THREE.MeshStandardMaterial({color:TRACK.ground,roughness:1}),0,-.16,0));
+    // Only measured DSM cells become ground in the real-world preview.
     attachOsmScene(scene);
     camera.position.set(210,125,180);
     resize();return;
@@ -702,7 +702,7 @@ function renderCars(dt) {
     if (!node) {
       node = buildCar(car.color, car.kind);
       carMeshes.set(car.id, node);
-      node.position.set(car.x, 0, car.z);
+      node.position.set(car.x, Number.isFinite(car.y)?car.y:0, car.z);
       node.rotation.y = car.yaw;
     }
     const blend = Math.min(1, dt * 11);

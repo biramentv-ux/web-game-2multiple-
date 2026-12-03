@@ -5,12 +5,12 @@
     "ways": 2167620,
     "relations": 13998
   },
-  "outputBytes": 6497549,
+  "outputBytes": 6922906,
   "nodeCount": 127022,
   "edgeCount": 239988,
   "tileCount": 1119,
-  "restrictionCount": 1578,
-  "unsupportedRestrictions": 1359,
+  "restrictionCount": 1970,
+  "unsupportedRestrictions": 0,
   "invalidEdges": 0,
   "tileMismatches": 0,
   "borderShared": 15529,
@@ -58,7 +58,7 @@
       "from": "Lozenets",
       "to": "Center",
       "reachable": true,
-      "edges": 173
+      "edges": 175
     },
     {
       "from": "Lozenets",
@@ -70,7 +70,7 @@
       "from": "Lozenets",
       "to": "Lyulin",
       "reachable": true,
-      "edges": 349
+      "edges": 350
     },
     {
       "from": "Mladost",

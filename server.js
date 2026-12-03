@@ -288,7 +288,7 @@ wss.on('connection', (ws, req) => {
       send(ws,{type:'state',at:Date.now(),status:room.status,mapId:room.mapId,
         atmosphere:publicAtmosphere(room),
         cars:[...room.players.values()].map(e=>publicPlayer(e.car)),
-        npcs:room.npcs.map(n=>({id:n.id,kind:n.kind,x:n.x,z:n.z,yaw:n.y,speed:n.speed,color:n.color}))});
+        npcs:room.npcs.map(n=>({id:n.id,kind:n.kind,x:n.x,z:n.z,y:n.y,yaw:n.yaw,speed:n.speed,color:n.color}))});
       return;
     }
     if (data.type === 'leave') { leave(ws); return; }
@@ -497,8 +497,8 @@ const timer = setInterval(() => {
           atmosphere: publicAtmosphere(room,now),
           cars: Array.from(room.players.values(), entry => publicPlayer(entry.car)),
           npcs: room.npcs.map(npc => ({
-            id: npc.id, kind: npc.kind, x: npc.x, z: npc.z, yaw: npc.yaw,
-            speed: npc.speed, color: npc.color
+            id: npc.id, kind: npc.kind, x: npc.x, z: npc.z,
+            y: npc.y, yaw: npc.yaw, speed: npc.speed, color: npc.color
           }))
         });
       }

@@ -50,7 +50,8 @@ test('ten real WebSocket drivers share one chosen map, private QR code, countdow
     assert.match(vendor.headers.get('content-type'), /javascript/);
 
     const meta = await mapsResponse.json();
-    assert.equal(meta.maps.length, 5);
+    assert.ok(meta.maps.length >= 5);
+    assert.ok(meta.maps.some(map => map.id === 'sofia-osm'), 'real Sofia tile map must be available');
     assert.equal(meta.cityGraph.nodes.length, 49);
     assert.equal(meta.cityGraph.edges.length, 84);
     assert.ok(meta.maps.some(map => map.id === 'metro-core'));
@@ -160,9 +161,13 @@ test('ten real WebSocket drivers share one chosen map, private QR code, countdow
     send(sockets[1], { type: 'configure', maxPlayers: 2, mapId: 'neon-harbor' });
     assert.match((await invalidHostChange).message, /домакинът/);
   } finally {
-    for (const ws of sockets) if (ws.readyState === WebSocket.OPEN) ws.close();
-    await Promise.all(sockets.map(ws => ws.readyState === WebSocket.CLOSED ? Promise.resolve() : once(ws, 'close')));
-    await new Promise(resolve => wss.close(resolve));
-    await new Promise(resolve => server.close(resolve));
+    // Attach close listeners before requesting shutdown to avoid losing the
+    // event between readyState inspection and listener registration.
+    const closed=sockets.map(ws=>ws.readyState===WebSocket.CLOSED ? Promise.resolve() :
+      Promise.race([once(ws,'close'),new Promise(resolve=>setTimeout(resolve,2500))]));
+    for(const ws of sockets)if(ws.readyState!==WebSocket.CLOSED)ws.terminate();
+    await Promise.all(closed);
+    await new Promise(resolve=>wss.close(resolve));
+    await new Promise(resolve=>server.close(resolve));
   }
 });

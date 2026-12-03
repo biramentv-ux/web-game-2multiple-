@@ -1,5 +1,7 @@
 ﻿# SOFIA OSM: real-data implementation and release gates (2026-12-03)
 
+**Update (same day):** This document describes the initial import milestone. The latest status, including 1970 imported restrictions, 392 via-way relations, 6DoF physics and tagged-lane routing, is in [SOFIA_6DOF_LANE_ENGINE_BG.md](SOFIA_6DOF_LANE_ENGINE_BG.md). Earlier baseline restriction counts below are historical and must not be used as current metrics.
+
 ## Source of truth, licensing and provenance
 - Motor-vehicle street graph: **real OSM Bulgaria PBF** via Geofabrik snapshot **2026-12-01**: https://download.geofabrik.de/europe/bulgaria/bulgaria-261201.osm.pbf
 - Maps: **© OpenStreetMap contributors**, Open Database License (ODbL 1.0): https://www.openstreetmap.org/copyright and https://opendatacommons.org/licenses/odbl/1-0/.

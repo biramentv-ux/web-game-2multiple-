@@ -150,7 +150,7 @@ function suspensionStep(p, dt, forwardAccel = 0, lateralAccel = 0, tune = {}, of
 function publicSuspension(p) {
   ensureSuspension(p);
   return {
-    rideHeight: Number(p.bodyY.toFixed(3)),
+    rideHeight: Number((p.is6dof? p.bodyY-(p.groundY||0):p.bodyY).toFixed(3)),
     pitch: Number(p.pitch.toFixed(4)),
     roll: Number(p.roll.toFixed(4)),
     wheels: Object.fromEntries(WHEELS.map(w => [w.id, {
