@@ -34,9 +34,10 @@ function pushTriangle(out,a,b,c){
 }
 /** Single geometry for OSM footprints: roofs + vertical polygon edges. */
 function makeBuildingGeometry(buildings,quality){
-  const budget=quality==='low'?110:quality==='medium'?310:540;
+  // Geometry is subdivided by geographic chunk before reaching this function.
+  // Never silently omit nearby collidable OSM buildings.
   const positions=[];
-  for(const building of buildings.slice(0,budget)){
+  for(const building of buildings){
     const coords=building.points;
     if(!Array.isArray(coords)||coords.length<3||coords.length>30)continue;
     const h=Math.min(250,Math.max(3,Number(building.height)||10));
@@ -177,14 +178,37 @@ export function buildPlovdivWorld(scene,graph,quality='medium'){
     color:0xf2dda4,transparent:true,opacity:.75,depthWrite:false
   }));
   if(hasFootprints){
-    const geometry=makeBuildingGeometry(graph.buildings,quality);
-    if(geometry){
-      const body=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({
-        color:0x89969c,roughness:.89,metalness:.02,side:THREE.DoubleSide
-      }));
-      body.name='True OSM building footprint geometry; heights may be estimated';
+    const cell=180,tiles=new Map();
+    for(const building of graph.buildings){
+      const p=building.points?.[0];
+      if(!p)continue;
+      const cx=Math.floor(p.x/cell),cz=Math.floor(p.z/cell);
+      const key=cx+':'+cz;
+      if(!tiles.has(key))tiles.set(key,{cx,cz,items:[]});
+      tiles.get(key).items.push(building);
+    }
+    const chunks=[];
+    const material=new THREE.MeshStandardMaterial({
+      color:0x89969c,roughness:.89,metalness:.02,side:THREE.DoubleSide
+    });
+    for(const tile of tiles.values()){
+      const geometry=makeBuildingGeometry(tile.items,quality);
+      if(!geometry)continue;
+      const body=new THREE.Mesh(geometry,material);
+      body.name='True OSM footprint tile '+tile.cx+':'+tile.cz;
+      chunks.push({node:body,x:(tile.cx+.5)*cell,z:(tile.cz+.5)*cell});
       group.add(body);
     }
+    const radius=low?300:high?750:480;
+    let lastX=Infinity,lastZ=Infinity;
+    group.userData.updateVisibility=(x,z)=>{
+      if(!Number.isFinite(x)||!Number.isFinite(z))return;
+      if(Math.hypot(x-lastX,z-lastZ)<18)return;
+      lastX=x;lastZ=z;
+      for(const chunk of chunks)
+        chunk.node.visible=Math.abs(chunk.x-x)<radius&&Math.abs(chunk.z-z)<radius;
+    };
+    group.userData.updateVisibility(0,0);
   }else{
     instanceBoxes(group,fallbackBuildings,new THREE.MeshStandardMaterial({
       color:0x858d92,roughness:.86,metalness:.05
