@@ -168,6 +168,9 @@ test('ten real WebSocket drivers share one chosen map, private QR code, countdow
     for(const ws of sockets)if(ws.readyState!==WebSocket.CLOSED)ws.terminate();
     await Promise.all(closed);
     await new Promise(resolve=>wss.close(resolve));
-    await new Promise(resolve=>server.close(resolve));
+    await new Promise(resolve=>{
+      server.close(resolve);
+      server.closeAllConnections?.(); // close idle HTTP fetch sockets during teardown
+    });
   }
 });

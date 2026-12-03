@@ -2,6 +2,7 @@
 // OSM IDs are the only topology. Tile boundaries never create road links.
 const RE=require('./restriction_engine');
 const LANES=require('./lane_graph');
+const CONNECT=require('./connectivity');
 const R=6378137, DEG=Math.PI/180, TILE=512, ORIGIN={lat:42.6977,lon:23.3219};
 const DISTRICTS={'Center':[42.6977,23.3219],'Lozenets':[42.6652,23.329],
   'Mladost':[42.6452,23.381],'Lyulin':[42.715,23.251]};
@@ -27,9 +28,10 @@ function tileKeysForSegment(a,b,size=TILE){
 }
 function roadWidth(h){return /motorway|trunk/.test(h)?13:/primary|secondary/.test(h)?9:
   /tertiary|unclassified/.test(h)?7:5.8;}
-function buildGraph({nodes,ways,relations=[],bbox,source}){
+function buildGraph({nodes,ways,relations=[],connectivityRelations=[],bbox,source}){
   const graph={schemaVersion:1,city:'Sofia',origin:ORIGIN,tileSize:TILE,bbox,source,
     nodes:{},edges:[],tiles:{},restrictions:[],unsupportedRestrictions:[],
+    connectivity:[],unsupportedConnectivity:[],
     verticalStatus:'NO_SURVEYED_ELEVATION_IMPORTED',
     signalStatus:'ARTIFICIAL_ARCADE_PHASES_NOT_REAL_SIGNAL_SCHEDULES'};
   for(const w of ways){
@@ -75,6 +77,13 @@ function buildGraph({nodes,ways,relations=[],bbox,source}){
       from:r.from,to:r.to,restriction:kind,conditional,
       unconditional:!!(r.motorcarRestriction||r.restriction)});
   }
+  for(const rel of connectivityRelations){
+    if(!graph.nodes[rel.via]||!waysUsed.has(rel.from)||!waysUsed.has(rel.to))continue;
+    if(!CONNECT.parse(rel.spec)){
+      graph.unsupportedConnectivity.push(rel.id);continue;
+    }
+    graph.connectivity.push({id:rel.id,via:rel.via,from:rel.from,to:rel.to,spec:rel.spec});
+  }
   return graph;
 }
 function indexes(g){
@@ -88,7 +97,8 @@ function indexes(g){
     const k=r.via+'|'+r.from;if(!rules.has(k))rules.set(k,[]);
     rules.get(k).push(r);
   }
-  return {out,into,rules,restrictions:RE.buildRestrictionIndex(g)};
+  return {out,into,rules,restrictions:RE.buildRestrictionIndex(g),
+    connectivity:CONNECT.index(g)};
 }
 function allowedTurn(g,idx,previous,next,active=[],at=new Date()){
   return RE.transition(g,idx,previous,next,active,at).allowed;
@@ -153,8 +163,18 @@ function auditGraph(g){
       const route=a.nodeId&&b.nodeId?findRoute(g,idx,a.nodeId,b.nodeId):null;
       routes.push({from,to,reachable:route!==null,edges:route?.length??null});
     }
+  let orphanConnectivity=0;
+  for(const r of g.connectivity||[]){
+    const hasArrival=(idx.into.get(r.via)||[]).some(id=>g.edges[id].wayId===r.from),
+      hasExit=(idx.out.get(r.via)||[]).some(id=>g.edges[id].wayId===r.to);
+    if(!hasArrival||!hasExit)orphanConnectivity++;
+  }
   return {nodeCount:Object.keys(g.nodes).length,edgeCount:g.edges.length,
     tileCount:Object.keys(g.tiles).length,restrictionCount:g.restrictions.length,
+    connectivityRelations:g.connectivity?.length||0,
+    unsupportedConnectivity:g.unsupportedConnectivity?.length||0,
+    orphanConnectivity,
+    edgesWithExplicitTurnLanes:g.edges.filter(e=>e.laneInfo?.turnSource==='explicit').length,
     unsupportedRestrictions:g.unsupportedRestrictions.length,
     invalidEdges,tileMismatches,borderShared,
     stronglyConnectedComponents:components.length,largestScc:components[0]||0,

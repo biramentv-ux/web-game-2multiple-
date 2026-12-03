@@ -12,7 +12,7 @@ if(!input || !fs.existsSync(input)) {
   process.exit(2);
 }
 const bbox={minLat:42.625,maxLat:42.765,minLon:23.17,maxLon:23.44};
-const nodes=new Map(), ways=[], relations=[];
+const nodes=new Map(), ways=[], relations=[], connectivityRelations=[];
 const allowed=/^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service|road)(?:_link)?$/;
 const within=(lat,lon)=>lat>=bbox.minLat&&lat<=bbox.maxLat&&lon>=bbox.minLon&&lon<=bbox.maxLon;
 function nameId(v){return String(v);}
@@ -46,6 +46,15 @@ stream.pipe(new Parser()).on('data',batch=>{
      const refs=refsOf(item);
      if(refs.some((ref,i)=>i>0&&nodes.has(ref)&&nodes.has(refs[i-1])))
        ways.push({id:nameId(item.id),refs,tags:item.tags||{}});
+   } else if(item.type==='relation' && item.tags?.type==='connectivity'){
+     count.relations++;
+     const rel={id:nameId(item.id),spec:item.tags.connectivity||'',from:null,to:null,via:null};
+     for(const m of item.members||[]){
+       if(m.role==='from'&&m.type==='way')rel.from=nameId(m.id);
+       if(m.role==='to'&&m.type==='way')rel.to=nameId(m.id);
+       if(m.role==='via'&&m.type==='node')rel.via=nameId(m.id);
+     }
+     if(rel.from&&rel.to&&rel.via)connectivityRelations.push(rel);
    } else if(item.type==='relation' && /^restriction(?::(?:motorcar|motor_vehicle))?$/.test(item.tags?.type||'')){
      count.relations++;
      const rel={id:nameId(item.id),restriction:item.tags.restriction || '',
@@ -63,7 +72,7 @@ stream.pipe(new Parser()).on('data',batch=>{
  }
 }).on('end',()=>{
  try {
-   const graph=buildGraph({nodes,ways,relations,bbox,source:{
+   const graph=buildGraph({nodes,ways,relations,connectivityRelations,bbox,source:{
      name:'OpenStreetMap/Geofabrik Bulgaria',
      url:'https://download.geofabrik.de/europe/bulgaria/bulgaria-261201.osm.pbf',
      date:'2026-12-01',

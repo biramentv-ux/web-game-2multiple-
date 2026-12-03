@@ -135,7 +135,9 @@ function integrate(p,input,dt,map,tune={},surface=S){
       p.deckBlocked=true;
     }else p.deckBlocked=false;
     const obstacleHits=surface.collideObstacles(p);
-    if(obstacleHits.length){
+    const soffitHits=typeof surface.collideBridgeUnderside==='function'?
+      surface.collideBridgeUnderside(p):[];
+    if(obstacleHits.length||soffitHits.length){
       p.x=oldX;p.z=oldZ;p.vx*=-.1;p.vz*=-.1;
       p.damage=clamp(p.damage+5,0,100);
       p.impact=65;

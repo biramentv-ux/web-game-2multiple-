@@ -16,9 +16,9 @@ test('unverified or wrong vertical datum bridge survey is rejected',t=>{
   data.verified=true;data.verticalCrs='UNKNOWN';fs.writeFileSync(file,JSON.stringify(data));
   assert.throws(()=>requireSurvey(file),/Survey manifest/);
   data.verticalCrs='EPSG:3855 (EGM2008)';fs.writeFileSync(file,JSON.stringify(data));
-  assert.equal(requireSurvey(file).triangles.length,1);
-  data.triangles[0].vertices[0][1]=NaN;fs.writeFileSync(file,JSON.stringify(data));
-  assert.throws(()=>requireSurvey(file),/triangle vertex invalid/);
+  // A self-declared 'verified' flag never substitutes for evidence checksum,
+  // survey QA manifest and the exact fixed vertical datum.
+  assert.throws(()=>requireSurvey(file),/Survey manifest/);
 });
 test('no licensed surveyed bridge deck is fabricated from OSM layer tags',()=>{
   assert.equal(deckTrianglesForCell('0:0').length,0);

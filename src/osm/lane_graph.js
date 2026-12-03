@@ -1,5 +1,7 @@
 'use strict';
 const {transition}=require('./restriction_engine');
+const CONNECT=require('./connectivity');
+const SURVEYED=require('./lane_survey');
 // OSM lane tags are left-to-right in the direction of travel. Unmapped lane
 // geometry/turn rules are UNKNOWN, never silently marked surveyed.
 const FLAGS=new Set(['left','slight_left','sharp_left','through','right','slight_right',
@@ -63,6 +65,27 @@ function laneGraphAt(world,node,context=[]){
       const action=transition(g,idx,from,to,context);
       if(!action.allowed)continue;
       const outEdge=g.edges[to],outLanes=outEdge.laneInfo?.lanes||[{index:0,turn:null}];
+      const explicit=CONNECT.allowedLinks(g,idx,from,to,node);
+      if(explicit!==null){
+        for(const link of explicit){
+          output.push({from,to,fromLane:link.fromLane,toLane:link.toLane,
+            turn:turnKind(g,from,to),source:'osm-connectivity-relation',
+            sourceRelation:link.sourceRelation,optionalLaneChange:link.optional,
+            explicitGeometry:!!SURVEYED.link(node,inEdge.wayId,outEdge.wayId,
+              link.fromLane,link.toLane),explicitLaneTopology:true,active:action.active});
+        }
+        continue;
+      }
+      const measured=SURVEYED.linksAt(node,inEdge.wayId,outEdge.wayId);
+      if(measured.length){
+        for(const m of measured){
+          if(m.fromLane>=inLanes.length||m.toLane>=outLanes.length)continue;
+          output.push({from,to,fromLane:m.fromLane,toLane:m.toLane,
+            turn:turnKind(g,from,to),source:'independent-lane-survey',
+            explicitGeometry:true,explicitLaneTopology:true,active:action.active});
+        }
+        continue;
+      }
       const turn=turnKind(g,from,to);
       for(const lane of inLanes){
         const valid=inEdge.wayId===outEdge.wayId?

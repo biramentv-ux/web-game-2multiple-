@@ -10,15 +10,20 @@ if(!terrain)throw Error('Missing Copernicus DSM; 6DoF real-world physics unavail
 const baseElevation=T.sampleMeters(terrain,0,0,ORIGIN);
 if(!Number.isFinite(baseElevation))throw Error('Terrain projection origin has no elevation');
 const rasterCache=new Map();
-let deckSurveys={triangles:[],obstacles:[],source:null};
+let deckSurveys={triangles:[],undersideTriangles:[],obstacles:[],source:null};
 function requireSurvey(file=SURVEYS){
-  if(!fs.existsSync(file))return {triangles:[],obstacles:[],source:null};
+  if(!fs.existsSync(file))return {triangles:[],undersideTriangles:[],obstacles:[],source:null};
   const data=JSON.parse(fs.readFileSync(file,'utf8'));
-  if(data.kind!=='verified_road_deck_mesh'||data.verified!==true||
+  if(data.schemaVersion!==2||data.kind!=='verified_road_deck_mesh'||
+    data.verified!==true||data.audit?.checked!==true||
+    !/^[0-9a-f]{64}$/i.test(data.source?.evidenceSha256||'')||
     !data.source?.license||!data.source?.url||
-    data.verticalCrs!==terrain.verticalCrs||!Array.isArray(data.triangles)||!Array.isArray(data.obstacles))
+    data.verticalCrs!==terrain.verticalCrs||
+    Math.abs(data.baseElevationMeters-baseElevation)>.025||
+    !Array.isArray(data.triangles)||!Array.isArray(data.undersideTriangles)||
+    !Array.isArray(data.obstacles))
     throw Error('Survey manifest missing validated provenance, CRS or geometry');
-  for(const tri of data.triangles)
+  for(const tri of [...data.triangles,...data.undersideTriangles])
     if(!Array.isArray(tri.vertices)||tri.vertices.length!==3||
       !tri.vertices.every(p=>Array.isArray(p)&&p.length===3&&p.every(Number.isFinite)))
       throw Error('Survey triangle vertex invalid');
@@ -91,6 +96,33 @@ function deckTrianglesForCell(cell,size=512){
       Math.max(...zs)>=bounds[1]&&Math.min(...zs)<=bounds[3];
   }).map(tri=>({vertices:tri.vertices,source:tri.source||deckSurveys.source?.url}));
 }
+function undersideTrianglesForCell(cell,size=512){
+  const [ix,iz]=cell.split(':').map(Number);
+  const bounds=[ix*size,iz*size,(ix+1)*size,(iz+1)*size];
+  return deckSurveys.undersideTriangles.filter(tri=>{
+    const xs=tri.vertices.map(p=>p[0]),zs=tri.vertices.map(p=>p[2]);
+    return Math.max(...xs)>=bounds[0]&&Math.min(...xs)<=bounds[2]&&
+      Math.max(...zs)>=bounds[1]&&Math.min(...zs)<=bounds[3];
+  }).map(tri=>({vertices:tri.vertices,source:tri.source||deckSurveys.source?.url}));
+}
+function detectUndersideContact(p,triangles=deckSurveys.undersideTriangles){
+  if(!triangles.length||!Number.isFinite(p.bodyY))return [];
+  const width=1.175,length=2.325,yaw=p.yaw||0,
+    s=Math.sin(yaw),c=Math.cos(yaw),roof=p.bodyY+1.26;
+  const samples=[[0,0],[-width,-length],[width,-length],
+    [-width,length],[width,length]];
+  const hits=[];
+  for(const [side,forward] of samples){
+    const x=p.x+c*side+s*forward,z=p.z-s*side+c*forward;
+    // Underside is a measured soffit surface, never OSM layer-derived.
+    const hit=downRayAt(x,9000,z,triangles,18000);
+    if(hit && p.bodyY < hit.y && roof>hit.y){
+      hits.push({x,z,undersideY:hit.y,penetration:roof-hit.y,source:hit.source});
+    }
+  }
+  return hits;
+}
+function collideBridgeUnderside(p){return detectUndersideContact(p);}
 function collideObstacles(p){
   return deckSurveys.obstacles.filter(o=>polygonPrismOverlap({
     x:p.x,z:p.z,y:p.bodyY,yaw:p.yaw,length:4.7,width:2.4,height:1.75
@@ -108,4 +140,6 @@ function tileHeights(cell,steps=16,size=512){
     baseElevationMeters:baseElevation,notSurveyedRoadDeck:true};
 }
 module.exports={ORIGIN,terrain,baseElevation,rasterTriangles,sampleGround,
-  raycastDown,availableDeck,deckTrianglesForCell,collideObstacles,tileHeights,requireSurvey};
+  raycastDown,availableDeck,deckTrianglesForCell,undersideTrianglesForCell,
+  collideBridgeUnderside,detectUndersideContact,
+  collideObstacles,tileHeights,requireSurvey};

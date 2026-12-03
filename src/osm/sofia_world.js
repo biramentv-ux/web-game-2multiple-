@@ -2,6 +2,7 @@
 const fs=require('node:fs'),path=require('node:path'),zlib=require('node:zlib');
 const {key,indexes,auditGraph,nearestAnchor}=require('./road_network');
 const SURFACE=require('./surface_world');
+const LANES=require('./lane_survey');
 const FILE=path.join(__dirname,'..','..','data','osm','sofia','road_network.json.gz');
 let instance=null;
 function loadWorld(file=FILE){
@@ -85,6 +86,8 @@ function tilePayload(id,world=currentWorld()){
   const packet={type:'osm_tile',cell:id,edges,realOsm:true,
     terrain:SURFACE.tileHeights(id,16,g.tileSize),
     surveyedDecks:SURFACE.deckTrianglesForCell(id,g.tileSize),
+    surveyedUndersides:SURFACE.undersideTrianglesForCell(id,g.tileSize),
+    surveyedLanes:LANES.cellGeometry(id,g.tileSize),
     origin:g.origin,verticalStatus:g.verticalStatus};
   world.cache.set(id,packet);
   if(world.cache.size>300)world.cache.delete(world.cache.keys().next().value);

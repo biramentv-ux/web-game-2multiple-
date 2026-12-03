@@ -99,6 +99,33 @@ function makeTile(data){
       color:0x566872,roughness:.88,side:THREE.DoubleSide
     })));
   }
+  const undersideVertices=[];
+  for(const tri of data.surveyedUndersides||[]){
+    if(tri.vertices?.length===3&&tri.vertices.every(p=>
+      p.length===3&&p.every(Number.isFinite)))
+      undersideVertices.push(...tri.vertices[0],...tri.vertices[1],...tri.vertices[2]);
+  }
+  if(undersideVertices.length){
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.Float32BufferAttribute(undersideVertices,3));
+    geo.computeVertexNormals();
+    group.add(new THREE.Mesh(geo,new THREE.MeshStandardMaterial({
+      color:0x41494f,roughness:1,side:THREE.DoubleSide
+    })));
+  }
+  const laneVertices=[];
+  for(const lane of data.surveyedLanes||[])
+    for(const segment of lane.segments||[]){
+      if(segment.length!==2||!segment.every(p=>p.length===3&&p.every(Number.isFinite)))continue;
+      for(const point of segment)laneVertices.push(point[0],point[1]+.045,point[2]);
+    }
+  if(laneVertices.length){
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.Float32BufferAttribute(laneVertices,3));
+    group.add(new THREE.LineSegments(geo,new THREE.LineBasicMaterial({
+      color:0xc2e7ec,transparent:true,opacity:.75
+    })));
+  }
   return group;
 }
 function renderTile(data){

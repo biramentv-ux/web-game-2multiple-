@@ -17,3 +17,11 @@ android/app/build/
 *.tif
 *.tiff
 
+# Measured third-party survey databases require explicit distribution approval.
+# Opt in with git add -f only after source licensing/ODbL review.
+data/surveys/*.json
+data/surveys/*.bin
+data/surveys/*.las
+data/surveys/*.laz
+data/surveys/*.csv
+

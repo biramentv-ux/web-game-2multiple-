@@ -51,7 +51,9 @@ test('guard rails prevent cars leaving geometry on every track and damage stays 
     p.vz = 0;
     stepVehicle(p, safeInput({ throttle: 1 }), 1 / 60, map, TUNINGS.balanced);
     const nearest = nearestRoadPoint(map, p.x, p.z);
-    assert.ok(nearest.distance <= map.width / 2 + 2.101, map.id + ' road boundary');
+    // Real Sofia OSM edges have individually mapped carriageway widths.
+    const width=map.realWorld?nearest.width:map.width;
+    assert.ok(nearest.distance <= width / 2 + 2.101, map.id + ' road boundary');
     assert.ok(p.damage >= 0 && p.damage <= 100);
     assert.ok(Number.isFinite(p.speed));
     assert.equal(roadSurface(map, p.x, p.z).offroad, nearest.distance > nearest.width * .48);

@@ -12,6 +12,7 @@ const { resolveVehicleContacts } = require('./collisions');
 const { CITY_ID, makeCityTraffic, stepCityTraffic } = require('./city');
 const SOFIA=require('./osm/sofia_world');
 const OSM_TRAFFIC=require('./osm/traffic');
+const RIGID=require('./osm/rigid_contacts3d');
 const { safeLoadout, handlingFor } = require('./garage');
 const { updatePursuit } = require('./pursuit');
 const { tireWeatherModifiers } = require('./atmosphere');
@@ -141,6 +142,15 @@ function stepNPCs(npcs, dt, map, players) {
   // Contact with roadblocks, traffic and police stays authoritative.
   for (const p of players) {
     for (const npc of npcs) {
+      if(map.id==='sofia-osm' && p.is6dof && npc.kind==='traffic'){
+        if(Math.abs(p.x-npc.x)<6.5&&Math.abs(p.z-npc.z)<6.5){
+          const kin={...npc,kinematic:true,bodyY:(npc.y||0)+.69,
+            vx:Math.sin(npc.yaw||0)*(npc.speed||0),vy:0,
+            vz:Math.cos(npc.yaw||0)*(npc.speed||0)};
+          RIGID.resolvePair(p,kin);
+        }
+        continue;
+      }
       if(map.id==='sofia-osm' && p.is6dof && Number.isFinite(npc.y) &&
         Math.abs(p.bodyY-(npc.y+.69))>2.2)continue;
       if (Math.hypot(p.x-npc.x,p.z-npc.z) < (npc.kind==='roadblock'?6:3.9)) {

@@ -119,6 +119,12 @@ test('reconnect after live-room disconnect preserves vehicle, rotates token, rej
 
     await close(d);
     await close(b);
+    // Client close acknowledgement can precede the server-side close event.
+    // Wait until both authoritative room entries are marked detached.
+    const deadline=Date.now()+1500;
+    while(rooms.has(code)&&[...rooms.get(code).players.values()].some(e=>e.ws!==null)&&
+      Date.now()<deadline)await new Promise(resolve=>setTimeout(resolve,10));
+    assert.ok([...rooms.get(code).players.values()].every(e=>e.ws===null));
     expireDetached(Date.now()+DISCONNECT_GRACE_MS+2000);
     assert.equal(rooms.has(code),false);
   } finally {
