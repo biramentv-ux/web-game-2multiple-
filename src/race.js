@@ -13,7 +13,7 @@ const { CITY_ID, makeCityTraffic, stepCityTraffic } = require('./city');
 const { safeLoadout, handlingFor } = require('./garage');
 const { updatePursuit } = require('./pursuit');
 const { tireWeatherModifiers } = require('./atmosphere');
-const plovdiv=require('./plovdiv');
+const {realCity}=require('./maps');
 
 const TAU = 2 * Math.PI;
 const MAX_NAME = 18;
@@ -88,8 +88,8 @@ function publicPlayer(p) {
     lateralG:Number((p.lateralG||0).toFixed(2)),
     tireSlipFront:Number((p.tireSlipFront||0).toFixed(3)),
     tireSlipRear:Number((p.tireSlipRear||0).toFixed(3)),
-    streetName:p.mapId==='plovdiv-osm' ?
-      String(plovdiv.closestRoad(p.x,p.z).name||'').slice(0,70):'',
+    streetName:realCity(p.mapId) ?
+      String(realCity(p.mapId).closestRoad(p.x,p.z).name||'').slice(0,70):'',
     ...publicSuspension(p)
   };
 }
