@@ -6,14 +6,18 @@ const fs=require('node:fs'),path=require('node:path');
 const crypto=require('node:crypto'),zlib=require('node:zlib');
 const Parser=require('osm-pbf-parser');
 const {project,key}=require('../src/osm/road_network');
+const {cityProfile}=require('../src/osm/city_profiles');
 const {appearanceTags}=require('../src/osm/architecture_tags');
-const input=process.argv[2],outDir=process.argv[3]||
-  path.join(__dirname,'..','data','osm','sofia');
-if(!input||!fs.existsSync(input))throw Error('Usage: node scripts/import_osm_streetscape.cjs Bulgaria.osm.pbf [outputDir]');
-const bbox={minLat:42.625,maxLat:42.765,minLon:23.17,maxLon:23.44};
+const input=process.argv[2],cityId=(process.argv[4]||'sofia').toLowerCase();
+const profile=cityProfile(cityId);
+const outDir=process.argv[3]||path.join(__dirname,'..','data','osm',cityId);
+if(!input||!fs.existsSync(input))throw Error('Usage: node scripts/import_osm_streetscape.cjs Bulgaria.osm.pbf [outputDir] [sofia|plovdiv]');
+const bbox=profile.bbox;
 const within=(lat,lon)=>lat>=bbox.minLat&&lat<=bbox.maxLat&&lon>=bbox.minLon&&lon<=bbox.maxLon;
 const graph=JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(outDir,'road_network.json.gz'))));
-if(graph.source?.license!=='ODbL-1.0')throw Error('OSM graph provenance missing');
+if(graph.source?.license!=='ODbL-1.0'||graph.city!==profile.city||
+  graph.origin?.lat!==profile.origin.lat||graph.origin?.lon!==profile.origin.lon)
+  throw Error('OSM graph provenance or city projection mismatch');
 const digest=crypto.createHash('sha256');
 const points=new Map(),cells=new Map();
 const stats={buildings:0,trees:0,lamps:0,footwaySegments:0,taggedRoofs:0,taggedAppearance:0,
@@ -50,7 +54,7 @@ source.on('data',b=>digest.update(b));
 source.pipe(new Parser()).on('data',batch=>{
  for(const item of batch){
   if(item.type==='node'&&within(item.lat,item.lon)){
-    const pos=project(item.lat,item.lon);
+    const pos=project(item.lat,item.lon,graph.origin);
     points.set(normId(item.id),pos);
     if(item.tags?.natural==='tree'){
       const obj={id:normId(item.id),position:pos};
@@ -133,10 +137,10 @@ source.pipe(new Parser()).on('data',batch=>{
     offset+=bytes.length;
    }
   }finally{fs.closeSync(fd);}
-  const manifest={schemaVersion:1,city:'Sofia',license:'ODbL-1.0',
+  const manifest={schemaVersion:1,city:profile.city,license:'ODbL-1.0',
     attribution:'© OpenStreetMap contributors',sourceSha256,
     roadGraphSha256:sha(fs.readFileSync(path.join(outDir,'road_network.json.gz'))),
-    tileSize:512,packBytes:offset,source:'Geofabrik Bulgaria 2026-12-01',
+    tileSize:512,packBytes:offset,source:graph.source.url,
     stats,tiles:files};
   fs.writeFileSync(manifestPath,JSON.stringify(manifest,null,2)+'\n');
   console.log(JSON.stringify({manifestPath,packPath,stats,tileCount:files.length,packBytes:offset},null,2));

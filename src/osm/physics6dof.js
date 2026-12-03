@@ -3,7 +3,7 @@
 // Uses four independent downward raycasts against measured DSM mesh triangles
 // plus optional independently surveyed decks. No fabricated bridge clearance.
 const {WHEELS,STATIC_BODY_Y_M,WHEELBASE_M,TRACK_WIDTH_M}=require('../suspension');
-const {nearestRoadPoint}=require('./sofia_world');
+const SOFIA=require('./sofia_world');
 const {initializeTire,tireStep,combinedGrip}=require('../tire_dynamics');
 const S=require('./surface_world');
 const MASS=1400,G=9.81,I_PITCH=2400,I_ROLL=900,I_YAW=2800;
@@ -15,7 +15,7 @@ function finite(v,f=0){return Number.isFinite(v)?v:f;}
 function init(p,surface=S){
   if(p.is6dof===true)return p;
   const ground=surface.sampleGround(p.x,p.z);
-  if(!Number.isFinite(ground))throw Error('Missing measured Sofia DSM at spawn');
+  if(!Number.isFinite(ground))throw Error('Missing measured city DSM at spawn');
   p.bodyY=ground+STATIC_BODY_Y_M;
   p.groundY=ground;
   p.y=ground;
@@ -43,6 +43,8 @@ function integrate(p,input,dt,map,tune={},surface=S){
   init(p,surface);
   dt=clamp(finite(dt),0,.1);
   const oldX=p.x,oldZ=p.z;
+  const nearestRoadPoint=(x,z)=>map.id==='plovdiv-osm'
+    ?require('./plovdiv_world').nearestRoadPoint(x,z):SOFIA.nearestRoadPoint(x,z);
   const airborn=()=>WHEELS.every(w=>!p.wheels[w.id].contact);
   let count=0;
   while(dt>1e-8){

@@ -11,7 +11,7 @@ import {createSofiaBvh} from '/sofia_bvh.js';
 // DSM previews, not engineering/surveyed road-deck heights. Bridge/tunnel
 // road decks are withheld until a verified same-datum mesh is supplied.
 const received=new Map(),rendered=new Map();
-let root=null,activeQuality='medium',lastLightingState=null,lastDetailUpdate=-100;
+let root=null,activeQuality='medium',activeCity='sofia',lastLightingState=null,lastDetailUpdate=-100;
 let staticBvh=null;
 function applyTileLighting(group,state){
  if(!state)return;
@@ -139,7 +139,7 @@ function roadPaint(data,height){
 }
 function makeTile(data){
   const group=new THREE.Group();
-  group.name='Sofia OSM / '+data.cell+' / measured DSM preview';
+  group.name=activeCity+' OSM / '+data.cell+' / measured DSM preview';
   const surface=surfaceGrid(data);
   if(!surface)return group;
   group.userData.surfaceHeight=surface.height;
@@ -253,9 +253,14 @@ export function updateOsmStreetLife(position,timeSeconds,p95=null){
     if(group.userData.osmUrbanOverlays)group.userData.osmUrbanOverlays.visible=policy.urban;
   }
 }
-export function attachOsmScene(scene,{quality='medium'}={}){
-  staticBvh?.dispose();
-  staticBvh=createSofiaBvh({quality,
+export function attachOsmScene(scene,{quality='medium',city='sofia'}={}){
+  if(!['sofia','plovdiv'].includes(city))throw Error('Unsupported world renderer city');
+  // Source data and BVH are city-scoped. Never reuse Sofia spatial geometry
+  // for an unrelated Plovdiv coordinate system.
+  if(activeCity!==city)received.clear();
+  activeCity=city;
+  staticBvh?.dispose();staticBvh=null;
+  if(city==='sofia')staticBvh=createSofiaBvh({quality,
     mobile:typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches});
   activeQuality=quality;
   lastDetailUpdate=-100;
@@ -263,12 +268,14 @@ export function attachOsmScene(scene,{quality='medium'}={}){
     for(const node of rendered.values())dispose(node);
     rendered.clear();dispose(root);
   }
-  root=new THREE.Group();root.name='SOFIA OSM / DEM-preview multi-tile';
+  root=new THREE.Group();root.name=activeCity.toUpperCase()+' OSM / DEM-preview multi-tile';
   scene.add(root);
   for(const tile of received.values())renderTile(tile);
 }
 export function acceptOsmTile(packet){
   if(!packet?.cell||!Array.isArray(packet.edges)||packet.realOsm!==true)return;
+  if(activeCity==='plovdiv'&&packet.city!=='Plovdiv')return;
+  if(packet.city&&packet.city.toLowerCase()!==activeCity)return;
   received.set(packet.cell,packet);renderTile(packet);
 }
 export function forgetOsmTiles(cells){

@@ -1,0 +1,120 @@
+{
+  "input": {
+    "total": 25603088,
+    "nodes": 23391298,
+    "ways": 2167620,
+    "relations": 14073
+  },
+  "outputBytes": 1694782,
+  "graphSha256": "daa5ca75621997e344ebfe434193008591bc07bf5061b46070a5da5489a9ca14",
+  "nodeCount": 31533,
+  "edgeCount": 61210,
+  "tileCount": 470,
+  "restrictionCount": 448,
+  "connectivityRelations": 0,
+  "unsupportedConnectivity": 0,
+  "orphanConnectivity": 0,
+  "edgesWithExplicitTurnLanes": 340,
+  "unsupportedRestrictions": 1,
+  "invalidEdges": 0,
+  "tileMismatches": 0,
+  "borderShared": 4776,
+  "stronglyConnectedComponents": 149,
+  "largestScc": 30872,
+  "districtAnchors": {
+    "Center": {
+      "nodeId": "4154897816",
+      "distanceMeters": 90.52035917405543
+    },
+    "Trakia": {
+      "nodeId": "1698373696",
+      "distanceMeters": 31.403347878848773
+    },
+    "Karshiyaka": {
+      "nodeId": "3454690799",
+      "distanceMeters": 30.813140703277867
+    },
+    "Komatevo": {
+      "nodeId": "1170505587",
+      "distanceMeters": 240.1309070423878
+    }
+  },
+  "allDistrictRoutesReachable": true,
+  "districtRoutes": [
+    {
+      "from": "Center",
+      "to": "Trakia",
+      "reachable": true,
+      "edges": 157
+    },
+    {
+      "from": "Center",
+      "to": "Karshiyaka",
+      "reachable": true,
+      "edges": 104
+    },
+    {
+      "from": "Center",
+      "to": "Komatevo",
+      "reachable": true,
+      "edges": 172
+    },
+    {
+      "from": "Trakia",
+      "to": "Center",
+      "reachable": true,
+      "edges": 145
+    },
+    {
+      "from": "Trakia",
+      "to": "Karshiyaka",
+      "reachable": true,
+      "edges": 176
+    },
+    {
+      "from": "Trakia",
+      "to": "Komatevo",
+      "reachable": true,
+      "edges": 245
+    },
+    {
+      "from": "Karshiyaka",
+      "to": "Center",
+      "reachable": true,
+      "edges": 86
+    },
+    {
+      "from": "Karshiyaka",
+      "to": "Trakia",
+      "reachable": true,
+      "edges": 177
+    },
+    {
+      "from": "Karshiyaka",
+      "to": "Komatevo",
+      "reachable": true,
+      "edges": 208
+    },
+    {
+      "from": "Komatevo",
+      "to": "Center",
+      "reachable": true,
+      "edges": 194
+    },
+    {
+      "from": "Komatevo",
+      "to": "Trakia",
+      "reachable": true,
+      "edges": 248
+    },
+    {
+      "from": "Komatevo",
+      "to": "Karshiyaka",
+      "reachable": true,
+      "edges": 210
+    }
+  ],
+  "shardManifestSha256": "673cadab0b07b0b04bfd6b46566fe9fe93a14e2d469bb10d82cce1811baec198",
+  "shardFiles": 17,
+  "shardedRuntime": true
+}

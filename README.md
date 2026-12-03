@@ -7,6 +7,15 @@ This repository combines Dyrak Racing and the existing GTA Collection prototype.
 | [Dyrak Racing Multiplayer](RACING.md) | [Browser client](public/index.html), [Node/WebSocket server](server.js), and [mobile packaging](docs/MOBILE_RELEASE_QA_BG.md). | The maintained root application: original races, private six-digit/QR invites, and up to 10 players per room. |
 | [GTA Collection](public/gta-collection.html) | Nine original single-player arcade demos at `/gta-collection.html`; the [legacy code](src/browser-games/gta-collection/README.md) is preserved. | Play with touch or keyboard. Not the commercial Rockstar games or DLC; official links are marked separately. |
 
+## Real-city roadmap: Plovdiv (separate verified dataset)
+
+Plovdiv uses an independent OSM/Geofabrik motor-road graph, checksum-sharded
+buildings and walking corridors, and Copernicus GLO-30 N42 E024 DSM. The
+Plovdiv selection only appears after all of its own verified source files are
+present; no Sofia coordinates are reused. The real-city mode remains Free
+Roam ALPHA, without surveyed bridge deck measurements or phone acceptance.
+See [Plovdiv provenance and validation](docs/PLOVDIV_REAL_MAP_BG.md).
+
 ## Sofia OSM / 6DoF development preview
 
 The optional Sofia map uses genuine OSM motor-vehicle road segments, directed restriction-aware routing including via-way relations, per-lane turn metadata where mapped, 512 m WebSocket cell streaming, and measured Copernicus GLO-30 DSM terrain. Production boot reads 47 SHA-256 verified OSM shards rather than parsing a monolithic JSON graph, keeping peak RAM under the Render Free instance limit in measured local tests. The full graph connectivity audit remains part of CI. Run `npm run geo:shards` after any licensed OSM source update and record the generated QA sidecar and shards together. The real-city driving mode now uses a server-authoritative original six-axis chassis with independent wheel-to-triangle contacts. Run `npm run geo:qa` for deterministic topology, traffic, physics and reconnect checks.
