@@ -46,6 +46,13 @@ test('real official Khronos CarConcept GLB is imported, verified and contains th
  assert.ok(inspected.triangles<=car.MAX_CAR_TRIANGLES);
  const names=inspected.document.extensions?.KHR_materials_variants?.variants?.map(x=>x.name)||[];
  for(const name of Object.values(car.VARIANTS))assert.ok(names.includes(name),name);
+ const mapped=new Set();
+ for(const mesh of inspected.document.meshes||[])
+  for(const primitive of mesh.primitives||[])
+   for(const mapping of primitive.extensions?.KHR_materials_variants?.mappings||[])
+    for(const index of mapping.variants||[])mapped.add(index);
+ for(const name of Object.values(car.VARIANTS))
+  assert.ok(mapped.has(names.indexOf(name)),'missing material mapping: '+name);
  const {inspect}=await import('../scripts/verify_khronos_carconcept.mjs');
  const confirmed=await inspect({required:true});
  assert.equal(confirmed.installed,true);
