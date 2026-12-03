@@ -1,5 +1,6 @@
 import * as THREE from '/vendor/three.module.js';
-import { buildDetailedCar, animateCarModel, makeRoadMaterial, drawRadar } from '/graphics.js';
+import { buildDetailedCar, buildLiteCar, animateCarModel, makeRoadMaterial, drawRadar } from '/graphics.js';
+import {carDetailPolicy} from '/car_lod_policy.js';
 import { buildCityWorld, chooseGraphicsQuality } from '/city_world.js';
 import {attachOsmScene,acceptOsmTile,forgetOsmTiles,radarRoadSegments,updateOsmStreetLife,updateOsmLighting,nearbyOsmLampSites,osmCameraObstructionDistance,releaseOsmBvh} from '/osm_world.js';
 import {drawSofiaRadar} from '/sofia_radar.js';
@@ -762,19 +763,45 @@ function installHeadlights(model){
  }
  model.userData.headlights=lights;
 }
-function buildCar(color, kind) {
-  const car = buildDetailedCar(color, kind || 'player');
-  if(visualProfile?.shadows)car.traverse(obj=>{if(obj.isMesh)obj.castShadow=true;});
+function buildCar(color,kind,detail='full') {
+  const car=detail==='lite'?buildLiteCar(color,kind||'traffic'):
+    buildDetailedCar(color,kind||'player');
+  car.userData.lod=detail;
+  if(visualProfile?.shadows&&detail==='full')
+    car.traverse(obj=>{if(obj.isMesh)obj.castShadow=true;});
   scene.add(car);
   return car;
+}
+function releaseCarGraphics(node){
+  polyforkSkins.detach(node);
+  node.traverse(obj=>{
+    if(obj.geometry)obj.geometry.dispose();
+    if(obj.material){
+      for(const m of Array.isArray(obj.material)?obj.material:[obj.material])m.dispose();
+    }
+  });
+  scene.remove(node);
 }
 function renderCars(dt) {
   const visible = new Set();
   for (const car of latestCars.concat(latestNPCs)) {
     visible.add(car.id);
     let node = carMeshes.get(car.id);
+    const detail=carDetailPolicy({
+      mobile:matchMedia('(pointer:coarse)').matches,
+      quality:visualProfile?.quality||'medium',
+      distance:camera?camera.position.distanceTo(new THREE.Vector3(car.x,car.y||0,car.z)):0,
+      localPlayer:car.id===myId,
+      previous:node?.userData?.lod||'full'
+    });
+    const desired=car.kind==='roadblock'?'full':detail;
+    if(node&&node.userData.lod!==desired){
+      releaseCarGraphics(node);
+      carMeshes.delete(car.id);
+      node=null;
+    }
     if (!node) {
-      node = buildCar(car.color, car.kind);
+      node = buildCar(car.color, car.kind,desired);
       carMeshes.set(car.id, node);
       if(car.id===myId)installHeadlights(node);
       node.position.set(car.x, Number.isFinite(car.y)?car.y:0, car.z);
@@ -792,13 +819,8 @@ function renderCars(dt) {
     // vehicle dimensions and other clients remain untouched.
     if(car.id===myId)polyforkSkins.apply(node);
   }
-  for (const [id, node] of carMeshes) if (!visible.has(id)) {
-    polyforkSkins.detach(node); // preserve cached shared glTF resources
-    node.traverse(object => {
-      if (object.geometry) object.geometry.dispose();
-      if (object.material) object.material.dispose();
-    });
-    scene.remove(node);
+  for (const [id,node] of carMeshes) if(!visible.has(id)){
+    releaseCarGraphics(node);
     carMeshes.delete(id);
   }
 }
