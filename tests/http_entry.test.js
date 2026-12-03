@@ -23,6 +23,10 @@ test('default entry exports the same HTTP server used for browser bootstrap and 
     const module = await fetch(origin + '/vendor/three.module.js');
     assert.equal(module.status, 200);
     assert.match(await module.text(), /from '\.\/three\.core\.js'/);
+    const post=await fetch(origin + '/vendor/postprocessing.module.js');
+    assert.equal(post.status,200);
+    assert.match(post.headers.get('content-type'),/javascript/);
+    assert.ok((await post.text()).length>5000);
     const bvh=await fetch(origin + '/vendor/three-mesh-bvh.module.js');
     assert.equal(bvh.status,200);
     assert.match(bvh.headers.get('content-type'),/javascript/);
