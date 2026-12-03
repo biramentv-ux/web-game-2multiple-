@@ -90,3 +90,9 @@ export function createSofiaBvh({quality='medium',mobile=false}={}){
    get enabled(){return enabled&&!disposed;},
    get indexedMeshes(){return meshes.size;}};
 }
+
+// Visual BVH is city-scoped; each map switch disposes its own index.
+export function createCityBvh({city='sofia',quality='medium',mobile=false}={}){
+ if(!['sofia','plovdiv'].includes(city))throw Error('Unsupported BVH city');
+ return createSofiaBvh({quality,mobile});
+}
