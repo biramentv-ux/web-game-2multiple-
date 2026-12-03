@@ -1,4 +1,5 @@
 import * as THREE from '/vendor/three.module.js';
+import {facadeMaterial,roofMaterial} from '/sofia_facade_pbr.js';
 
 // Exact OSM building outlines and tagged tree locations. Where building
 // height tags are absent, height is only a CARTOGRAPHIC visual estimate.
@@ -27,9 +28,10 @@ function surfaceBaseline(outline,height){
 }
 export function generateStreetFeatures(tile,surfaceHeight,{lowPower=false,quality='medium'}={}){
  const group=new THREE.Group(),data=tile?.streetscape;
- if(!data||(!data.buildings?.length&&!data.trees?.length))return group;
+ if(!data||(!data.buildings?.length&&!data.trees?.length&&!data.lamps?.length))return group;
  group.name='REAL OSM STREETSCAPE / estimated heights where unavailable';
- const vertices=[],colors=[],windows=[],windowColors=[],tileCoords=tile.cell.split(':').map(Number),
+ const vertices=[],colors=[],uvs=[],roofVertices=[],roofColors=[],roofUVs=[],
+  windows=[],windowColors=[],tileCoords=tile.cell.split(':').map(Number),
   centerX=(tileCoords[0]+.5)*512,centerZ=(tileCoords[1]+.5)*512;
  const buildings=[...(data.buildings||[])].sort((a,b)=>{
   const center=shape=>shape.outline.reduce((v,p)=>[v[0]+p[0]/shape.outline.length,v[1]+p[1]/shape.outline.length],[0,0]);
@@ -50,20 +52,22 @@ export function generateStreetFeatures(tile,surfaceHeight,{lowPower=false,qualit
   const signedArea=outline.reduce((sum,p,i)=>{
    const next=outline[(i+1)%outline.length];return sum+p[0]*next[1]-next[0]*p[1];
   },0);
-  // One merged indexed-free building mesh per OSM cell, not thousands of GPU draws.
+  // One merged mesh per facade and one roof mesh per OSM cell, not per building.
   for(let i=0;i<outline.length;i++){
    const a=outline[i],b=outline[(i+1)%outline.length];
-   if(!a?.every(Number.isFinite)||!b?.every(Number.isFinite)||
-     Math.hypot(b[0]-a[0],b[1]-a[1])<.05)continue;
+   if(!a?.every(Number.isFinite)||!b?.every(Number.isFinite))continue;
+   const len=Math.hypot(b[0]-a[0],b[1]-a[1]);
+   if(len<.05)continue;
    const shade=.86+Math.abs(b[0]-a[0])/Math.max(1,Math.hypot(b[0]-a[0],b[1]-a[1]))*.13;
    const wall=facade.map(c=>c*shade);
    const p=[a[0],base,a[1]],q=[b[0],base,b[1]],r=[b[0],top,b[1]],s=[a[0],top,a[1]];
    triangle(vertices,colors,p,q,r,wall);
    triangle(vertices,colors,p,r,s,wall);
+   const wallU=len/4.5,lo=base/3.2,hi=top/3.2;
+   uvs.push(0,lo,wallU,lo,wallU,hi,0,lo,wallU,hi,0,hi);
    // A few batched facade details avoid hundreds of separate draw calls.
    // Their spacing is deliberately approximate when OSM has no facade data.
    if(windows.length<(lowPower?320:1000)*18&&height>=7){
-    const len=Math.hypot(b[0]-a[0],b[1]-a[1]);
     const cols=Math.min(7,Math.floor(len/3.2));
     const floors=Math.min(7,Math.floor((height-2.2)/3.2));
     if(cols>0&&floors>0){
@@ -87,8 +91,10 @@ export function generateStreetFeatures(tile,surfaceHeight,{lowPower=false,qualit
   try{
    const ring=outline.map(([x,z])=>new THREE.Vector2(x,z));
    for(const [a,b,c] of THREE.ShapeUtils.triangulateShape(ring,[])){
-    triangle(vertices,colors,[ring[a].x,top,ring[a].y],
+    triangle(roofVertices,roofColors,[ring[a].x,top,ring[a].y],
       [ring[c].x,top,ring[c].y],[ring[b].x,top,ring[b].y],roof);
+    roofUVs.push(ring[a].x/9,ring[a].y/9,
+      ring[c].x/9,ring[c].y/9,ring[b].x/9,ring[b].y/9);
    }
   }catch{ /* Invalid OSM polygon cannot be invented or autocorrected. */ }
  }
@@ -96,14 +102,24 @@ export function generateStreetFeatures(tile,surfaceHeight,{lowPower=false,qualit
   const geometry=new THREE.BufferGeometry();
   geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
   geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+  geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
   geometry.computeVertexNormals();
-  const mesh=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({
-   vertexColors:true,side:THREE.DoubleSide,roughness:.88,metalness:.015,
-   emissive:0x151a21,emissiveIntensity:.12
-  }));
+  const mesh=new THREE.Mesh(geometry,facadeMaterial(quality));
   mesh.receiveShadow=true;mesh.castShadow=!lowPower&&['high','ultra'].includes(quality);
   mesh.name='OSM building footprints';
   group.add(mesh);
+ }
+ if(roofVertices.length){
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(roofVertices,3));
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(roofColors,3));
+  geo.setAttribute('uv',new THREE.Float32BufferAttribute(roofUVs,2));
+  geo.computeVertexNormals();
+  const roofMesh=new THREE.Mesh(geo,roofMaterial(quality));
+  roofMesh.name='OSM footprint derived roof polygons / heights approximate';
+  roofMesh.castShadow=!lowPower&&['high','ultra'].includes(quality);
+  roofMesh.receiveShadow=true;
+  group.add(roofMesh);
  }
  if(windows.length){
   const geo=new THREE.BufferGeometry();

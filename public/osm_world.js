@@ -1,6 +1,7 @@
 import * as THREE from '/vendor/three.module.js';
 import {generateStreetFeatures} from '/sofia_streetscape.js';
 import {asphaltMaterial,groundMaterial,pavingMaterial} from '/sofia_materials.js';
+import {createPedestrianVisuals} from '/sofia_pedestrians.js';
 
 // Only original OSM segments are rendered. Elevations are Copernicus GLO-30
 // DSM previews, not engineering/surveyed road-deck heights. Bridge/tunnel
@@ -132,6 +133,8 @@ function makeTile(data){
     lowPower:(typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches)||activeQuality==='low',
     quality:activeQuality
   }));
+  const streetLife=createPedestrianVisuals(data,surface.height,{quality:activeQuality});
+  if(streetLife){group.add(streetLife.group);group.userData.streetLife=streetLife;}
   // Survey meshes, when supplied with validated vertical datum and licence,
   // are rendered as geometry; bridge flags alone never generate deck slabs.
   const deckVertices=[];
@@ -182,6 +185,11 @@ function renderTile(data){
   if(rendered.has(data.cell))dispose(rendered.get(data.cell));
   const group=makeTile(data);
   root.add(group);rendered.set(data.cell,group);
+}
+export function updateOsmStreetLife(position,timeSeconds){
+  if(!position||!Number.isFinite(position.x)||!Number.isFinite(position.z))return;
+  for(const group of rendered.values())
+    group.userData.streetLife?.update(timeSeconds,position.x,position.z);
 }
 export function attachOsmScene(scene,{quality='medium'}={}){
   activeQuality=quality;

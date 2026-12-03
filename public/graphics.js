@@ -73,6 +73,34 @@ function sculptedHood(group,material){
  const mesh=new THREE.Mesh(geo,material);
  mesh.name='Aerodynamic hood';group.add(mesh);
 }
+function originalCarInterior(group){
+ // Small first-party low-poly cockpit; no brand logos or manufacturer assets.
+ // Shared cabin details on all player cars, never a physics collision primitive.
+ const leather=new THREE.MeshStandardMaterial({color:0x25282b,roughness:.88});
+ const fabric=new THREE.MeshStandardMaterial({color:0x474950,roughness:.93});
+ const dash=new THREE.MeshStandardMaterial({color:0x101821,roughness:.72,metalness:.12});
+ const metal=new THREE.MeshStandardMaterial({color:0x868f96,roughness:.33,metalness:.86});
+ for(const x of [-.57,.57]){
+  cube(group,[.72,.24,.68],fabric,x,1.12,-.76);
+  cube(group,[.70,.57,.17],leather,x,1.47,-1.03);
+  cube(group,[.46,.21,.16],leather,x,1.85,-1.06);
+ }
+ cube(group,[2.13,.14,.56],dash,0,1.18,.54);
+ cube(group,[.46,.20,.25],metal,0,1.15,.22);
+ const steering=new THREE.Mesh(new THREE.TorusGeometry(.24,.038,6,16),leather);
+ steering.rotation.x=-.25;
+ steering.position.set(-.58,1.37,.35);
+ steering.name='Original cockpit steering wheel';
+ group.add(steering);
+ const instrument=new THREE.Mesh(new THREE.PlaneGeometry(.58,.23),
+  new THREE.MeshBasicMaterial({color:0x274152,side:THREE.DoubleSide}));
+ instrument.position.set(-.58,1.26,.83);
+ instrument.rotation.x=-.3;
+ instrument.name='Cockpit dash instruments';
+ group.add(instrument);
+ const mirror=new THREE.Mesh(new THREE.BoxGeometry(.37,.11,.07),dash);
+ mirror.position.set(0,1.64,.27);group.add(mirror);
+}
 function buildDetailedCar(color, kind = 'player') {
   const group = new THREE.Group();
   if(kind==='roadblock') {
@@ -98,7 +126,9 @@ function buildDetailedCar(color, kind = 'player') {
   const rubber = new THREE.MeshStandardMaterial({ color: 0x121315, roughness: .98 });
   const rims = new THREE.MeshStandardMaterial({ color: 0xabbac7, metalness: .95, roughness: .33 });
   const headlights = new THREE.MeshBasicMaterial({ color: 0xdcf6ff });
-  const brakelights = new THREE.MeshBasicMaterial({ color: 0xff264e });
+  const brakelights = new THREE.MeshStandardMaterial({
+    color:0xca3145,emissive:0xff1533,emissiveIntensity:.42,roughness:.27
+  });
   const lamps = new THREE.MeshBasicMaterial({ color: 0xffbf8a });
   const underglow = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: .32 });
   const lights = [];
@@ -108,6 +138,7 @@ function buildDetailedCar(color, kind = 'player') {
   cube(group, [2.55,.57,4.92], paint,0,.74,0);
   sculptedHood(group,paint);
   shapedCabin(group,glass);
+  if(kind==='player')originalCarInterior(group);
   cube(group,[2.02,.17,1.62],paint,0,1.78,-.4);
   cube(group,[2.5,.23,.52],grille,0,.55,2.48);
   cube(group,[1.45,.18,.08],grille,0,.92,2.5);
@@ -152,12 +183,19 @@ function buildDetailedCar(color, kind = 'player') {
     lights.push(red,blue);
     cube(group,[2.25,.05,.2],shadow,0,.99,.9);
   }
-  group.userData = { wheels, kind, lights, brakeParts: [] };
+  group.userData = { wheels, kind, lights, brakeParts: [],
+    brakeLightMaterial:brakelights,previousSpeed:null };
   return group;
 }
 function animateCarModel(group, telemetry, dt, seconds) {
   if (!group?.userData?.wheels) return;
-  const spin=(telemetry.speed||0)*dt/.48;
+  const speed=telemetry.speed||0;
+  const prev=group.userData.previousSpeed;
+  const decel=Number.isFinite(prev)&&dt>0? (Math.abs(prev)-Math.abs(speed))/dt:0;
+  group.userData.previousSpeed=speed;
+  if(group.userData.brakeLightMaterial)
+    group.userData.brakeLightMaterial.emissiveIntensity=decel>2.8&&Math.abs(speed)>.5?2.2:.42;
+  const spin=speed*dt/.48;
   const steer=telemetry.wheelAngle||0;
   const smoothing=Math.min(1,dt*12);
   const wheelStates=telemetry.wheels||{};

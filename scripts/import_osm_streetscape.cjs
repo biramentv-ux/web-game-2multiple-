@@ -15,11 +15,12 @@ const graph=JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(outDir,'road_ne
 if(graph.source?.license!=='ODbL-1.0')throw Error('OSM graph provenance missing');
 const digest=crypto.createHash('sha256');
 const points=new Map(),cells=new Map();
-const stats={buildings:0,trees:0,lamps:0,skippedOpen:0,skippedUnsupported:0,skippedMissing:0,skippedSmall:0};
+const stats={buildings:0,trees:0,lamps:0,footwaySegments:0,
+ skippedOpen:0,skippedUnsupported:0,skippedMissing:0,skippedSmall:0};
 const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
 const normId=v=>String(v?.ref===undefined?v:v.ref);
 const cell=id=>{
- if(!cells.has(id))cells.set(id,{buildings:[],trees:[],lamps:[]});
+ if(!cells.has(id))cells.set(id,{buildings:[],trees:[],lamps:[],footways:[]});
  return cells.get(id);
 };
 function validShape(polygon){
@@ -56,6 +57,22 @@ source.pipe(new Parser()).on('data',batch=>{
     }
     if(item.tags?.highway==='street_lamp'){
       cell(key(...pos)).lamps.push({id:normId(item.id),position:pos});stats.lamps++;
+    }
+  }else if(item.type==='way'&&['footway','pedestrian','path'].includes(item.tags?.highway)){
+    const tags=item.tags||{};
+    if(tags.access==='private'||tags.foot==='no'||tags.footway==='crossing'||
+      tags.bridge==='yes'||tags.tunnel==='yes'||tags.layer&&Number(tags.layer)!==0)continue;
+    const refs=(item.refs||item.nodes||[]).map(normId);
+    // Strict consecutive OSM nodes only; missing nodes NEVER create a shortcut.
+    for(let i=1;i<refs.length;i++){
+      const a=points.get(refs[i-1]),b=points.get(refs[i]);
+      if(!a||!b)continue;
+      const len=Math.hypot(a[0]-b[0],a[1]-b[1]);
+      if(len<.6||len>400)continue;
+      const cx=(a[0]+b[0])/2,cz=(a[1]+b[1])/2;
+      cell(key(cx,cz)).footways.push({id:normId(item.id)+':'+i,
+        from:a,to:b,kind:tags.highway});
+      stats.footwaySegments++;
     }
   }else if(item.type==='way'&&(item.tags?.building||item.tags?.['building:part'])){
     const tags=item.tags||{},refs=(item.refs||item.nodes||[]).map(normId);
@@ -97,11 +114,12 @@ source.pipe(new Parser()).on('data',batch=>{
     value.buildings.sort((a,b)=>a.id.localeCompare(b.id,'en',{numeric:true}));
     value.trees.sort((a,b)=>a.id.localeCompare(b.id,'en',{numeric:true}));
     value.lamps.sort((a,b)=>a.id.localeCompare(b.id,'en',{numeric:true}));
+    value.footways.sort((a,b)=>a.id.localeCompare(b.id,'en',{numeric:true}));
     const bytes=zlib.gzipSync(Buffer.from(JSON.stringify(value)),{level:6});
     fs.writeSync(fd,bytes,0,bytes.length,offset);
     files.push({id,offset,bytes:bytes.length,sha256:sha(bytes),
       buildings:value.buildings.length,trees:value.trees.length,
-      lamps:value.lamps.length});
+      lamps:value.lamps.length,footways:value.footways.length});
     offset+=bytes.length;
    }
   }finally{fs.closeSync(fd);}
