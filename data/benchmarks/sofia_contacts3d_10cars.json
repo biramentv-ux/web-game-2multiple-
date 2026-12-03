@@ -1,0 +1,16 @@
+{
+  "source": "10 heavily overlapping 6DoF OBB vehicles, 15-axis SAT, impulse+friction, 3 solver passes",
+  "measuredDevice": "DyrakARMYS local Node process",
+  "physicsHz": 60,
+  "frameBudgetMs": 16.666666666666668,
+  "warmupFrames": 200,
+  "measuredFrames": 1000,
+  "meanMs": 0.15135180000000023,
+  "p95Ms": 0.2026000000000181,
+  "p99Ms": 0.25509999999999877,
+  "maxMs": 0.49800000000001887,
+  "meanContacts": 22.598,
+  "allFinite": true,
+  "passesP95Budget": true,
+  "limitations": "Pure CPU narrow-phase stress test. Not coupled to full WS game loop, render, physical tyre validation, measured bridge meshes or phone QA."
+}

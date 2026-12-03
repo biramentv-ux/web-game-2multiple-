@@ -4,15 +4,21 @@
  * Deterministic, server-authoritative 2D impulse collision approximations.
  * Cars use circles for broad-phase + contact resolution, not full OBB rigid bodies.
  */
+const RIGID=require('./osm/rigid_contacts3d');
 const DEFAULT_MASS_KG = 1400;
 const COLLISION_RADIUS_M = 1.75;
 const RESTITUTION = .18;
 function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
 function resolveVehicleContacts(cars) {
+  if(cars.length>0&&cars.every(c=>c.is6dof===true))
+    return RIGID.resolveFleet(cars,{iterations:3});
   let contacts = 0;
   for (let i = 0; i < cars.length; i++) {
     for (let j = i + 1; j < cars.length; j++) {
       const a = cars[i], b = cars[j];
+      // A verified multilevel 3D road must never collide with an underpass
+      // simply because the horizontal footprints overlap.
+      if(a.is6dof && b.is6dof && Math.abs(a.bodyY-b.bodyY)>2.0)continue;
       let dx = a.x - b.x, dz = a.z - b.z;
       let distance = Math.hypot(dx, dz);
       const minimum = COLLISION_RADIUS_M * 2;

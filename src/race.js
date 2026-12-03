@@ -10,6 +10,9 @@ const { stepVehicle } = require('./vehicle_engine');
 const { publicSuspension, MASS_KG } = require('./suspension');
 const { resolveVehicleContacts } = require('./collisions');
 const { CITY_ID, makeCityTraffic, stepCityTraffic } = require('./city');
+const SOFIA=require('./osm/sofia_world');
+const OSM_TRAFFIC=require('./osm/traffic');
+const RIGID=require('./osm/rigid_contacts3d');
 const { safeLoadout, handlingFor } = require('./garage');
 const { updatePursuit } = require('./pursuit');
 const { tireWeatherModifiers } = require('./atmosphere');
@@ -76,7 +79,10 @@ function publicPlayer(p) {
   return {
     id: p.id, name: p.name, slot: p.slot, color: p.color, paint: p.paint, tune: p.tune,
     vehicle: p.vehicle, upgrades: p.upgrades,
-    x: p.x, z: p.z, yaw: p.yaw, speed: p.speed, damage: Math.round(p.damage),
+    x: p.x, z: p.z, y: p.is6dof ? p.y : undefined,
+    physics: p.is6dof ? 'server-6dof-preview' : 'arcade-4corner',
+    deckBlocked: !!p.deckBlocked,
+    yaw: p.yaw, speed: p.speed, damage: Math.round(p.damage),
     nitro: Math.round(p.nitro), focus: Math.round(p.focus), heat: Number(p.heat.toFixed(1)),
     bustProgress: Math.round(p.bustProgress), busted: !!p.busted,
     pursuitState: p.pursuitState, escaped: !!p.escaped,
@@ -89,7 +95,7 @@ function publicPlayer(p) {
 }
 function createNPCs(mapOrId, mode = 'circuit') {
   const map = typeof mapOrId === 'string' ? resolveMap(mapOrId) : mapOrId;
-  const traffic = map.id === CITY_ID ? Array.from({ length: 8 }, (_, i) => makeCityTraffic(i)) : Array.from({ length: 5 }, (_, i) => {
+  const traffic = map.id === 'sofia-osm' ? OSM_TRAFFIC.createTraffic(SOFIA.currentWorld(),8) : map.id === CITY_ID ? Array.from({ length: 8 }, (_, i) => makeCityTraffic(i)) : Array.from({ length: 5 }, (_, i) => {
     const angle = (i * TAU / 5 + .65) % TAU;
     const pos = pointOnTrack(map, angle);
     return { id: 'traffic-' + i, kind: 'traffic', angle, speed: 14 + i * 2,
@@ -105,9 +111,11 @@ function createNPCs(mapOrId, mode = 'circuit') {
 }
 function stepNPCs(npcs, dt, map, players) {
   dt = clamp(dt, 0, .07);
+  if(map.id==='sofia-osm')OSM_TRAFFIC.stepTrafficFleet(npcs,dt,SOFIA.currentWorld());
   const perimeter = TAU * Math.hypot(map.rx, map.rz) / Math.SQRT2;
   for (const npc of npcs) {
     if (npc.kind === 'traffic') {
+      if(map.id==='sofia-osm')continue; // already advanced on exact directed OSM edges
       if (map.id === CITY_ID && Number.isInteger(npc.from)) {
         stepCityTraffic(npc, dt);
         continue;
@@ -134,6 +142,17 @@ function stepNPCs(npcs, dt, map, players) {
   // Contact with roadblocks, traffic and police stays authoritative.
   for (const p of players) {
     for (const npc of npcs) {
+      if(map.id==='sofia-osm' && p.is6dof && npc.kind==='traffic'){
+        if(Math.abs(p.x-npc.x)<6.5&&Math.abs(p.z-npc.z)<6.5){
+          const kin={...npc,kinematic:true,bodyY:(npc.y||0)+.69,
+            vx:Math.sin(npc.yaw||0)*(npc.speed||0),vy:0,
+            vz:Math.cos(npc.yaw||0)*(npc.speed||0)};
+          RIGID.resolvePair(p,kin);
+        }
+        continue;
+      }
+      if(map.id==='sofia-osm' && p.is6dof && Number.isFinite(npc.y) &&
+        Math.abs(p.bodyY-(npc.y+.69))>2.2)continue;
       if (Math.hypot(p.x-npc.x,p.z-npc.z) < (npc.kind==='roadblock'?6:3.9)) {
         const impact=Math.max(0,Math.abs(p.speed-(npc.speed||0)));
         p.vx*=1-.55*dt; p.vz*=1-.55*dt;

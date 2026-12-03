@@ -1,0 +1,162 @@
+import * as THREE from '/vendor/three.module.js';
+
+// Only original OSM segments are rendered. Elevations are Copernicus GLO-30
+// DSM previews, not engineering/surveyed road-deck heights. Bridge/tunnel
+// road decks are withheld until a verified same-datum mesh is supplied.
+const received=new Map(),rendered=new Map();
+let root=null;
+function dispose(group){
+  group.traverse(o=>{
+    if(o.geometry)o.geometry.dispose();
+    if(o.material){
+      const materials=Array.isArray(o.material)?o.material:[o.material];
+      for(const m of materials)m.dispose();
+    }
+  });
+  group.parent?.remove(group);
+}
+function surfaceGrid(data){
+  const values=data.terrain?.values,n=data.terrain?.n,
+    [ix,iz]=data.cell.split(':').map(Number),
+    x0=ix*512,z0=iz*512;
+  if(!Array.isArray(values)||!Number.isInteger(n)||n<2||values.length!==n*n)
+    return null;
+  const step=512/(n-1);
+  function height(x,z){
+    const u=Math.max(0,Math.min(n-1,(x-x0)/step)),
+      v=Math.max(0,Math.min(n-1,(z-z0)/step)),
+      i=Math.min(n-2,Math.floor(u)),j=Math.min(n-2,Math.floor(v)),
+      tx=u-i,tz=v-j;
+    const a=values[j*n+i],b=values[j*n+i+1],
+      c=values[(j+1)*n+i],d=values[(j+1)*n+i+1];
+    if(![a,b,c,d].every(Number.isFinite))return null;
+    return a*(1-tx)*(1-tz)+b*tx*(1-tz)+c*(1-tx)*tz+d*tx*tz;
+  }
+  const positions=[];
+  function triangle(a,b,c){positions.push(...a,...b,...c);}
+  for(let j=0;j<n-1;j++)for(let i=0;i<n-1;i++){
+    const x=x0+i*step,z=z0+j*step;
+    const a=[x,values[j*n+i],z],
+      b=[x+step,values[j*n+i+1],z],
+      c=[x+step,values[(j+1)*n+i+1],z+step],
+      d=[x,values[(j+1)*n+i],z+step];
+    if([a,b,c,d].some(v=>!Number.isFinite(v[1])))continue;
+    triangle(a,d,c);triangle(a,c,b);
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  geo.computeVertexNormals();
+  return {geo,height};
+}
+function roadGeometry(data,height){
+  const seen=new Set(),positions=[];
+  for(const [x,z,bx,bz,width,layer,flag,osmId] of data.edges||[]){
+    const id=String(osmId).replace(/:(forward|reverse)$/,'');
+    if(seen.has(id))continue;
+    seen.add(id);
+    if(flag||layer!==0)continue; // unknown bridge/tunnel clearance
+    const aY=height(x,z),bY=height(bx,bz);
+    if(!Number.isFinite(aY)||!Number.isFinite(bY))continue;
+    const dx=bx-x,dz=bz-z,len=Math.hypot(dx,dz);
+    if(len<.02)continue;
+    const offset=Math.min(width/2,8),px=dz/len*offset,pz=-dx/len*offset;
+    const a=[x+px,aY+.055,z+pz],
+      b=[x-px,aY+.055,z-pz],
+      c=[bx+px,bY+.055,bz+pz],
+      d=[bx-px,bY+.055,bz-pz];
+    positions.push(...a,...c,...b,...b,...c,...d);
+  }
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  geo.computeVertexNormals();
+  return geo;
+}
+function makeTile(data){
+  const group=new THREE.Group();
+  group.name='Sofia OSM / '+data.cell+' / measured DSM preview';
+  const surface=surfaceGrid(data);
+  if(!surface)return group;
+  const terrain=new THREE.Mesh(surface.geo,new THREE.MeshStandardMaterial({
+    color:0x263e37,roughness:1,side:THREE.DoubleSide
+  }));
+  terrain.receiveShadow=true;group.add(terrain);
+  const road=new THREE.Mesh(roadGeometry(data,surface.height),
+    new THREE.MeshStandardMaterial({color:0x39464d,roughness:.92,side:THREE.DoubleSide}));
+  road.receiveShadow=true;group.add(road);
+  // Survey meshes, when supplied with validated vertical datum and licence,
+  // are rendered as geometry; bridge flags alone never generate deck slabs.
+  const deckVertices=[];
+  for(const tri of data.surveyedDecks||[]){
+    if(!Array.isArray(tri.vertices)||tri.vertices.length!==3)continue;
+    if(tri.vertices.every(p=>Array.isArray(p)&&p.length===3&&p.every(Number.isFinite)))
+      deckVertices.push(...tri.vertices[0],...tri.vertices[1],...tri.vertices[2]);
+  }
+  if(deckVertices.length){
+    const deckGeometry=new THREE.BufferGeometry();
+    deckGeometry.setAttribute('position',new THREE.Float32BufferAttribute(deckVertices,3));
+    deckGeometry.computeVertexNormals();
+    group.add(new THREE.Mesh(deckGeometry,new THREE.MeshStandardMaterial({
+      color:0x566872,roughness:.88,side:THREE.DoubleSide
+    })));
+  }
+  const undersideVertices=[];
+  for(const tri of data.surveyedUndersides||[]){
+    if(tri.vertices?.length===3&&tri.vertices.every(p=>
+      p.length===3&&p.every(Number.isFinite)))
+      undersideVertices.push(...tri.vertices[0],...tri.vertices[1],...tri.vertices[2]);
+  }
+  if(undersideVertices.length){
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.Float32BufferAttribute(undersideVertices,3));
+    geo.computeVertexNormals();
+    group.add(new THREE.Mesh(geo,new THREE.MeshStandardMaterial({
+      color:0x41494f,roughness:1,side:THREE.DoubleSide
+    })));
+  }
+  const laneVertices=[];
+  for(const lane of data.surveyedLanes||[])
+    for(const segment of lane.segments||[]){
+      if(segment.length!==2||!segment.every(p=>p.length===3&&p.every(Number.isFinite)))continue;
+      for(const point of segment)laneVertices.push(point[0],point[1]+.045,point[2]);
+    }
+  if(laneVertices.length){
+    const geo=new THREE.BufferGeometry();
+    geo.setAttribute('position',new THREE.Float32BufferAttribute(laneVertices,3));
+    group.add(new THREE.LineSegments(geo,new THREE.LineBasicMaterial({
+      color:0xc2e7ec,transparent:true,opacity:.75
+    })));
+  }
+  return group;
+}
+function renderTile(data){
+  if(!root)return;
+  if(rendered.has(data.cell))dispose(rendered.get(data.cell));
+  const group=makeTile(data);
+  root.add(group);rendered.set(data.cell,group);
+}
+export function attachOsmScene(scene){
+  if(root){
+    for(const node of rendered.values())dispose(node);
+    rendered.clear();dispose(root);
+  }
+  root=new THREE.Group();root.name='SOFIA OSM / DEM-preview multi-tile';
+  scene.add(root);
+  for(const tile of received.values())renderTile(tile);
+}
+export function acceptOsmTile(packet){
+  if(!packet?.cell||!Array.isArray(packet.edges)||packet.realOsm!==true)return;
+  received.set(packet.cell,packet);renderTile(packet);
+}
+export function forgetOsmTiles(cells){
+  for(const cell of cells||[]){
+    received.delete(cell);
+    if(rendered.has(cell)){dispose(rendered.get(cell));rendered.delete(cell);}
+  }
+}
+export function resetOsm(){
+  received.clear();
+  if(root){
+    for(const node of rendered.values())dispose(node);
+    rendered.clear();dispose(root);root=null;
+  }
+}

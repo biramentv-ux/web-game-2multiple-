@@ -10,11 +10,11 @@ Original game inspired by arcade street racing, **not** an EA / NFS Most Wanted 
 |---|---|
 | Capacity | Host selects **2–10** players per room; join limit enforced server-side; can race with any number from 2 up to that limit |
 | Invite | Cryptographically random six-digit code; shareable join URL; server-generated SVG QR |
-| Maps | **Neon Harbor** (city waterfront), **Red Canyon** (desert), **Industrial Night** (industrial district), **Alpine Pass** (mountain road), **Metro Core** (open urban road network) |
-| Tracks | Five original map environments including Metro Core with **49 intersections and 84 navigable road links**. Circuit mode: 2 laps/4 ordered gates per lap. |
+| Maps | **Neon Harbor**, **Red Canyon**, **Industrial Night**, **Alpine Pass**, **Metro Core** (procedural), plus **Sofia OSM** (real OpenStreetMap/Copernicus DSM 6DoF development preview) |
+| Tracks | Five original map environments (Metro Core: **49 intersections / 84 links**) plus a separate measured-data **Sofia OSM preview** (127022 OSM nodes / 239988 directed segments). Circuit mode stays on original tracks; Sofia preview uses Free Roam. |
 | Game modes | Circuit (2 laps), Sprint (1 lap), Time Attack (1 lap / 180s limit), arcade 500m distance Drag, prototype Pursuit/escape and Free Roam. |
 | Garage | 3 original models, 10 paint colours, 4 handling presets, engine/tires/brakes upgrade trees (0–3). Browser-local demo credits, XP, wins and purchases; server validates loadout bounds. |
-| Race | 60 Hz server simulation, 15 Hz snapshots, simplified independent four-corner spring/damper ground contact, weight transfer, impulse-based player-car collision and host rematch |
+| Race | 60 Hz server, 15 Hz snapshots. Original tracks: simplified four-corner arcade suspension. Sofia: server-authoritative custom 6DoF chassis with four measured DSM triangle-raycasts. Vehicle-vehicle contacts remain simplified 2D impulses with vertical separation; professional rigid collision certification pending. |
 | Controls | Touch steering, gas, brake, nitro, drift, focus steering assist, camera, optional gyroscope; desktop WASD/arrows/Shift/Space/E |
 | Hosting | One Node service for static files, QR endpoints, APIs and WebSocket rooms; intended for a long-lived Node host |
 | QA | Unit tests for five maps, garage upgrades, six rule sets, pursuit escape/bust/roadblock and authoritative 10-player WebSocket + reward snapshots. |

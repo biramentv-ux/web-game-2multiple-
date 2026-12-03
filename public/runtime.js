@@ -4,7 +4,12 @@
  */
 const configured=typeof window!=='undefined'?window.DYRAK_SERVER_ORIGIN:'';
 const local=typeof location!=='undefined'?location.origin:'http://localhost';
-const apiOrigin=configured||local;
+// Vercel runs HTTP functions but does not host persistent WebSocket rooms.
+// Route this project only to its existing Render realtime service; do not
+// point unrelated Vercel projects at this backend.
+const projectVercel=typeof location!=='undefined'&&
+  /^web-game-2multiple(?:-[a-z0-9-]+)?\.vercel\.app$/i.test(location.hostname);
+const apiOrigin=configured||(projectVercel?'https://dyrak-racing-multiplayer.onrender.com':local);
 export function apiUrl(path) { return new URL(path, apiOrigin).href; }
 export function wsUrl(path='/ws') {
   return apiUrl(path).replace(/^http:/,'ws:').replace(/^https:/,'wss:');

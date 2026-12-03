@@ -1,0 +1,117 @@
+{
+  "input": {
+    "total": 25603088,
+    "nodes": 23391298,
+    "ways": 2167620,
+    "relations": 14073
+  },
+  "outputBytes": 6924289,
+  "graphSha256": "d907c92a6dd962b5e85cb4c9cc892f416cbbe5e6d401ea178abcd4c6e1ba8f4f",
+  "nodeCount": 127022,
+  "edgeCount": 239988,
+  "tileCount": 1119,
+  "restrictionCount": 1970,
+  "connectivityRelations": 73,
+  "unsupportedConnectivity": 1,
+  "orphanConnectivity": 0,
+  "edgesWithExplicitTurnLanes": 4857,
+  "unsupportedRestrictions": 0,
+  "invalidEdges": 0,
+  "tileMismatches": 0,
+  "borderShared": 15529,
+  "stronglyConnectedComponents": 1091,
+  "largestScc": 124718,
+  "districtAnchors": {
+    "Center": {
+      "nodeId": "11672284276",
+      "distanceMeters": 1.2594363818788148
+    },
+    "Lozenets": {
+      "nodeId": "5970346076",
+      "distanceMeters": 33.13341304484015
+    },
+    "Mladost": {
+      "nodeId": "8271637991",
+      "distanceMeters": 38.36207446163466
+    },
+    "Lyulin": {
+      "nodeId": "186859875",
+      "distanceMeters": 7.463747115223279
+    }
+  },
+  "allDistrictRoutesReachable": true,
+  "districtRoutes": [
+    {
+      "from": "Center",
+      "to": "Lozenets",
+      "reachable": true,
+      "edges": 152
+    },
+    {
+      "from": "Center",
+      "to": "Mladost",
+      "reachable": true,
+      "edges": 196
+    },
+    {
+      "from": "Center",
+      "to": "Lyulin",
+      "reachable": true,
+      "edges": 176
+    },
+    {
+      "from": "Lozenets",
+      "to": "Center",
+      "reachable": true,
+      "edges": 175
+    },
+    {
+      "from": "Lozenets",
+      "to": "Mladost",
+      "reachable": true,
+      "edges": 211
+    },
+    {
+      "from": "Lozenets",
+      "to": "Lyulin",
+      "reachable": true,
+      "edges": 350
+    },
+    {
+      "from": "Mladost",
+      "to": "Center",
+      "reachable": true,
+      "edges": 207
+    },
+    {
+      "from": "Mladost",
+      "to": "Lozenets",
+      "reachable": true,
+      "edges": 219
+    },
+    {
+      "from": "Mladost",
+      "to": "Lyulin",
+      "reachable": true,
+      "edges": 383
+    },
+    {
+      "from": "Lyulin",
+      "to": "Center",
+      "reachable": true,
+      "edges": 180
+    },
+    {
+      "from": "Lyulin",
+      "to": "Lozenets",
+      "reachable": true,
+      "edges": 332
+    },
+    {
+      "from": "Lyulin",
+      "to": "Mladost",
+      "reachable": true,
+      "edges": 376
+    }
+  ]
+}
