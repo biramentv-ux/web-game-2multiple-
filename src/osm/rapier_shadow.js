@@ -29,7 +29,8 @@ function addActor(state,id){
  const body=state.world.createRigidBody(rapier.RigidBodyDesc.kinematicPositionBased());
  // Sensor-only: no impulses, no modifying player coordinates.
  const collider=state.world.createCollider(
-  rapier.ColliderDesc.cuboid(1.175,.875,2.325).setSensor(true),body);
+  rapier.ColliderDesc.cuboid(1.175,.875,2.325).setSensor(true)
+   .setActiveCollisionTypes(rapier.ActiveCollisionTypes.ALL),body);
  const actor={body,collider};
  state.actors.set(id,actor);
  return actor;
