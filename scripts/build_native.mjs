@@ -1,5 +1,6 @@
 import { cp, copyFile, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
+import {verifyGarageAssets} from './garage_svg.mjs';
 import {createRequire} from 'node:module';
 const require=createRequire(import.meta.url);
 const {validateManifest:verifyVectorBadges}=require('./vector_badges.cjs');
@@ -7,7 +8,6 @@ const {validateManifest:verifyVectorBadges}=require('./vector_badges.cjs');
 // This script packages FIRST-PARTY web assets into a local native WebView.
 // Native WSS/API calls continue over HTTPS to the existing Render backend.
 // No Capacitor server.url: remote code is not the native app entrypoint.
-verifyVectorBadges(); // no unreviewed SVG in signed/native releases
 const root=resolve(import.meta.dirname,'..');
 const source=join(root,'public');
 const output=join(root,'mobile','www');
@@ -15,6 +15,8 @@ const server=(process.env.DYRAK_PUBLIC_ORIGIN || 'https://dyrak-racing-multiplay
   .replace(/\/$/,'');
 if(!/^https:\/\/[a-z0-9.-]+(?::443)?$/i.test(server))
   throw new Error('DYRAK_PUBLIC_ORIGIN must be an HTTPS origin without path or credentials');
+await verifyGarageAssets();
+ verifyVectorBadges(); // independently verify optional Baidu vector emblems
 await rm(output,{recursive:true,force:true});
 await mkdir(output,{recursive:true});
 // postinstall builds a self-contained BVH ESM bundle with 'three' external.
