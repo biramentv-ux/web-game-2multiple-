@@ -54,7 +54,7 @@ if(process.argv[1]&&resolve(process.argv[1])===resolve(import.meta.filename)){
  const temp=join(base,'.dyrak-'+process.pid+'-'+Date.now()+'.glb');
  const cli=join(root,'node_modules','@gltf-transform','cli','bin','cli.js');
  try{
-  const args=[cli,'optimize',src,temp,'--compress','none','--texture-compress','webp'];
+  const args=[cli,'optimize',src,temp,'--compress','false','--texture-compress','webp'];
   const status=await new Promise((ok,fail)=>{
    const child=spawn(process.execPath,args,{cwd:root,stdio:'inherit',env:{...process.env}});
    child.once('error',fail);child.once('close',code=>ok(code));
