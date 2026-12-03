@@ -20,7 +20,7 @@ function validNumber(s,{positive=false}={}){
 }
 function validateAttr(tag,name,value){
   if(!ATTRS.has(name))fail('attribute not allowed: '+name);
-  if(['xmlns','viewBox','width','height'].includes(name)&&tag!=='svg')
+  if(['xmlns','viewBox'].includes(name)&&tag!=='svg')
     fail('root-only attribute: '+name);
   if(name==='xmlns'){if(value!=='http://www.w3.org/2000/svg')fail('wrong namespace');return;}
   if(name==='viewBox'){
