@@ -25,3 +25,6 @@ data/surveys/*.las
 data/surveys/*.laz
 data/surveys/*.csv
 
+
+# Generated from pinned npm dependency by scripts/build_bvh_vendor.mjs
+public/vendor/three-mesh-bvh.module.js

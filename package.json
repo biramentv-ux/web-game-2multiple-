@@ -11,7 +11,7 @@
     "start": "node server.js",
     "dev": "node --watch server.js",
     "test": "node scripts/build_native.mjs && node --test",
-    "check": "node --check server.js && node --check src/race.js && node --check src/maps.js && node --check src/city.js && node --check src/vehicle_engine.js && node --check src/suspension.js && node --check src/collisions.js && node --check src/garage.js && node --check src/race_modes.js && node --check src/pursuit.js && node --input-type=module --check < public/graphics.js && node --input-type=module --check < public/city_world.js && node --input-type=module --check < public/career.js && node --input-type=module --check < public/game.js && node --check src/network.js && node --check scripts/build_native.mjs && node --input-type=module --check < public/runtime.js && node --input-type=module --check < public/mobile.js && node --input-type=module --check < public/audio.js && node --input-type=module --check < public/settings.js && node --input-type=module --check < public/sw.js && node --check src/atmosphere.js && node --input-type=module --check < public/atmosphere.js && node --input-type=module --check < public/polyfork.js && node --check src/osm/physics6dof.js && node --check src/osm/restriction_engine.js && node --check src/osm/lane_graph.js && node --check src/osm/surface_world.js && node --input-type=module --check < public/osm_world.js && node --check src/osm/rigid_contacts3d.js && node --check src/osm/connectivity.js && node --check src/osm/survey_qa.js && node --check src/osm/lane_survey.js && node --check scripts/import_survey.cjs && node --check scripts/import_lane_survey.cjs && node --check src/osm/shard_loader.js && node --check scripts/generate_osm_shards.cjs && node --check src/osm/streetscape.js && node --check scripts/import_osm_streetscape.cjs && node --input-type=module --check < public/sofia_streetscape.js && node --input-type=module --check < public/touch_controls.js && node --input-type=module --check < public/keyboard_controls.js && node --input-type=module --check < public/sofia_materials.js && node --input-type=module --check < public/sofia_radar.js && node --input-type=module --check < public/sofia_facade_pbr.js && node --input-type=module --check < public/sofia_pedestrians.js && node --input-type=module --check < public/graphics_pacing.js && node --input-type=module --check < public/sofia_roof_shapes.js && node --input-type=module --check < public/sofia_lighting.js && node --check src/osm/architecture_tags.js && node --input-type=module --check < public/sofia_building_colors.js && node --input-type=module --check < public/sofia_urban_policy.js && node --input-type=module --check < public/sofia_city_assets.js && node --input-type=module --check < public/sofia_spatial_reflections.js && npm run assets:qa",
+    "check": "node --check server.js && node --check src/race.js && node --check src/maps.js && node --check src/city.js && node --check src/vehicle_engine.js && node --check src/suspension.js && node --check src/collisions.js && node --check src/garage.js && node --check src/race_modes.js && node --check src/pursuit.js && node --input-type=module --check < public/graphics.js && node --input-type=module --check < public/city_world.js && node --input-type=module --check < public/career.js && node --input-type=module --check < public/game.js && node --check src/network.js && node --check scripts/build_native.mjs && node --input-type=module --check < public/runtime.js && node --input-type=module --check < public/mobile.js && node --input-type=module --check < public/audio.js && node --input-type=module --check < public/settings.js && node --input-type=module --check < public/sw.js && node --check src/atmosphere.js && node --input-type=module --check < public/atmosphere.js && node --input-type=module --check < public/polyfork.js && node --check src/osm/physics6dof.js && node --check src/osm/restriction_engine.js && node --check src/osm/lane_graph.js && node --check src/osm/surface_world.js && node --input-type=module --check < public/osm_world.js && node --check src/osm/rigid_contacts3d.js && node --check src/osm/connectivity.js && node --check src/osm/survey_qa.js && node --check src/osm/lane_survey.js && node --check scripts/import_survey.cjs && node --check scripts/import_lane_survey.cjs && node --check src/osm/shard_loader.js && node --check scripts/generate_osm_shards.cjs && node --check src/osm/streetscape.js && node --check scripts/import_osm_streetscape.cjs && node --input-type=module --check < public/sofia_streetscape.js && node --input-type=module --check < public/touch_controls.js && node --input-type=module --check < public/keyboard_controls.js && node --input-type=module --check < public/sofia_materials.js && node --input-type=module --check < public/sofia_radar.js && node --input-type=module --check < public/sofia_facade_pbr.js && node --input-type=module --check < public/sofia_pedestrians.js && node --input-type=module --check < public/graphics_pacing.js && node --input-type=module --check < public/sofia_roof_shapes.js && node --input-type=module --check < public/sofia_lighting.js && node --check src/osm/architecture_tags.js && node --input-type=module --check < public/sofia_building_colors.js && node --input-type=module --check < public/sofia_urban_policy.js && node --input-type=module --check < public/sofia_city_assets.js && node --input-type=module --check < public/sofia_spatial_reflections.js && npm run assets:qa && node --input-type=module --check < public/sofia_bvh_policy.js && node --input-type=module --check < public/sofia_bvh.js && node --check scripts/build_bvh_vendor.mjs && node --check scripts/optimize_urban_glb.mjs",
     "mobile:bundle": "node scripts/build_native.mjs",
     "mobile:add:ios": "npm run mobile:bundle && npx cap add ios",
     "mobile:add:android": "npm run mobile:bundle && npx cap add android",
@@ -26,12 +26,17 @@
     "geo:lanes": "node scripts/import_lane_survey.cjs",
     "geo:shards": "node scripts/generate_osm_shards.cjs",
     "geo:streetscape": "node scripts/import_osm_streetscape.cjs",
-    "assets:qa": "node scripts/validate_urban_manifest.mjs"
+    "assets:qa": "node scripts/validate_urban_manifest.mjs",
+    "postinstall": "node scripts/build_bvh_vendor.mjs",
+    "vendor:bvh": "node scripts/build_bvh_vendor.mjs",
+    "assets:optimize": "node scripts/optimize_urban_glb.mjs"
   },
   "dependencies": {
     "qrcode": "1.5.4",
     "three": "0.180.0",
-    "ws": "8.18.3"
+    "ws": "8.18.3",
+    "three-mesh-bvh": "0.9.18",
+    "esbuild": "0.25.12"
   },
   "devDependencies": {
     "@capacitor/core": "8.6.3",
@@ -39,6 +44,7 @@
     "@capacitor/android": "8.6.3",
     "@capacitor/ios": "8.6.3",
     "osm-pbf-parser": "2.3.0",
-    "geotiff": "2.1.3"
+    "geotiff": "2.1.3",
+    "@gltf-transform/cli": "4.5.0"
   }
 }
