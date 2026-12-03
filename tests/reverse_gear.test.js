@@ -60,6 +60,8 @@ test('server sanitizer accepts only Boolean true reverse, never treats brake as 
 test('arcade engine safely drives backwards, brakes to zero, then drives forwards',()=>{
  const map=MAPS['neon-harbor'];
  const p=makePlayer('reverse-arcade','Reverse',0,map.id);
+ const stalled=frames(p,{throttle:1,brake:1},15,map);
+ assert.ok(stalled>=-.001,'Space + W at rest never engages reverse: '+stalled);
  const backwards=frames(p,{reverse:true,steer:.1},100,map);
  assert.ok(backwards<-1,'arcade car moves backwards: '+backwards);
  assert.equal(p.gear,-1);

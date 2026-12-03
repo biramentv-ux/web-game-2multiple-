@@ -93,8 +93,9 @@ function stepVehicle(p, input, seconds, map, tune) {
     if (accel > 0) accel = Math.min(accel, suspension.driveTraction * (boosting ? 1.28 : 1));
     else if (accel < 0 && (brake || reverse)) accel = Math.max(accel, -suspension.brakeTraction * (brake ? (tune.brakeForce||1) : 1));
     let nextForward = clamp(localForward + accel * dt, REVERSE_SPEED_MPS, topSpeed);
-    if (brake && localForward > 0 && nextForward < 0) nextForward = 0;
-    if (brake && localForward < 0 && nextForward > 0) nextForward = 0;
+    // Space is always a true brake, including when W is held or velocity is zero.
+    if (brake && localForward >= 0 && nextForward < 0) nextForward = 0;
+    if (brake && localForward <= 0 && nextForward > 0) nextForward = 0;
     if (reverse && localForward > 0 && nextForward < 0) nextForward = 0;
     if (throttle && localForward < 0 && nextForward > 0) nextForward = 0;
     if (!throttle && !brake && !reverse && Math.abs(nextForward) < 0.23) nextForward = 0;
