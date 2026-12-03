@@ -7,7 +7,8 @@ import {readFile,mkdir,writeFile} from 'node:fs/promises';
 import {join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {verifyGarageAssets,VEHICLE_IDS} from './garage_svg.mjs';
-import {makeCarPbrMaps} from './garage_3d_textures.mjs';
+import {makeCarPbrMaps,PBR_LODS} from './garage_3d_textures.mjs';
+import {sculptedBodyShell,addStudioCarDetails} from './garage_3d_detail.mjs';
 const ROOT=resolve(fileURLToPath(new URL('..',import.meta.url)));
 const DEST=join(ROOT,'public','assets','vehicles3d');
 const BASE=join(ROOT,'public','assets','garage');
@@ -55,7 +56,7 @@ function hull(group,s,kind,paint){
  }
  for(let ring=0;ring<settings.length-1;ring++)for(let j=0;j<8;j++){
   const a=ring*8+j,b=ring*8+(j+1)%8,c=(ring+1)*8+j,d=(ring+1)*8+(j+1)%8;
-  indices.push(a,d,b,a,c,d);
+  indices.push(a,b,d,a,d,c);
  }
  for(let j=1;j<7;j++){indices.push(0,j+1,j);const k=(settings.length-1)*8;indices.push(k,k+j,k+j+1);}
  const geo=new THREE.BufferGeometry();
@@ -85,7 +86,7 @@ function cabin(group,s,k,glass,roof,trim){
 }
 function wheel(group,name,x,z,quality,materials){
  const g=new THREE.Group();g.name=name;g.position.set(x,.49,z);group.add(g);
- const N=quality==='high'?36:14;
+ const N=quality==='ultra'?76:quality==='high'?44:14;
  const side=Math.sign(x);
  const tire=mesh(g,'Tire',new THREE.CylinderGeometry(.495,.495,.39,N,1),materials.tire);
  tire.rotation.z=Math.PI/2;
@@ -93,7 +94,7 @@ function wheel(group,name,x,z,quality,materials){
  tread.rotation.y=Math.PI/2;
  const rim=mesh(g,'ForgedRim',new THREE.CylinderGeometry(.315,.315,.40,N,1),materials.rim);
  rim.rotation.z=Math.PI/2;
- if(quality==='high'){
+ if(quality!=='low'){
   const rotor=mesh(g,'BrakeRotor',new THREE.CylinderGeometry(.25,.25,.415,24,1),materials.rotor);
   rotor.rotation.z=Math.PI/2;
   for(let n=0;n<6;n++){
@@ -139,7 +140,7 @@ function buildCockpit(group,id,s){
 }
 
 function buildCar(id,quality,paintColor){
- const s=specs[id],hi=quality==='high';
+ const s=specs[id],hi=quality!=='low';
  const c=new THREE.Color(paintColor);
  const metallic=mat(c,.65,.26);metallic.name='DYRAK_Studio_Paint';
  const cabinRoof=mat(c.clone().multiplyScalar(.74),.54,.34);cabinRoof.name='DYRAK_Studio_Roof';
@@ -152,7 +153,8 @@ function buildCar(id,quality,paintColor){
  const rearLight=mat(0xdb254d,.08,.23,{emissive:0xc31938,emissiveIntensity:.8});
  const accent=mat(s.accent,.64,.27);
  const group=new THREE.Group();group.name='DYRAK_'+id.toUpperCase().replaceAll('-','_')+'_'+quality;
- hull(group,s,id,metallic);
+ if(hi)sculptedBodyShell(group,s,id,metallic,quality);
+ else hull(group,s,id,metallic);
  box(group,'Undercarriage',[2*s.width,.21,4.76],carbon,0,.37,0);
  cabin(group,s,id,glass,cabinRoof,carbon);
  if(hi)buildCockpit(group,id,s);
@@ -199,6 +201,9 @@ function buildCar(id,quality,paintColor){
    }
   }
  }
+ if(hi)addStudioCarDetails(group,s,id,quality,{
+   paint:metallic,carbon,rubber,rim:brushed,rotor,accent
+ });
  return group;
 }
 function encodeScene(group,id,lod){
@@ -267,17 +272,20 @@ export async function buildGarage3D({directory=DEST}={}){
   const fill=/<polygon fill="(#[0-9a-f]{6})"/i.exec(raw)?.[1];
   if(!fill)throw Error('Missing AI-generated paint color for '+id);
   const variants={};
-  for(const lod of ['low','high']){
+  for(const lod of ['low','high','ultra']){
    const car=buildCar(id,lod,fill);
    const {doc,triangles,textures}=encodeScene(car,id,lod);
    const glb=await new NodeIO().writeBinary(doc);
-   if(triangles>(lod==='high'?18000:5000)||glb.length>2*1024*1024)
+   if(triangles>(lod==='ultra'?90000:lod==='high'?35000:5000)||
+      glb.length>(lod==='ultra'?12:lod==='high'?5:2)*1024*1024)
     throw Error('Car exceeds geometry limit: '+id+' '+lod);
    const name=id+'-'+lod+'.glb';
    await writeFile(join(directory,name),glb);
    variants[lod]={src:'assets/vehicles3d/'+name,bytes:glb.length,sha256:sha(glb),
-     triangles:Math.round(triangles),textures,textureResolution:lod==='high'?512:128,
-     interior:lod==='high'};
+     triangles:Math.round(triangles),textures,
+     textureResolution:PBR_LODS[lod].paintAlbedo,
+     normalResolution:PBR_LODS[lod].paintNormal||0,
+     interior:lod!=='low',detailVersion:lod==='ultra'?3:lod==='high'?2:1};
    console.log(id,lod,glb.length+' bytes',Math.round(triangles)+' triangles');
   }
   index.vehicles[id]={svg_sha256:source.vehicles[id].sha256,lods:variants};

@@ -75,8 +75,10 @@ export function createGarage3DPreview({
    const model=await loadNativeGarageCar(id,{mobile,quality});
    if(!active||now!==token){cleanupMesh(model);return;}
    cleanupMesh(root);root=model;rotor.add(root);
-   status.textContent='3D '+id.toUpperCase()+' · '+choose3DQuality({mobile,quality}).toUpperCase()+
-     ' LOD · PBR лак + метал + интериор · локален SHA-256 · завърти с пръст или мишка';
+   const selectedLod=choose3DQuality({mobile,quality});
+   const resolution=selectedLod==='ultra'?'2K':selectedLod==='high'?'1K':'128px';
+   status.textContent='3D '+id.toUpperCase()+' · '+selectedLod.toUpperCase()+' · '+resolution+
+     ' PBR · SHA-256 проверен · завърти с пръст или мишка';
   }catch(error){
    if(now!==token||!active)return;
    cleanupMesh(root);root=null;

@@ -1,10 +1,10 @@
 /* Dyrak Racing PWA app-shell only. Live multiplayer always requires online WSS.
  * Network-first to avoid silently running an obsolete client against the server.
  */
-const CACHE='dyrak-racing-shell-v0.28.0-pbr-ibl-cockpit';
+const CACHE='dyrak-racing-shell-v0.29.0-ultra-2k-osm-reflections';
 const SHELL=[
   '/','/immersive3d.html','/immersive3d.css','/immersive3d.js','/immersive3d_presets.js','/gta-collection.html','/gta-collection.css','/gta-collection.mjs','/gta-arcade-engine.mjs','/styles.css','/game.js','/graphics.js','/car_lod_policy.js','/graphics_qa_report.js','/city_world.js',
-  '/career.js','/garage_art.js','/garage_3d.js','/garage_3d_preview.js','/garage_reflections.js',
+  '/career.js','/garage_art.js','/garage_3d.js','/garage_3d_preview.js','/garage_reflections.js','/vehicle_city_reflections.js',
   '/assets/garage/manifest.json','/assets/vehicles3d/manifest.json',
   '/vector_garage.js','/assets/vector-badges/manifest.json','/assets/vector-badges/racing-crest.svg',
   '/assets/garage/street-fox.svg','/assets/garage/iron-v8.svg','/assets/garage/aero-r.svg','/polyfork.js','/khronos_car.js','/atmosphere.js','/mobile.js','/keyboard_controls.js','/touch_controls.js','/audio.js','/settings.js','/runtime.js',

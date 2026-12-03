@@ -82,7 +82,7 @@ test('Pages export rebases JS imports, HTML links, PWA shell, source-pinned GLB 
   assert.match(await fs.readFile(path.join(out,'garage_art.js'),'utf8'),
     /assets\/garage\/manifest\.json/);
   const native3d=JSON.parse(await fs.readFile(path.join(out,'assets','vehicles3d','manifest.json'),'utf8'));
-  for(const id of ['street-fox','iron-v8','aero-r'])for(const lod of ['low','high']){
+  for(const id of ['street-fox','iron-v8','aero-r'])for(const lod of ['low','high','ultra']){
    const entry=native3d.vehicles[id].lods[lod];
    assert.equal(entry.src,'assets/vehicles3d/'+id+'-'+lod+'.glb');
    assert.equal((await fs.stat(path.join(out,'assets','vehicles3d',id+'-'+lod+'.glb'))).size,entry.bytes);
@@ -97,7 +97,12 @@ test('Pages export rebases JS imports, HTML links, PWA shell, source-pinned GLB 
     /from '\/web-game-2multiple-\/garage_reflections\.js'/);
   assert.match(await fs.readFile(path.join(out,'garage_reflections.js'),'utf8'),
     /SpotLight/);
+  assert.match(await fs.readFile(path.join(out,'game.js'),'utf8'),
+    /from '\/web-game-2multiple-\/vehicle_city_reflections\.js'/);
+  assert.match(await fs.readFile(path.join(out,'vehicle_city_reflections.js'),'utf8'),
+    /sofia-live-osm/);
   assert.match(sw,/\/web-game-2multiple-\/garage_reflections\.js/);
+  assert.match(sw,/\/web-game-2multiple-\/vehicle_city_reflections\.js/);
   const concept=JSON.parse(await fs.readFile(path.join(out,'assets','cars','carconcept-manifest.json'),'utf8'));
   assert.equal(concept.path,PAGES_BASE+'assets/cars/CarConcept.glb');
   assert.equal(concept.sha256,'c272098089d78c5cd9fd9f24ff50ee8acf8d932c55f2d55fc10adb6c8998966b');
