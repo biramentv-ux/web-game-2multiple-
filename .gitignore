@@ -11,3 +11,9 @@ ios/DerivedData/
 android/.gradle/
 android/build/
 android/app/build/
+
+# Raw external geospatial archives stay off Git
+*.osm.pbf
+*.tif
+*.tiff
+

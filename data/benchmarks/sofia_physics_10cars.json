@@ -1,0 +1,16 @@
+{
+  "source": "10 synthetic-input server-authoritative cars on REAL Sofia OSM",
+  "hardware": "development device",
+  "warmupFrames": 200,
+  "measuredFrames": 1000,
+  "physicsHz": 60,
+  "tenCarBudgetMs": 16.666666666666668,
+  "meanMs": 0.8490133999999985,
+  "medianMs": 0.856199999999717,
+  "p95Ms": 1.0013999999996486,
+  "p99Ms": 1.1929999999997563,
+  "maxMs": 1.6876999999999498,
+  "allFinite": true,
+  "passesP95Budget": true,
+  "limitations": "Synchronous Node microbenchmark; no real phone, renderer, WS load, real obstacles, deck 3D collision, or thermal constraints"
+}

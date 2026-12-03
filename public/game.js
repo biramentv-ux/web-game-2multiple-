@@ -1,6 +1,7 @@
 import * as THREE from '/vendor/three.module.js';
 import { buildDetailedCar, animateCarModel, makeRoadMaterial, drawRadar } from '/graphics.js';
 import { buildCityWorld, chooseGraphicsQuality } from '/city_world.js';
+import {attachOsmScene,acceptOsmTile,forgetOsmTiles} from '/osm_world.js';
 import { createCareerUI } from '/career.js';
 import { apiUrl, wsUrl, shareUrl, isNativeBuild } from '/runtime.js';
 import { createNetworkMeter, readGamepad, extrapolateCar, createAdaptiveQuality } from '/mobile.js';
@@ -15,6 +16,21 @@ const FALLBACK_TRACK = { id: 'neon-harbor', name: 'NEON HARBOR', subtitle: 'Но
   rx: 148, rz: 102, width: 30, warp: .08, warp2: .04, lobes: 3, phase: .4, laps: 2,
   sky: 0x0b1725, ground: 0x182832, road: 0x273440, accent: 0x00e5ff, buildings: 145 };
 const mapCatalog = { [FALLBACK_TRACK.id]: FALLBACK_TRACK };
+function showSofiaAttribution(visible){
+  let container=document.getElementById('sofia-attribution');
+  if(!container){
+    container=document.createElement('div');container.id='sofia-attribution';
+    container.style.cssText='position:fixed;bottom:9px;left:8px;z-index:100;color:#fff;background:#121924db;padding:6px;border-radius:4px;font:11px system-ui;max-width:330px;pointer-events:auto';
+    const osm=document.createElement('a');osm.href='https://www.openstreetmap.org/copyright';
+    osm.target='_blank';osm.rel='noopener noreferrer';osm.textContent='© OpenStreetMap contributors (ODbL)';osm.style.color='#99d9ff';
+    const cop=document.createElement('a');cop.href='https://registry.opendata.aws/copernicus-dem/';
+    cop.target='_blank';cop.rel='noopener noreferrer';cop.textContent='Copernicus DEM GLO-30';cop.style.color='#99d9ff';
+    container.append(osm,document.createTextNode(' | '),cop,
+      document.createTextNode(' · © DLR / Airbus, European Union / ESA · DSM only; bridges unverified'));
+    document.body.append(container);
+  }
+  container.hidden=!visible;
+}
 let cityGraph = null;
 let TRACK = FALLBACK_TRACK, selectedMapId = FALLBACK_TRACK.id, renderedMapId = '';
 let latestNPCs = [];
@@ -37,6 +53,8 @@ async function loadMaps() {
   const data = await response.json();
   if (!Array.isArray(data.maps) || data.maps.length < 4) throw new Error('Missing map configs');
   for (const item of data.maps) mapCatalog[item.id] = item;
+  const sofiaButton=document.querySelector('[data-map="sofia-osm"]');
+  if(sofiaButton)sofiaButton.hidden=!data.maps.some(m=>m.id==='sofia-osm');
   if (data.cityGraph && data.cityGraph.mapId === 'metro-core') cityGraph = data.cityGraph;
 }
 function getMap(id) { return mapCatalog[id] || FALLBACK_TRACK; }
@@ -246,6 +264,12 @@ function connect() {
       lastAtmosphereAt=performance.now();
       if(renderedMapId!==data.mapId)environment(data.mapId);
       showStage();
+    }else if(data.type==='osm_tile'){
+      acceptOsmTile(data);
+    }else if(data.type==='osm_interest'){
+      forgetOsmTiles(data.removed);
+    }else if(data.type==='osm_manifest'){
+      console.info('OSM tiles:',data.source?.attribution,data.verticalStatus);
     }else if(data.type==='state'){
       if(data.atmosphere){
         latestAtmosphere=readAtmosphere(data.atmosphere);
@@ -591,6 +615,7 @@ function environment(mapId = 'neon-harbor') {
   scene = new THREE.Scene();
   scene.background = new THREE.Color(TRACK.sky);
   scene.fog = new THREE.FogExp2(TRACK.sky, TRACK.biome === 'desert' ? .0014 : .0018);
+  showSofiaAttribution(false);
   if (!camera) camera = new THREE.PerspectiveCamera(65, 1, .1, 1400);
   if (!renderer) {
     renderer = new THREE.WebGLRenderer({ canvas: $('world'), antialias: false, powerPreference: 'high-performance' });
@@ -606,6 +631,14 @@ function environment(mapId = 'neon-harbor') {
   sun.position.set(-130, 180, 80);
   scene.add(sun);
   atmosphereFx=createAtmosphere(scene,hemi,sun,chooseGraphicsQuality($('graphics').value));
+  if(TRACK.realWorld){
+    showSofiaAttribution(true);
+    scene.fog=new THREE.FogExp2(TRACK.sky,.00025);
+    scene.add(box(30000,.10,30000,new THREE.MeshStandardMaterial({color:TRACK.ground,roughness:1}),0,-.16,0));
+    attachOsmScene(scene);
+    camera.position.set(210,125,180);
+    resize();return;
+  }
   scene.add(box(1400, .12, 1400,
     new THREE.MeshStandardMaterial({ color: TRACK.ground, roughness: 1 }), 0, -.16, 0));
   scene.add(new THREE.Mesh(ringGeometry(TRACK.width), makeRoadMaterial(TRACK)));

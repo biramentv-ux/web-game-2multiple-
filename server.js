@@ -5,6 +5,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const { WebSocketServer, WebSocket } = require('ws');
+const SOFIA=require('./src/osm/sofia_world');
+const TERRAIN=require('./src/osm/terrain');
 const QRCode = require('qrcode');
 const {
   makePlayer, resetPlayer, safeName, safeInput, stepPlayer, updateCheckpoint,
@@ -147,6 +149,14 @@ const server = http.createServer(async (req, res) => {
     maps: Object.values(MAPS), tunings: Object.values(TUNINGS), paints: PAINTS,
     cityGraph: CITY_GRAPH
   },req);
+  if(url.pathname==='/api/osm/sofia'){
+    const world=SOFIA.currentWorld();
+    return json(res,world?200:404,world?{available:true,...SOFIA.meta(world),audit:world.audit}:{available:false},req);
+  }
+  if(url.pathname==='/api/osm/sofia/terrain'){
+    const terrain=TERRAIN.currentTerrain();
+    return json(res,terrain?200:404,terrain?TERRAIN.report(terrain):{available:false},req);
+  }
   if (url.pathname === '/api/qr') {
     const code = url.searchParams.get('room');
     if (!/^[0-9]{6}$/.test(code || '') || !rooms.has(code)) return json(res, 404, { error: 'Session not found' });
@@ -214,6 +224,7 @@ function expireDetached(now=Date.now()) {
 function welcome(ws,room,entry,resumed=false){
   send(ws,{type:'welcome',id:entry.car.id,code:room.code,slot:entry.car.slot,
     resumeToken:entry.resumeToken,resumed});
+  if(room.mapId==='sofia-osm')SOFIA.sendInterest(ws,entry.car.x,entry.car.z,send);
 }
 wss.on('connection', (ws, req) => {
   ws.id = crypto.randomBytes(12).toString('hex');
@@ -286,7 +297,7 @@ wss.on('connection', (ws, req) => {
       if (rooms.size >= MAX_ROOMS) return send(ws, { type: 'error', message: 'Няма свободни сесии.' });
       leave(ws);
       const code = nextCode(), mapId = safeMapId(data.mapId), maxPlayers = safeCapacity(data.maxPlayers);
-      const mode = safeMode(data.mode);
+      const mode = mapId==='sofia-osm' ? 'explore' : safeMode(data.mode);
       const room = {
         code, hostId: ws.id, mapId, maxPlayers, mode, players: new Map(), npcs: [],
         status: 'waiting', countdownUntil: null, winnerId: null,
@@ -343,7 +354,7 @@ wss.on('connection', (ws, req) => {
       if (capacity < room.players.size || Array.from(room.players.values()).some(v => v.car.slot >= capacity)) {
         return send(ws, { type: 'error', message: 'Новият лимит е по-малък от заетите места.' });
       }
-      room.maxPlayers = capacity; room.mapId = safeMapId(data.mapId); room.mode = safeMode(data.mode);
+      room.maxPlayers = capacity; room.mapId = safeMapId(data.mapId); room.mode = room.mapId==='sofia-osm'?'explore':safeMode(data.mode);
       if(data.atmosphere){
         room.atmosphere=safeAtmosphere(data.atmosphere);
         room.atmosphereSetAt=Date.now();
@@ -477,6 +488,10 @@ const timer = setInterval(() => {
     tick++;
     if (tick % SNAPSHOT_INTERVAL === 0) {
       for (const room of rooms.values()) {
+        if(room.mapId==='sofia-osm'){
+          for(const entry of room.players.values())
+            SOFIA.sendInterest(entry.ws,entry.car.x,entry.car.z,send);
+        }
         broadcast(room, {
           type: 'state', at: now, serverTick: tick, status: room.status, mapId: room.mapId,
           atmosphere: publicAtmosphere(room,now),

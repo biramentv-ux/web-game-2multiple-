@@ -17,7 +17,10 @@
     "mobile:add:android": "npm run mobile:bundle && npx cap add android",
     "mobile:sync": "npm run mobile:bundle && npx cap sync",
     "mobile:open:ios": "npx cap open ios",
-    "mobile:open:android": "npx cap open android"
+    "mobile:open:android": "npx cap open android",
+    "geo:import": "node scripts/import_osm_pbf.cjs",
+    "geo:dem": "node scripts/import_copdem.mjs",
+    "geo:qa": "node --test tests/osm_road.test.js tests/osm_ws.test.js tests/osm_terrain.test.js tests/osm_traffic.test.js tests/osm_collision3d.test.js"
   },
   "dependencies": {
     "qrcode": "1.5.4",
@@ -28,6 +31,8 @@
     "@capacitor/core": "8.6.3",
     "@capacitor/cli": "8.6.3",
     "@capacitor/android": "8.6.3",
-    "@capacitor/ios": "8.6.3"
+    "@capacitor/ios": "8.6.3",
+    "osm-pbf-parser": "2.3.0",
+    "geotiff": "2.1.3"
   }
 }

@@ -10,6 +10,8 @@ const { stepVehicle } = require('./vehicle_engine');
 const { publicSuspension, MASS_KG } = require('./suspension');
 const { resolveVehicleContacts } = require('./collisions');
 const { CITY_ID, makeCityTraffic, stepCityTraffic } = require('./city');
+const SOFIA=require('./osm/sofia_world');
+const OSM_TRAFFIC=require('./osm/traffic');
 const { safeLoadout, handlingFor } = require('./garage');
 const { updatePursuit } = require('./pursuit');
 const { tireWeatherModifiers } = require('./atmosphere');
@@ -89,7 +91,7 @@ function publicPlayer(p) {
 }
 function createNPCs(mapOrId, mode = 'circuit') {
   const map = typeof mapOrId === 'string' ? resolveMap(mapOrId) : mapOrId;
-  const traffic = map.id === CITY_ID ? Array.from({ length: 8 }, (_, i) => makeCityTraffic(i)) : Array.from({ length: 5 }, (_, i) => {
+  const traffic = map.id === 'sofia-osm' ? OSM_TRAFFIC.createTraffic(SOFIA.currentWorld(),8) : map.id === CITY_ID ? Array.from({ length: 8 }, (_, i) => makeCityTraffic(i)) : Array.from({ length: 5 }, (_, i) => {
     const angle = (i * TAU / 5 + .65) % TAU;
     const pos = pointOnTrack(map, angle);
     return { id: 'traffic-' + i, kind: 'traffic', angle, speed: 14 + i * 2,
@@ -105,9 +107,11 @@ function createNPCs(mapOrId, mode = 'circuit') {
 }
 function stepNPCs(npcs, dt, map, players) {
   dt = clamp(dt, 0, .07);
+  if(map.id==='sofia-osm')OSM_TRAFFIC.stepTrafficFleet(npcs,dt,SOFIA.currentWorld());
   const perimeter = TAU * Math.hypot(map.rx, map.rz) / Math.SQRT2;
   for (const npc of npcs) {
     if (npc.kind === 'traffic') {
+      if(map.id==='sofia-osm')continue; // already advanced on exact directed OSM edges
       if (map.id === CITY_ID && Number.isInteger(npc.from)) {
         stepCityTraffic(npc, dt);
         continue;

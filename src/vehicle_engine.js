@@ -135,8 +135,10 @@ function stepVehicle(p, input, seconds, map, tune) {
       }
     }
 
-    p.x = clamp(p.x, -650, 650);
-    p.z = clamp(p.z, -540, 540);
+    if(!map.realWorld){
+      p.x = clamp(p.x, -650, 650);
+      p.z = clamp(p.z, -540, 540);
+    }
     p.speed = p.vx * Math.sin(p.yaw) + p.vz * Math.cos(p.yaw);
     p.slip = Math.atan2(
       p.vx * Math.cos(p.yaw) - p.vz * Math.sin(p.yaw),
