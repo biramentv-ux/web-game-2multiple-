@@ -9,6 +9,7 @@ import { apiUrl, wsUrl, shareUrl, roomQrUrl, isNativeBuild } from '/runtime.js';
 import { createNetworkMeter, readGamepad, extrapolateCar, createAdaptiveQuality } from '/mobile.js';
 import { createTouchControls,mergeDrivingInput } from '/touch_controls.js';
 import {createFramePacing} from '/graphics_pacing.js';
+import {createGraphicsQaRecorder} from '/graphics_qa_report.js';
 import { createKeyboardControls,ACTION_LABELS,displayCode } from '/keyboard_controls.js';
 import { createRacingAudio } from '/audio.js';
 import { createSettings } from '/settings.js';
@@ -125,6 +126,18 @@ let snapshotHistory=[];
 let radarTick=0,lastBusted=false,lastSofiaLightAt=-100,lastSofiaReflectionMode='';
 let streetLightPool=[];
 const pacing=createFramePacing({maxSamples:180,targetFps:matchMedia('(pointer:coarse)').matches?30:60});
+const graphicsQa=createGraphicsQaRecorder({maxSeconds:300});
+$('download-perf').addEventListener('click',()=>{
+  const data=graphicsQa.report();
+  if(!data.elapsedSamplesSeconds){toast('Няма измерени кадри. Стартирай играта и опитай отново.');return;}
+  const blob=new Blob([JSON.stringify(data,null,2)+'\n'],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const link=document.createElement('a');link.href=url;
+  link.download='dyrak-racing-graphics-qa.json';
+  document.body.append(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),10000);
+  toast('Локалният графичен отчет е готов. Няма качени данни към сървър.');
+});
 let lastFrameP95=null;
 const adaptive=createAdaptiveQuality({
   onLower: () => {
@@ -837,6 +850,10 @@ function frame(time) {
   framesCount++;framesElapsed+=actualMs/1000;
   if(framesElapsed>=1){
     const statistics=pacing.snapshot();
+    graphicsQa.sample({pacing:statistics,rendererInfo:renderer?.info?.render,
+      pixelRatio:renderer?.getPixelRatio()||1,
+      quality:visualProfile?.quality||'auto',map:TRACK.id,
+      opponentCount:latestCars.length+latestNPCs.length});
     lastFrameP95=statistics.p95;
     const fps=Math.round(framesCount/framesElapsed);
     $('fps-value').textContent='FPS '+fps+
