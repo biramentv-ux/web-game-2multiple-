@@ -1,6 +1,7 @@
 /* On-demand 3D garage viewer. Never creates a WebGL context before user click. */
 import * as THREE from '/vendor/three.module.js';
 import {loadNativeGarageCar,choose3DQuality} from '/garage_3d.js';
+import {createGarageStudioReflections} from '/garage_reflections.js';
 export function createGarage3DPreview({
  button=document.getElementById('garage-3d-toggle'),
  canvas=document.getElementById('garage-3d-canvas'),
@@ -9,15 +10,21 @@ export function createGarage3DPreview({
  status=document.getElementById('garage-3d-status')
 }={}){
  if(!button||!canvas||!stage||!vehicle||!status)return {dispose(){}};
- let renderer,scene,camera,rotor,root,active=false,frame=0,previousFrame=0,lastX=0,dragging=false,token=0;
+ let renderer,scene,camera,rotor,root,studioEnv,active=false,frame=0,previousFrame=0,lastX=0,dragging=false,token=0;
  function cleanupMesh(group){
+  const textures=new Set(),materials=new Set();
   group?.traverse(obj=>{
-   if(obj.isMesh){
-    obj.geometry?.dispose();
-    if(Array.isArray(obj.material))obj.material.forEach(x=>x.dispose());
-    else obj.material?.dispose();
+   if(!obj.isMesh)return;
+   obj.geometry?.dispose();
+   for(const material of (Array.isArray(obj.material)?obj.material:[obj.material])){
+    if(!material||materials.has(material))continue;
+    materials.add(material);
+    for(const key of ['map','normalMap','metalnessMap','roughnessMap','aoMap','emissiveMap'])
+      if(material[key]&&!textures.has(material[key]))textures.add(material[key]);
    }
   });
+  for(const material of materials)material.dispose();
+  for(const texture of textures)texture.dispose();
   group?.removeFromParent();
  }
  function loop(now){
@@ -39,6 +46,13 @@ export function createGarage3DPreview({
   renderer.outputColorSpace=THREE.SRGBColorSpace;
   renderer.toneMapping=THREE.ACESFilmicToneMapping;
   scene=new THREE.Scene();
+  // Three desktop spotlights produce stable PBR highlights without PMREM fallback issues.
+  // Lower-end mobile devices keep the lightweight standard lighting only.
+  if(!matchMedia('(pointer:coarse)').matches){
+    try{
+      studioEnv=createGarageStudioReflections(scene);
+    }catch(error){console.warn('DYRAK studio IBL fallback',String(error?.message||error));}
+  }
   scene.add(new THREE.HemisphereLight(0xbde9ff,0x243245,2.4));
   const sun=new THREE.DirectionalLight(0xffffff,3.3);sun.position.set(-5,9,7);scene.add(sun);
   const back=new THREE.DirectionalLight(0x56aaff,1.5);back.position.set(6,5,-4);scene.add(back);
@@ -62,7 +76,7 @@ export function createGarage3DPreview({
    if(!active||now!==token){cleanupMesh(model);return;}
    cleanupMesh(root);root=model;rotor.add(root);
    status.textContent='3D '+id.toUpperCase()+' · '+choose3DQuality({mobile,quality}).toUpperCase()+
-     ' LOD · локален SHA-256 проверен GLB · завърти с пръст или мишка';
+     ' LOD · PBR лак + метал + интериор · локален SHA-256 · завърти с пръст или мишка';
   }catch(error){
    if(now!==token||!active)return;
    cleanupMesh(root);root=null;
@@ -76,6 +90,7 @@ export function createGarage3DPreview({
   cleanupMesh(root);root=null;
   stage.hidden=true;button.textContent='◈ ОТВОРИ 3D ПРЕГЛЕД';
   button.setAttribute('aria-pressed','false');
+  if(studioEnv){studioEnv.dispose();studioEnv=null;}
   if(renderer){renderer.dispose();renderer.forceContextLoss();renderer=null;scene=null;camera=null;rotor=null;}
   status.textContent='3D прегледът е изключен. SVG остава достъпен.';
  }

@@ -7,6 +7,7 @@ import {readFile,mkdir,writeFile} from 'node:fs/promises';
 import {join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {verifyGarageAssets,VEHICLE_IDS} from './garage_svg.mjs';
+import {makeCarPbrMaps} from './garage_3d_textures.mjs';
 const ROOT=resolve(fileURLToPath(new URL('..',import.meta.url)));
 const DEST=join(ROOT,'public','assets','vehicles3d');
 const BASE=join(ROOT,'public','assets','garage');
@@ -25,7 +26,10 @@ function box(group,name,dims,material,x=0,y=0,z=0){
 }
 function surface(group,name,quad,material){
  const p=[...quad[0],...quad[1],...quad[2],...quad[0],...quad[2],...quad[3]];
- const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.computeVertexNormals();
+ const g=new THREE.BufferGeometry();
+ g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));
+ g.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,1,0,1,1,0,0,1,1,0,1],2));
+ g.computeVertexNormals();
  return mesh(group,name,g,material);
 }
 function hull(group,s,kind,paint){
@@ -40,14 +44,14 @@ function hull(group,s,kind,paint){
   [2.37,.93,frontTop-.02],
   [2.50,.84,frontTop-.15]
  ];
- const positions=[],indices=[];
+ const positions=[],indices=[],uvs=[];
  for(const [z,w,h] of settings){
   const half=width*w;
   const pts=[
    [-half,.40,z],[-half,.72,z],[-half*.94,h-.05,z],[-half*.35,h+.045,z],
    [half*.35,h+.045,z],[half*.94,h-.05,z],[half,.72,z],[half,.40,z]
   ];
-  for(const p of pts)positions.push(...p);
+  for(let n=0;n<pts.length;n++){positions.push(...pts[n]);uvs.push(n/8,(z+2.46)/4.96);}
  }
  for(let ring=0;ring<settings.length-1;ring++)for(let j=0;j<8;j++){
   const a=ring*8+j,b=ring*8+(j+1)%8,c=(ring+1)*8+j,d=(ring+1)*8+(j+1)%8;
@@ -56,6 +60,7 @@ function hull(group,s,kind,paint){
  for(let j=1;j<7;j++){indices.push(0,j+1,j);const k=(settings.length-1)*8;indices.push(k,k+j,k+j+1);}
  const geo=new THREE.BufferGeometry();
  geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+ geo.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
  geo.setIndex(indices);geo.computeVertexNormals();
  mesh(group,'SculptedMonocoque',geo,paint);
 }
@@ -101,13 +106,47 @@ function wheel(group,name,x,z,quality,materials){
  const hub=mesh(g,'CenterHub',new THREE.CylinderGeometry(.085,.085,.425,quality==='high'?16:8),materials.rotor);
  hub.rotation.z=Math.PI/2;
 }
+function buildCockpit(group,id,s){
+ // High LOD only: two sculpted bucket seats, dash, steering wheel, shifter and rear parcel deck.
+ // Kept below the opaque roof and visible through alpha-blended side windows.
+ const leather=mat(0x25272c,.02,.88),bolster=mat(0x111823,.02,.86);
+ const alcantara=mat(0x353942,.02,.94),metal=mat(0x8895a4,.72,.39);
+ const display=mat(0x274b62,.05,.26,{emissive:0x16394f,emissiveIntensity:.75});
+ for(const x of [-.54,.54]){
+  const side=x<0?'Left':'Right';
+  box(group,'SeatCushion'+side,[.64,.18,.79],alcantara,x,1.10,-.71);
+  const back=box(group,'SportSeatBack'+side,[.66,.59,.19],leather,x,1.42,-.98);
+  back.rotation.x=-.14;
+  box(group,'Headrest'+side,[.44,.22,.20],leather,x,1.78,-1.02);
+  for(const sgn of [-1,1])box(group,'SeatBolster'+side+sgn,[.09,.21,.70],bolster,x+sgn*.28,1.19,-.68);
+  box(group,'FourPointHarness'+side,[.08,.025,.62],metal,x,1.15,-.67);
+ }
+ const cockpitZ=id==='aero-r'?.40:.53;
+ box(group,'Dashboard',[s.width*1.50,.22,.43],bolster,0,1.19,cockpitZ);
+ box(group,'DigitalCluster',[.61,.045,.30],display,-.53,1.32,cockpitZ-.12);
+ box(group,'Infotainment',[.31,.04,.20],display,.10,1.33,cockpitZ-.14);
+ box(group,'GearTunnel',[.33,.16,1.26],bolster,0,1.10,-.35);
+ box(group,'GearShifter',[.08,.21,.10],metal,0,1.31,-.23);
+ box(group,'RearParcelDeck',[1.42,.09,.38],alcantara,0,1.10,-1.48);
+ const steering=mesh(group,'SteeringWheel',new THREE.TorusGeometry(.205,.035,8,24),leather,
+    -.53,1.37,cockpitZ-.03);steering.rotation.x=-.38;
+ box(group,'SteeringSpoke',[.34,.04,.045],metal,-.53,1.37,cockpitZ-.04);
+ box(group,'SteeringColumn',[.07,.07,.27],metal,-.53,1.28,cockpitZ+.09);
+ for(const side of [-1,1]){
+  const vent=box(group,'AirVent'+side,[.22,.04,.10],bolster,side*.80,1.35,cockpitZ+.08);
+  vent.rotation.x=-.21;
+ }
+}
+
 function buildCar(id,quality,paintColor){
  const s=specs[id],hi=quality==='high';
  const c=new THREE.Color(paintColor);
- const metallic=mat(c,.65,.26);
- const cabinRoof=mat(c.clone().multiplyScalar(.74),.54,.34);
- const glass=mat(id==='iron-v8'?0x1d2b37:0x14293c,.22,.21,{side:THREE.DoubleSide});
- const carbon=mat(0x0c1018,.44,.49), rubber=mat(0x111215,.05,.97);
+ const metallic=mat(c,.65,.26);metallic.name='DYRAK_Studio_Paint';
+ const cabinRoof=mat(c.clone().multiplyScalar(.74),.54,.34);cabinRoof.name='DYRAK_Studio_Roof';
+ const glass=mat(id==='iron-v8'?0x1d2b37:0x14293c,.22,.18,
+   {side:THREE.DoubleSide,transparent:hi,opacity:hi?.66:1,depthWrite:!hi});
+ const carbon=mat(0x455366,.44,.53);carbon.name='DYRAK_CarbonWeave';
+ const rubber=mat(0x111215,.05,.97);
  const brushed=mat(0x9caabb,.92,.28),rotor=mat(0x445265,.76,.35),caliper=mat(s.accent,.35,.33);
  const frontLight=mat(0xd0f9ff,.12,.26,{emissive:0x91cefa,emissiveIntensity:.67});
  const rearLight=mat(0xdb254d,.08,.23,{emissive:0xc31938,emissiveIntensity:.8});
@@ -116,6 +155,7 @@ function buildCar(id,quality,paintColor){
  hull(group,s,id,metallic);
  box(group,'Undercarriage',[2*s.width,.21,4.76],carbon,0,.37,0);
  cabin(group,s,id,glass,cabinRoof,carbon);
+ if(hi)buildCockpit(group,id,s);
  box(group,'NoseGrille',[s.width*1.6,.24,.085],carbon,0,.63,2.50);
  box(group,'Splitter',[s.width*2.15,.095,.42],carbon,0,.33,2.40);
  box(group,'RearDiffuser',[s.width*1.84,.22,.16],carbon,0,.46,-2.46);
@@ -163,12 +203,24 @@ function buildCar(id,quality,paintColor){
 }
 function encodeScene(group,id,lod){
  const doc=new Document();const buffer=doc.createBuffer();const scene=doc.createScene('DYRAK Racing Original Car');
+ const maps=makeCarPbrMaps(id,lod);
+ const textures=Object.fromEntries(Object.entries(maps).map(([name,png])=>[
+   name,doc.createTexture('DYRAK_'+id+'_'+lod+'_'+name).setImage(new Uint8Array(png)).setMimeType('image/png')
+ ]));
  const mats=new Map();
  function materialFor(m){
   if(mats.has(m))return mats.get(m);
   const c=m.color;
-  const mat=doc.createMaterial(m.name||'Original PBR finish').setBaseColorFactor([c.r,c.g,c.b,1])
+  const mat=doc.createMaterial(m.name||'Original PBR finish')
+    .setBaseColorFactor([c.r,c.g,c.b,m.transparent?(m.opacity??1):1])
     .setMetallicFactor(m.metalness??0).setRoughnessFactor(m.roughness??1);
+  if(m.transparent)mat.setAlphaMode('BLEND');
+  if(m.name==='DYRAK_Studio_Paint'||m.name==='DYRAK_Studio_Roof'){
+    mat.setBaseColorTexture(textures.paintAlbedo);
+    mat.setMetallicRoughnessTexture(textures.metallicRoughness);
+    if(textures.paintNormal)mat.setNormalTexture(textures.paintNormal);
+  }else if(m.name==='DYRAK_CarbonWeave'&&textures.carbonWeave)
+    mat.setBaseColorTexture(textures.carbonWeave);
   if(m.emissive && m.emissive.getHex()!==0)mat.setEmissiveFactor([m.emissive.r,m.emissive.g,m.emissive.b]);
   if(m.side===THREE.DoubleSide)mat.setDoubleSided(true);
   mats.set(m,mat);return mat;
@@ -186,6 +238,11 @@ function encodeScene(group,id,lod){
    const v=doc.createAccessor('normals').setType('VEC3').setArray(new Float32Array(normal.array)).setBuffer(buffer);
    const prim=doc.createPrimitive().setAttribute('POSITION',p).setAttribute('NORMAL',v)
      .setMaterial(materialFor(t.material));
+   const uv=geometry.getAttribute('uv');
+   if(uv)prim.setAttribute('TEXCOORD_0',
+     doc.createAccessor('uv').setType('VEC2').setArray(new Float32Array(uv.array)).setBuffer(buffer));
+   else if(['DYRAK_Studio_Paint','DYRAK_Studio_Roof','DYRAK_CarbonWeave'].includes(t.material?.name))
+     throw Error('A textured 3D surface has no UV coordinates: '+t.name);
    if(geometry.index){
     const indices=geometry.index.array;
     prim.setIndices(doc.createAccessor('indices').setType('SCALAR')
@@ -197,7 +254,7 @@ function encodeScene(group,id,lod){
   for(const child of t.children)convert(child,n);
  }
  convert(group,scene);
- return {doc,triangles};
+ return {doc,triangles,textures:Object.keys(maps).length};
 }
 export async function buildGarage3D({directory=DEST}={}){
  await verifyGarageAssets();
@@ -212,13 +269,15 @@ export async function buildGarage3D({directory=DEST}={}){
   const variants={};
   for(const lod of ['low','high']){
    const car=buildCar(id,lod,fill);
-   const {doc,triangles}=encodeScene(car,id,lod);
+   const {doc,triangles,textures}=encodeScene(car,id,lod);
    const glb=await new NodeIO().writeBinary(doc);
    if(triangles>(lod==='high'?18000:5000)||glb.length>2*1024*1024)
     throw Error('Car exceeds geometry limit: '+id+' '+lod);
    const name=id+'-'+lod+'.glb';
    await writeFile(join(directory,name),glb);
-   variants[lod]={src:'assets/vehicles3d/'+name,bytes:glb.length,sha256:sha(glb),triangles:Math.round(triangles)};
+   variants[lod]={src:'assets/vehicles3d/'+name,bytes:glb.length,sha256:sha(glb),
+     triangles:Math.round(triangles),textures,textureResolution:lod==='high'?512:128,
+     interior:lod==='high'};
    console.log(id,lod,glb.length+' bytes',Math.round(triangles)+' triangles');
   }
   index.vehicles[id]={svg_sha256:source.vehicles[id].sha256,lods:variants};
