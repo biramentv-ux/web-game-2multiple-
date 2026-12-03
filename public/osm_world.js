@@ -238,7 +238,11 @@ export function updateOsmStreetLife(position,timeSeconds,p95=null){
   // Toggle cosmetic draw calls; never remove OSM roads, buildings or collisions.
   for(const [cell,group] of rendered){
     const [ix,iz]=cell.split(':').map(Number);
-    const distance=Math.hypot(position.x-(ix+.5)*512,position.z-(iz+.5)*512);
+    // Distance to cell bounds, not its center: nearby facades remain detailed
+    // when the driver is at the edge of a 512 m streaming cell.
+    const dx=Math.max(ix*512-position.x,0,position.x-(ix+1)*512);
+    const dz=Math.max(iz*512-position.z,0,position.z-(iz+1)*512);
+    const distance=Math.hypot(dx,dz);
     const policy=cityDetailPolicy(activeQuality,distance,p95);
     if(group.userData.osmFacadeWindows)group.userData.osmFacadeWindows.visible=policy.windows;
     if(group.userData.osmArchitecturalTrim)group.userData.osmArchitecturalTrim.visible=policy.trim;
