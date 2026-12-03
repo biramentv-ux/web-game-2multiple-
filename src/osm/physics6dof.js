@@ -4,6 +4,7 @@
 // plus optional independently surveyed decks. No fabricated bridge clearance.
 const {WHEELS,STATIC_BODY_Y_M,WHEELBASE_M,TRACK_WIDTH_M}=require('../suspension');
 const {nearestRoadPoint}=require('./sofia_world');
+const {initializeTire,tireStep,combinedGrip}=require('../tire_dynamics');
 const S=require('./surface_world');
 const MASS=1400,G=9.81,I_PITCH=2400,I_ROLL=900,I_YAW=2800;
 const RADIUS=.48,REST=.34,K=26500,DAMP=2900;
@@ -27,7 +28,8 @@ function init(p,surface=S){
   p.damage=finite(p.damage);p.impact=finite(p.impact);
   p.rpm=finite(p.rpm,950);p.gear=finite(p.gear,1);
   p.wheels=Object.fromEntries(WHEELS.map(w=>[w.id,{compression:MASS*G/(4*K),
-    normal:MASS*G/4,load:MASS*G/4,contact:true,slip:0,spin:0}]));
+    normal:MASS*G/4,load:MASS*G/4,contact:true,slip:0,spin:0,
+    temperatureC:27,wear:0,gripFactor:1}]));
   p.is6dof=true;
   return p;
 }
@@ -58,6 +60,7 @@ function integrate(p,input,dt,map,tune={},surface=S){
     for(const w of WHEELS){
       const o=wheelPosition(p,w),hit=surface.raycastDown(o.x,o.y+1,o.z,6);
       const wheel=p.wheels[w.id];
+      initializeTire(wheel);
       const ground=hit?.y??null;
       const compression=Number.isFinite(ground)?clamp(REST+RADIUS+ground-o.y,0,.32):0;
       const velocity=(compression-wheel.compression)/step;
@@ -68,6 +71,7 @@ function integrate(p,input,dt,map,tune={},surface=S){
       wheel.normal=normal;wheel.load=normal;
       wheel.spin+=forward*step/RADIUS;
       wheel.slip=clamp(lateral/Math.max(3,Math.abs(forward)),-1,1);
+      tireStep(wheel,{dt:step,normal,slip:wheel.slip,speed:forward});
       normalLoads.push(normal);heights.push(ground);
       if(wheel.contact)contacts++;
       forceY+=normal;
@@ -75,7 +79,8 @@ function integrate(p,input,dt,map,tune={},surface=S){
       rollTorque+=normal*o.side;
     }
     const contactGrip=clamp(forceY/(MASS*G),0,1.8);
-    const grip=clamp(finite(tune.tireGrip,1)*finite(tune.grip,1),.35,1.8);
+    const tireFactor=combinedGrip(WHEELS.map(w=>p.wheels[w.id]));
+    const grip=clamp(finite(tune.tireGrip,1)*finite(tune.grip,1),.35,1.8)*tireFactor;
     const traction=G*contactGrip*grip;
     const forwardSlope=heights.every(Number.isFinite)?
       clamp(((heights[0]+heights[1])-(heights[2]+heights[3]))/(2*WHEELBASE_M),-.7,.7):0;
