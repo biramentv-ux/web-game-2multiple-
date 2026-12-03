@@ -49,7 +49,7 @@ test('phone: independent fingers steer while accelerating and braking, releasing
 });
 test('input merge respects analog gamepad values, keeps keyboard and touch independent',async()=>{
  const {mergeDrivingInput}=await load();
- assert.deepEqual(mergeDrivingInput(),{steer:0,throttle:0,brake:0,nitro:false,handbrake:false,focus:false});
+ assert.deepEqual(mergeDrivingInput(),{steer:0,throttle:0,brake:0,reverse:false,nitro:false,handbrake:false,focus:false});
  const pad={throttle:.34,brake:.6,steer:.25,focus:true};
  let s=mergeDrivingInput({pad});
  assert.equal(s.throttle,.34);assert.equal(s.brake,.6);assert.equal(s.steer,.25);

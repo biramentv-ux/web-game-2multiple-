@@ -1,6 +1,6 @@
 {
   "name": "dyrak-racing-multiplayer",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "private": true,
   "description": "Original 3D arcade multiplayer racing: 10-player rooms, Dyrak Drive physics and pursuit.",
   "type": "commonjs",
@@ -20,7 +20,7 @@
     "mobile:open:android": "npx cap open android",
     "geo:import": "node scripts/import_osm_pbf.cjs",
     "geo:dem": "node scripts/import_copdem.mjs",
-    "geo:qa": "node --test tests/osm_road.test.js tests/osm_ws.test.js tests/osm_terrain.test.js tests/osm_traffic.test.js tests/osm_collision3d.test.js tests/osm_advanced_rules.test.js tests/osm_6dof_integration.test.js tests/osm_survey_mesh_gate.test.js tests/osm_connectivity.test.js tests/osm_obb_contacts3d.test.js tests/osm_survey_import.test.js tests/osm_lane_survey.test.js tests/osm_bridge_underside.test.js tests/osm_shards.test.js tests/sofia_streetscape.test.js tests/sofia_solo_mobile.test.js tests/touch_controls.test.js tests/keyboard_controls.test.js tests/sofia_graphics.test.js tests/sofia_radar.test.js",
+    "geo:qa": "node --test tests/osm_road.test.js tests/osm_ws.test.js tests/osm_terrain.test.js tests/osm_traffic.test.js tests/osm_collision3d.test.js tests/osm_advanced_rules.test.js tests/osm_6dof_integration.test.js tests/osm_survey_mesh_gate.test.js tests/osm_connectivity.test.js tests/osm_obb_contacts3d.test.js tests/osm_survey_import.test.js tests/osm_lane_survey.test.js tests/osm_bridge_underside.test.js tests/osm_shards.test.js tests/sofia_streetscape.test.js tests/sofia_solo_mobile.test.js tests/touch_controls.test.js tests/keyboard_controls.test.js tests/sofia_graphics.test.js tests/sofia_radar.test.js tests/reverse_gear.test.js",
     "geo:bench3d": "node scripts/benchmark_sofia_contacts3d.cjs",
     "geo:survey": "node scripts/import_survey.cjs",
     "geo:lanes": "node scripts/import_lane_survey.cjs",

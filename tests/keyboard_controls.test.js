@@ -27,6 +27,10 @@ test('physical QWERTY W A S D works with Bulgarian keyboard glyphs and arrow ali
  assert.equal(keyboard.read().throttle,true);
  assert.equal(keyboard.read().left,true);
  w.fire('keydown','Space');
+ assert.equal(keyboard.read().brake,true);
+ w.fire('keydown','KeyS',{key:'ы'});
+ assert.equal(keyboard.read().reverse,true);
+ w.fire('keydown','KeyB');
  assert.equal(keyboard.read().handbrake,true);
  w.fire('keyup','KeyW');
  assert.equal(keyboard.read().throttle,false);
@@ -40,13 +44,13 @@ test('simultaneous nitro brake steering and focus, blur and hidden document clea
  const {createKeyboardControls}=await load(),w=new FakeWindow(),keyboard=createKeyboardControls({target:w});
  for(const code of ['KeyW','KeyD','ShiftLeft','KeyE'])w.fire('keydown',code);
  assert.deepEqual(keyboard.read(),{
-  throttle:true,brake:false,left:false,right:true,handbrake:false,nitro:true,focus:true
+  throttle:true,reverse:false,brake:false,left:false,right:true,handbrake:false,nitro:true,focus:true
  });
  w.fire('blur');
  assert.equal(keyboard.read().throttle,false);
  w.fire('keydown','KeyS');
  w.document.visibilityState='hidden';w.fire('visibilitychange');
- assert.equal(keyboard.read().brake,false);
+ assert.equal(keyboard.read().reverse,false);
  keyboard.dispose();
 });
 test('typing fields, Alt/Ctrl browser shortcuts and key repeats cannot accidentally steer',async()=>{

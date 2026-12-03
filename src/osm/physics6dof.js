@@ -48,6 +48,7 @@ function integrate(p,input,dt,map,tune={},surface=S){
     const steer=clamp(finite(input.steer),-1,1),
       throttle=clamp(finite(input.throttle),0,1),
       brake=clamp(finite(input.brake),0,1),
+      reverse=input.reverse===true&&throttle===0&&brake===0,
       handbrake=input.handbrake===true,
       boosting=input.nitro===true&&p.nitro>0&&throttle>.1;
     const sx=Math.sin(p.yaw),sz=Math.cos(p.yaw),rx=sz,rz=-sx;
@@ -81,14 +82,22 @@ function integrate(p,input,dt,map,tune={},surface=S){
     const sideSlope=heights.every(Number.isFinite)?
       clamp(((heights[1]+heights[3])-(heights[0]+heights[2]))/(2*TRACK_WIDTH_M),-.7,.7):0;
     const speedLimit=TOP*finite(tune.speed,1)*(boosting?1.12:1);
-    const torque=throttle*(13*finite(tune.accel,1)+(boosting?10:0));
+    const torque=reverse?-8.5*finite(tune.accel,1):
+      throttle*(13*finite(tune.accel,1)+(boosting?10:0));
     const drag=.0027*forward*Math.abs(forward)+.62* Math.sign(forward);
     const stop=brake*25*(tune.brakeForce||1)*Math.sign(forward||1);
     let accel=torque-drag-stop-G*forwardSlope;
+    // No gearbox teleport: request to reverse while moving forward must brake
+    // to zero before negative velocity is permitted.
+    if(reverse&&forward>0)accel=-Math.max(14,8.5*finite(tune.accel,1));
     accel=clamp(accel,-traction*(brake?2.2:1.6),traction*(boosting?1.5:1.3));
     if(contacts===0)accel=clamp(accel,-1,1);
+    const previousForward=forward;
     forward=clamp(forward+accel*step,-9,speedLimit);
-    if(brake&&throttle===0&&Math.abs(forward)<.3)forward=0;
+    if(reverse&&previousForward>0&&forward<0)forward=0;
+    if(throttle&&previousForward<0&&forward>0)forward=0;
+    if(brake&&previousForward*forward<=0)forward=0;
+    if(brake&&Math.abs(forward)<.3)forward=0;
     const turnAngle=.51/(1+Math.max(0,Math.abs(forward)-8)/38);
     p.wheelAngle=expFollow(p.wheelAngle,turnAngle*steer,13,step);
     const targetYaw=clamp((forward/WHEELBASE_M)*Math.tan(p.wheelAngle)*.29,
@@ -155,7 +164,7 @@ function integrate(p,input,dt,map,tune={},surface=S){
     p.focus=clamp(p.focus+(input.focus===true?-21:8)*step,0,100);
     p.impact*=Math.exp(-4*step);
     p.rpm=clamp(950+((Math.max(0,p.speed)/12)%1)*5800,950,7100);
-    p.gear=clamp(Math.floor(Math.max(0,p.speed)/12)+1,1,6);
+    p.gear=p.speed<-.15?-1:clamp(Math.floor(Math.max(0,p.speed)/12)+1,1,6);
   }
   return {steps:count,airborne:airborn(),y:p.y,pitch:p.pitch,roll:p.roll,
     deckBlocked:!!p.deckBlocked};

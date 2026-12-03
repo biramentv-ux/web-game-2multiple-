@@ -58,7 +58,9 @@ function stepVehicle(p, input, seconds, map, tune) {
     const steer = clamp(finite(input.steer), -1, 1);
     const throttle = clamp(finite(input.throttle), 0, 1);
     const brake = clamp(finite(input.brake), 0, 1);
-    const boosting = input.nitro === true && throttle > .05 && p.nitro > 0;
+    // Reverse is an explicit drivetrain command, not the brake pedal.
+    const reverse = input.reverse === true && throttle === 0 && brake === 0;
+    const boosting = input.nitro === true && throttle > .05 && !reverse && p.nitro > 0;
     const focused = input.focus === true && p.focus > 1;
     const handbrake = input.handbrake === true;
 
@@ -76,7 +78,9 @@ function stepVehicle(p, input, seconds, map, tune) {
     const nitroAccel = boosting ? 11.5 * tune.boost : 0;
     const aeroDrag = .0027 * localForward * Math.abs(localForward);
     const rollDrag = Math.sign(localForward) * (.85 + (surface.offroad ? 6 : 0));
-    let accel = throttle * (engineAccel + nitroAccel) - aeroDrag - rollDrag;
+    let accel = (reverse ? -8.5 * tune.accel : throttle * (engineAccel + nitroAccel)) - aeroDrag - rollDrag;
+    // Changing direction: decelerate to zero first, without an instant flip.
+    if (reverse && localForward > 0) accel = -Math.max(14, 8.5 * tune.accel);
     if (brake) accel -= Math.sign(localForward || 1) * brake * 26 * (tune.brakeForce||1);
     // Braking to a stop must not engage reverse gear automatically.
     if (throttle === 0 && brake > 0 && Math.abs(localForward) < 1.2) {
@@ -87,11 +91,14 @@ function stepVehicle(p, input, seconds, map, tune) {
     const lateralAcceleration = p.yawRate * localForward;
     const suspension = suspensionStep(p, dt, accel, lateralAcceleration, tune, surface.offroad);
     if (accel > 0) accel = Math.min(accel, suspension.driveTraction * (boosting ? 1.28 : 1));
-    else if (accel < 0 && brake) accel = Math.max(accel, -suspension.brakeTraction * (tune.brakeForce||1));
+    else if (accel < 0 && (brake || reverse)) accel = Math.max(accel, -suspension.brakeTraction * (brake ? (tune.brakeForce||1) : 1));
     let nextForward = clamp(localForward + accel * dt, REVERSE_SPEED_MPS, topSpeed);
-    if (brake && localForward > 0 && nextForward < 0) nextForward = 0;
-    if (brake && !throttle && localForward < 0 && nextForward > 0) nextForward = 0;
-    if (!throttle && !brake && Math.abs(nextForward) < 0.23) nextForward = 0;
+    // Space is always a true brake, including when W is held or velocity is zero.
+    if (brake && localForward >= 0 && nextForward < 0) nextForward = 0;
+    if (brake && localForward <= 0 && nextForward > 0) nextForward = 0;
+    if (reverse && localForward > 0 && nextForward < 0) nextForward = 0;
+    if (throttle && localForward < 0 && nextForward > 0) nextForward = 0;
+    if (!throttle && !brake && !reverse && Math.abs(nextForward) < 0.23) nextForward = 0;
 
     // A soft steering rack at speed keeps the vehicle stable above 200 km/h.
     const maxAngle = .51 / (1 + Math.max(0, Math.abs(nextForward) - 8) / 38);
@@ -149,7 +156,7 @@ function stepVehicle(p, input, seconds, map, tune) {
     p.nitro = clamp(p.nitro + (boosting ? -28 : 9) * dt, 0, 100);
     p.focus = clamp(p.focus + (focused ? -FOCUS_COST : FOCUS_RECHARGE) * dt, 0, 100);
     p.impact *= Math.exp(-4 * dt);
-    p.gear = clamp(Math.floor(Math.max(0, p.speed) / 12) + 1, 1, 6);
+    p.gear = p.speed < -0.15 ? -1 : clamp(Math.floor(Math.max(0, p.speed) / 12) + 1, 1, 6);
     p.rpm = clamp(950 + ((Math.max(0, p.speed) / 12) % 1) * 5800, 950, 7100);
   }
   return { dt: initial, offroad: roadSurface(map, p.x, p.z).offroad };

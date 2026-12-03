@@ -8,10 +8,16 @@ export function mergeDrivingInput({keys={},touch={},pad=null,tiltEnabled=false,t
  const steer=Math.abs(touchSteer)>.025?touchSteer:direction||keyboard||(
    Math.abs(pad?.steer||0)>.10?pad.steer:tiltEnabled?tiltSteer:0);
  const active=name=>!!keys[name]||!!touch[name];
+ const requestedForward=clamp(Math.max(active('throttle')?1:0,Number(pad?.throttle)||0),0,1);
+ const brake=clamp(Math.max(active('brake')?1:0,Number(pad?.brake)||0),0,1);
+ const requestedReverse=active('reverse');
+ // Brake always wins; pressing forward+reverse simultaneously is neutral.
  return {
   steer:clamp(steer,-1,1),
-  throttle:clamp(Math.max(active('throttle')?1:0,Number(pad?.throttle)||0),0,1),
-  brake:clamp(Math.max(active('brake')?1:0,Number(pad?.brake)||0),0,1),
+  // Preserve existing analog gamepad gas/brake overlap; only reverse+gas is neutral.
+  throttle:requestedReverse?0:requestedForward,
+  brake,
+  reverse:requestedReverse&&!requestedForward&&!brake,
   nitro:active('nitro')||!!pad?.nitro,handbrake:active('handbrake')||!!pad?.handbrake,
   focus:active('focus')||!!pad?.focus
  };
