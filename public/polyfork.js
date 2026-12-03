@@ -54,7 +54,7 @@ export function inspectGlb(buffer){
       throw new Error('Не се разрешават допълнителни външни GLB ресурси.');
   return document;
 }
-function normalizeMesh(scene){
+function normalizeMesh(scene,triangleLimit=MAX_TRIANGLES){
   // The car is visual-only. Normalize to the original 2.5 × 5 m collision envelope.
   const root=scene;
   let tris=0;
@@ -64,7 +64,7 @@ function normalizeMesh(scene){
     tris+=geo?.index?.count ? Math.ceil(geo.index.count/3)
       : Math.ceil((geo?.attributes?.position?.count||0)/3);
   });
-  if(tris<1||tris>MAX_TRIANGLES)throw new Error('Моделът е над графичния бюджет.');
+  if(tris<1||tris>triangleLimit)throw new Error('Моделът е над графичния бюджет.');
   const content=new THREE.Group();
   content.add(root);
   let bbox=new THREE.Box3().setFromObject(content);
@@ -88,8 +88,8 @@ function normalizeMesh(scene){
 async function loadAsset(id){
   const skin=BY_ID.get(id);
   if(skin?.source==='khronos'){
-    const {loadKhronosConcept}=await import('/khronos_car.js');
-    return normalizeMesh(await loadKhronosConcept(skin.variant));
+    const {loadKhronosConcept,MAX_CAR_TRIANGLES}=await import('/khronos_car.js');
+    return normalizeMesh(await loadKhronosConcept(skin.variant),MAX_CAR_TRIANGLES);
   }
   const url=assetGlbUrl(id);
   if(!url)throw new Error('Непознат Polyfork модел.');
