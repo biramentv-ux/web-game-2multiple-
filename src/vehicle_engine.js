@@ -7,6 +7,7 @@
  */
 const { nearestRoadPoint } = require('./maps');
 const { ensureSuspension, suspensionStep } = require('./suspension');
+const { advanceYaw } = require('./tire_dynamics');
 
 const MAX_STEP = 1 / 30;
 const WHEELBASE = 2.72;
@@ -25,6 +26,9 @@ function ensureState(p) {
   p.yawRate = finite(p.yawRate);
   p.wheelAngle = finite(p.wheelAngle);
   p.slip = finite(p.slip);
+  p.lateralG=finite(p.lateralG);
+  p.tireSlipFront=finite(p.tireSlipFront);
+  p.tireSlipRear=finite(p.tireSlipRear);
   p.focus = clamp(finite(p.focus, 100), 0, 100);
   p.rpm = finite(p.rpm, 950);
   p.gear = Number.isInteger(p.gear) ? p.gear : 1;
@@ -91,25 +95,20 @@ function stepVehicle(p, input, seconds, map, tune) {
     if (brake && !throttle && localForward < 0 && nextForward > 0) nextForward = 0;
     if (!throttle && !brake && Math.abs(nextForward) < 0.23) nextForward = 0;
 
-    // A soft steering rack at speed keeps the vehicle stable above 200 km/h.
-    const maxAngle = .51 / (1 + Math.max(0, Math.abs(nextForward) - 8) / 38);
-    const steerAssist = focused ? 1.25 : 1;
-    p.wheelAngle = expFollow(p.wheelAngle, maxAngle * steer * steerAssist, 13, dt);
-    const targetYaw = clamp(
-      (nextForward / WHEELBASE) * Math.tan(p.wheelAngle) * .29,
-      -1.55, 1.55
-    );
-    const agility = handbrake ? 2.5 : focused ? 10.5 : 7.5;
-    p.yawRate = expFollow(p.yawRate, targetYaw * (handbrake ? 1.65 : 1), agility, dt);
-    p.yaw = (p.yaw + p.yawRate * dt + Math.PI * 4) % (Math.PI * 2);
-
-    // Lateral slip is retained during e-brake, then gripped back by tires.
-    const lateralGripRate = (handbrake ? 1.3 : focused ? 15 : 9.5) * grip * Math.sqrt(suspension.grip);
-    localLateral *= Math.exp(-lateralGripRate * dt);
-    if (handbrake && Math.abs(nextForward) > 5) {
-      localLateral += steer * Math.abs(nextForward) * .30 * dt;
-      nextForward *= 1 - 1.25 * dt;
-    }
+    // Speed-sensitive steering rack. Tire slip and rotational inertia drive
+    // yaw; nonlinear force saturation enables understeer/oversteer/drift.
+    const maxAngle = .51 / (1 + Math.max(0,Math.abs(nextForward)-8)/38);
+    const steerAssist = focused?1.18:1;
+    p.wheelAngle=expFollow(p.wheelAngle,maxAngle*steer*steerAssist,13,dt);
+    const dynamics=advanceYaw(p,{
+      dt,forward:nextForward,lateral:localLateral,
+      steer:p.wheelAngle,handbrake,grip:suspension.grip*(focused?1.06:1),
+      longitudinalAccel:accel,
+      frontLoad:p.wheels.FL.load+p.wheels.FR.load,
+      rearLoad:p.wheels.RL.load+p.wheels.RR.load
+    });
+    localLateral=dynamics.lateral;
+    if(handbrake && Math.abs(nextForward)>5)nextForward*=1-1.10*dt;
     const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw);
     const rx = Math.cos(p.yaw), rz = -Math.sin(p.yaw);
     p.vx = fx * nextForward + rx * localLateral;
