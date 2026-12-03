@@ -42,7 +42,7 @@ test('drifting reduces lateral tire grip and focus grants steering assistance wi
   assert.ok(focused.focus <= 100);
 });
 test('guard rails prevent cars leaving geometry on every track and damage stays bounded', () => {
-  for (const map of Object.values(MAPS)) {
+  for (const map of Object.values(MAPS).filter(m=>!m.osm)) {
     const p = makePlayer('wall', 'wall', 0, map.id);
     const road = nearestRoadPoint(map, p.x, p.z);
     assert.ok(road.distance < map.width / 2);

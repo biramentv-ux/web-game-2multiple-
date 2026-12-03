@@ -181,3 +181,21 @@
 .polyfork-preview>a:focus-visible{outline:2px solid #a4ffea}
 @media(max-width:620px){.polyfork-preview{padding:9px;margin:9px 0}
  .polyfork-title{font-size:14px}.polyfork-preview>select{padding:7px 6px}}
+
+/* Plovdiv OSM street racing sector, strict attribution and load readiness */
+.plovdiv-card{grid-column:span 2;border-color:rgba(255,195,98,.65);
+  background:linear-gradient(130deg,rgba(142,91,36,.28),rgba(8,41,49,.95))}
+.plovdiv-card.selected{border-color:#ffe39b;box-shadow:0 0 18px rgba(245,179,73,.18)}
+.plovdiv-card:disabled{opacity:.64;cursor:progress;filter:grayscale(.25)}
+.plovdiv-card small{line-height:1.35}
+.osm-attribution{position:fixed;bottom:env(safe-area-inset-bottom,5px);left:50%;
+  transform:translateX(-50%);z-index:19;color:#ffdd9c;
+  text-shadow:0 1px 5px #050e16;background:rgba(5,18,29,.88);
+  border:1px solid rgba(255,197,101,.36);padding:4px 10px;
+  font:700 11px Rajdhani,system-ui,sans-serif;pointer-events:auto;
+  white-space:nowrap;max-width:95vw}
+.osm-attribution:hover,.osm-attribution:focus-visible{color:white;outline:1px solid #fff}
+#street-name{color:#ffda8b}
+#lateral-force{color:#9df6dc}
+.biome-plovdiv .grain{background:linear-gradient(90deg,rgba(11,28,40,.35),transparent)}
+@media(max-width:620px){.plovdiv-card{min-height:77px}.osm-attribution{font-size:10px;padding:3px 6px}}

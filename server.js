@@ -17,6 +17,7 @@ const {
 
 const { VEHICLES, PARTS, PRICES, careerReward, safeLoadout } = require('./src/garage');
 const { MODES, modeInfo, advanceRace, resultOrder, checkpointGoal } = require('./src/race_modes');
+const plovdiv=require('./src/plovdiv');
 const { WEATHER, DAY_TIMES, safeAtmosphere, publicAtmosphere } = require('./src/atmosphere');
 const { DISCONNECT_GRACE_MS, newResumeToken, validResumeToken, acceptInputSeq } = require('./src/network');
 
@@ -142,9 +143,20 @@ const server = http.createServer(async (req, res) => {
     vehicles: Object.values(VEHICLES), parts: PARTS, upgradePrices: PRICES,
     modes: Object.values(MODES), storage: 'local-browser-demo'
   },req);
+  if (url.pathname === '/api/plovdiv') {
+    try {
+      // Only this fixed bounded OSM source may be queried; no user-controlled
+      // URL, bounding box, or untrusted Overpass query from player messages.
+      const graph=await plovdiv.loadGraph();
+      return json(res,200,{ready:true,map:MAPS['plovdiv-osm'],graph},req);
+    }catch(error){
+      return json(res,503,{ready:false,error:'OSM data unavailable, retry later',
+        source:'© OpenStreetMap contributors'},req);
+    }
+  }
   if (url.pathname === '/api/maps') return json(res, 200, {
     defaultMapId: DEFAULT_MAP_ID, minPlayers: MIN_PLAYERS, maxPlayers: MAX_PLAYERS,
-    maps: Object.values(MAPS), tunings: Object.values(TUNINGS), paints: PAINTS,
+    maps: Object.values(MAPS).filter(m=>!m.osm||plovdiv.getGraph()), tunings: Object.values(TUNINGS), paints: PAINTS,
     cityGraph: CITY_GRAPH
   },req);
   if (url.pathname === '/api/qr') {
@@ -278,8 +290,12 @@ wss.on('connection', (ws, req) => {
       if (!allowedAttempt(ws.ip)) return send(ws, { type: 'error', message: 'Твърде много опити. Опитай по-късно.' });
       if (rooms.size >= MAX_ROOMS) return send(ws, { type: 'error', message: 'Няма свободни сесии.' });
       leave(ws);
+      if(data.mapId==='plovdiv-osm'&&!plovdiv.getGraph())
+        return send(ws,{type:'error',message:'Реалните данни за Пловдив още не са заредени.'});
       const code = nextCode(), mapId = safeMapId(data.mapId), maxPlayers = safeCapacity(data.maxPlayers);
       const mode = safeMode(data.mode);
+      if(mapId==='plovdiv-osm'&&!['sprint','time-attack','explore'].includes(mode))
+        return send(ws,{type:'error',message:'За Пловдив използвай Sprint, Time Attack или Free Roam.'});
       const room = {
         code, hostId: ws.id, mapId, maxPlayers, mode, players: new Map(), npcs: [],
         status: 'waiting', countdownUntil: null, winnerId: null,
@@ -336,7 +352,12 @@ wss.on('connection', (ws, req) => {
       if (capacity < room.players.size || Array.from(room.players.values()).some(v => v.car.slot >= capacity)) {
         return send(ws, { type: 'error', message: 'Новият лимит е по-малък от заетите места.' });
       }
-      room.maxPlayers = capacity; room.mapId = safeMapId(data.mapId); room.mode = safeMode(data.mode);
+      if(data.mapId==='plovdiv-osm'&&!plovdiv.getGraph())
+        return send(ws,{type:'error',message:'Градската карта не е готова.'});
+      const selected=safeMapId(data.mapId),selectedMode=safeMode(data.mode);
+      if(selected==='plovdiv-osm'&&!['sprint','time-attack','explore'].includes(selectedMode))
+        return send(ws,{type:'error',message:'На реалните улици избери Sprint, Time Attack или Free Roam.'});
+      room.maxPlayers=capacity;room.mapId=selected;room.mode=selectedMode;
       if(data.atmosphere){
         room.atmosphere=safeAtmosphere(data.atmosphere);
         room.atmosphereSetAt=Date.now();
@@ -500,5 +521,16 @@ watchdog.unref();
 
 if (require.main === module) server.listen(PORT, '0.0.0.0', () => {
   console.log('Dyrak Racing listening on port ' + PORT);
+  if(process.env.PLOVDIV_PRELOAD!=='false'){
+    // This is a best-effort immutable-source import, not a startup gate.
+    // The game remains healthy when the optional public OSM API is down.
+    void plovdiv.loadGraph().then(graph=>{
+      console.info('PLOVDIV_OSM_READY roads='+graph.edges.length+
+        ' checkpoints='+graph.route.checkpoints.length+
+        ' source=OpenStreetMap/ODbL');
+    }).catch(error=>{
+      console.warn('PLOVDIV_OSM_UNAVAILABLE '+String(error?.message||error).slice(0,160));
+    });
+  }
 });
 module.exports = { server, wss, rooms, roomPublic, assignSlot, simulateRoom, finishRoom, expireDetached };
