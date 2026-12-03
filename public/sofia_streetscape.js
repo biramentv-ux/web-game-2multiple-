@@ -25,7 +25,7 @@ function surfaceBaseline(outline,height){
    .filter(Number.isFinite);
  return samples.length?Math.min(...samples)-.15:null;
 }
-export function generateStreetFeatures(tile,surfaceHeight,{lowPower=false}={}){
+export function generateStreetFeatures(tile,surfaceHeight,{lowPower=false,quality='medium'}={}){
  const group=new THREE.Group(),data=tile?.streetscape;
  if(!data||(!data.buildings?.length&&!data.trees?.length))return group;
  group.name='REAL OSM STREETSCAPE / estimated heights where unavailable';
@@ -35,7 +35,7 @@ export function generateStreetFeatures(tile,surfaceHeight,{lowPower=false}={}){
   const center=shape=>shape.outline.reduce((v,p)=>[v[0]+p[0]/shape.outline.length,v[1]+p[1]/shape.outline.length],[0,0]);
   const aa=center(a),bb=center(b);
   return Math.hypot(aa[0]-centerX,aa[1]-centerZ)-Math.hypot(bb[0]-centerX,bb[1]-centerZ);
- }).slice(0,lowPower?190:650);
+ }).slice(0,lowPower?160:quality==='ultra'?850:quality==='high'?650:380);
  for(const building of buildings){
   const outline=building.outline,height=building.height;
   if(!Array.isArray(outline)||outline.length<3||outline.length>400||
@@ -97,43 +97,92 @@ export function generateStreetFeatures(tile,surfaceHeight,{lowPower=false}={}){
   geometry.setAttribute('position',new THREE.Float32BufferAttribute(vertices,3));
   geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
   geometry.computeVertexNormals();
-  const mesh=new THREE.Mesh(geometry,new THREE.MeshLambertMaterial({
-   vertexColors:true,side:THREE.DoubleSide,
-   emissive:0x34302b,emissiveIntensity:.24
+  const mesh=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({
+   vertexColors:true,side:THREE.DoubleSide,roughness:.88,metalness:.015,
+   emissive:0x151a21,emissiveIntensity:.12
   }));
-  mesh.receiveShadow=false;mesh.castShadow=false;mesh.name='OSM building footprints';
+  mesh.receiveShadow=true;mesh.castShadow=!lowPower&&['high','ultra'].includes(quality);
+  mesh.name='OSM building footprints';
   group.add(mesh);
  }
  if(windows.length){
   const geo=new THREE.BufferGeometry();
   geo.setAttribute('position',new THREE.Float32BufferAttribute(windows,3));
   geo.setAttribute('color',new THREE.Float32BufferAttribute(windowColors,3));
-  group.add(new THREE.Mesh(geo,new THREE.MeshBasicMaterial({
-    vertexColors:true,side:THREE.DoubleSide
+  group.add(new THREE.Mesh(geo,new THREE.MeshStandardMaterial({
+    vertexColors:true,side:THREE.DoubleSide,roughness:.23,metalness:.24,
+    emissive:0x253447,emissiveIntensity:.28
   })));
  }
- // Visual trees are placed ONLY on mapped natural=tree OSM nodes.
- const p=[],col=[],foliage=colorValue(0x456b42),trunk=colorValue(0x514537);
- for(const tree of (data.trees||[]).slice(0,lowPower?180:450)){
-  const [x,z]=tree.position||[],base=surfaceHeight(x,z);
-  if(!Number.isFinite(x)||!Number.isFinite(z)||!Number.isFinite(base))continue;
-  const h=4+(featureId(tree.id)%25)/10,top=base+h;
-  const width=1.6+(featureId(tree.id)%15)/15;
-  for(let j=0;j<2;j++){
-   const dx=j===0?width:0,dz=j===0?0:width;
-   triangle(p,col,[x-dx,base+1.6,z-dz],[x+dx,base+1.6,z+dz],[x,top,z],foliage);
-   triangle(p,col,[x+dx,base+1.6,z+dz],[x-dx,base+1.6,z-dz],[x,top,z],foliage);
+ // Tree positions are OSM natural=tree nodes. Crown silhouette, dimensions
+ // and species are purely visual. Two instanced draws avoid thousands of meshes.
+ const treeEntries=(data.trees||[]).slice(0,lowPower?160:quality==='ultra'?550:400)
+   .map(item=>{
+    const [x,z]=item.position||[],base=surfaceHeight(x,z);
+    return {item,x,z,base};
+   }).filter(p=>[p.x,p.z,p.base].every(Number.isFinite));
+ if(treeEntries.length){
+  const canopyGeometry=new THREE.IcosahedronGeometry(1,quality==='ultra'?1:0);
+  const woodGeometry=new THREE.CylinderGeometry(.13,.21,1,6);
+  const leafMaterial=new THREE.MeshStandardMaterial({
+   color:0xffffff,roughness:.96,flatShading:quality!=='ultra',side:THREE.FrontSide
+  });
+  const woodMaterial=new THREE.MeshStandardMaterial({color:0x5c4a3b,roughness:1});
+  const crown=new THREE.InstancedMesh(canopyGeometry,leafMaterial,treeEntries.length);
+  const wood=new THREE.InstancedMesh(woodGeometry,woodMaterial,treeEntries.length);
+  crown.name='OSM-mapped tree crowns / visual approximations';
+  wood.name='OSM-mapped tree trunks / visual approximations';
+  const pivot=new THREE.Object3D();
+  for(let i=0;i<treeEntries.length;i++){
+   const {item,x,z,base}=treeEntries[i];
+   const hash=featureId(item.id);
+   const h=5.1+(hash%38)/10,radius=1.4+(hash%19)*.055;
+   pivot.position.set(x,base+h*.68,z);
+   pivot.rotation.set(0,(hash%360)*Math.PI/180,0);
+   pivot.scale.set(radius,h*.35,radius);
+   pivot.updateMatrix();crown.setMatrixAt(i,pivot.matrix);
+   const green=new THREE.Color([0x395d30,0x426b3b,0x577545,0x4c6b39,0x426c49][hash%5]);
+   crown.setColorAt(i,green);
+   pivot.rotation.set(0,0,0);
+   pivot.position.set(x,base+h*.29,z);
+   pivot.scale.set(1,h*.58,1);
+   pivot.updateMatrix();wood.setMatrixAt(i,pivot.matrix);
   }
-  triangle(p,col,[x-.15,base,z],[x+.15,base,z],[x+.15,base+1.8,z],trunk);
-  triangle(p,col,[x-.15,base,z],[x+.15,base+1.8,z],[x-.15,base+1.8,z],trunk);
+  crown.instanceMatrix.needsUpdate=true;
+  wood.instanceMatrix.needsUpdate=true;
+  crown.castShadow=!lowPower&&['high','ultra'].includes(quality);
+  wood.castShadow=false;group.add(crown,wood);
  }
- if(p.length){
-  const g=new THREE.BufferGeometry();
-  g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));
-  g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
-  group.add(new THREE.Mesh(g,new THREE.MeshLambertMaterial({
-   vertexColors:true,side:THREE.DoubleSide
-  })));
+ // Only OSM highway=street_lamp positions. Pole height and fixture design
+ // are decorative approximations; no invented light locations.
+ const lampEntries=(data.lamps||[]).slice(0,lowPower?45:quality==='ultra'?210:115)
+  .map(item=>{
+   const [x,z]=item.position||[],base=surfaceHeight(x,z);
+   return {item,x,z,base};
+  }).filter(v=>[v.x,v.z,v.base].every(Number.isFinite));
+ if(lampEntries.length){
+  const pole=new THREE.InstancedMesh(
+   new THREE.CylinderGeometry(.065,.11,1,7),
+   new THREE.MeshStandardMaterial({color:0x777e83,metalness:.8,roughness:.48}),
+   lampEntries.length);
+  const bulbs=new THREE.InstancedMesh(
+   new THREE.IcosahedronGeometry(.2,1),
+   new THREE.MeshStandardMaterial({
+    color:0xffe7a4,emissive:0xffcd6e,emissiveIntensity:1.55,
+    roughness:.37,metalness:.1
+   }),lampEntries.length);
+  pole.name='OSM-mapped street light poles / approximate fixtures';
+  bulbs.name='OSM-mapped street lamps / approximate fixtures';
+  const pivot=new THREE.Object3D();
+  for(let i=0;i<lampEntries.length;i++){
+   const {x,z,base,item}=lampEntries[i],h=4.5+(featureId(item.id)%10)*.15;
+   pivot.rotation.set(0,0,0);pivot.position.set(x,base+h/2,z);
+   pivot.scale.set(1,h,1);pivot.updateMatrix();pole.setMatrixAt(i,pivot.matrix);
+   pivot.position.set(x,base+h,z);
+   pivot.scale.set(1,1,1);pivot.updateMatrix();bulbs.setMatrixAt(i,pivot.matrix);
+  }
+  pole.instanceMatrix.needsUpdate=true;bulbs.instanceMatrix.needsUpdate=true;
+  group.add(pole,bulbs);
  }
  return group;
 }

@@ -13,6 +13,66 @@ function part(parent, geometry, material, x, y, z) {
 function cube(parent, size, material, x, y, z) {
   return part(parent, new THREE.BoxGeometry(...size), material, x, y, z);
 }
+let contactShadowTexture=null;
+function contactShadow(){
+ if(!contactShadowTexture){
+  const c=document.createElement('canvas');c.width=c.height=128;
+  const ctx=c.getContext('2d');
+  if(ctx){
+   const grad=ctx.createRadialGradient(64,64,5,64,64,63);
+   grad.addColorStop(0,'rgba(0,0,0,.62)');
+   grad.addColorStop(.52,'rgba(0,0,0,.36)');
+   grad.addColorStop(1,'rgba(0,0,0,0)');
+   ctx.fillStyle=grad;ctx.fillRect(0,0,128,128);
+   contactShadowTexture=new THREE.CanvasTexture(c);
+   contactShadowTexture.userData.sharedSofiaTexture=true;
+  }
+ }
+ if(!contactShadowTexture)return null;
+ const mesh=new THREE.Mesh(
+  new THREE.PlaneGeometry(3.7,6.1),
+  new THREE.MeshBasicMaterial({map:contactShadowTexture,transparent:true,
+   opacity:.66,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1}));
+ mesh.rotation.x=-Math.PI/2;mesh.position.y=.12;
+ mesh.renderOrder=1;mesh.name='Soft vehicle contact shadow';
+ return mesh;
+}
+function shapedCabin(group,material){
+ // Original compact coupe cabin with sloped front and rear glazing, not a box.
+ const frontBase=[[ -1.12,1.08,.78],[1.12,1.08,.78]];
+ const frontRoof=[[-.99,1.72,.20],[.99,1.72,.20]];
+ const rearRoof=[[-.99,1.72,-1.16],[.99,1.72,-1.16]];
+ const rearBase=[[-1.13,1.08,-1.55],[1.13,1.08,-1.55]];
+ const faces=[
+  [frontBase[0],frontBase[1],frontRoof[1],frontRoof[0]],
+  [rearRoof[0],rearRoof[1],rearBase[1],rearBase[0]],
+  [frontBase[0],frontRoof[0],rearRoof[0],rearBase[0]],
+  [rearBase[1],rearRoof[1],frontRoof[1],frontBase[1]],
+  [frontRoof[0],frontRoof[1],rearRoof[1],rearRoof[0]]
+ ];
+ const pos=[];
+ for(const [a,b,c,d] of faces)pos.push(...a,...b,...c,...a,...c,...d);
+ const geo=new THREE.BufferGeometry();
+ geo.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+ geo.computeVertexNormals();
+ const mesh=new THREE.Mesh(geo,material);
+ mesh.name='Sloped glass canopy';
+ group.add(mesh);
+}
+function sculptedHood(group,material){
+ const p=[
+  [-1.12,1.07,.72],[1.12,1.07,.72],
+  [-1.20,.95,2.4],[1.20,.95,2.4],
+  [-1.18,.86,2.42],[1.18,.86,2.42]
+ ];
+ const v=[...p[0],...p[2],...p[1],...p[1],...p[2],...p[3],
+  ...p[2],...p[4],...p[5],...p[2],...p[5],...p[3]];
+ const geo=new THREE.BufferGeometry();
+ geo.setAttribute('position',new THREE.Float32BufferAttribute(v,3));
+ geo.computeVertexNormals();
+ const mesh=new THREE.Mesh(geo,material);
+ mesh.name='Aerodynamic hood';group.add(mesh);
+}
 function buildDetailedCar(color, kind = 'player') {
   const group = new THREE.Group();
   if(kind==='roadblock') {
@@ -33,7 +93,7 @@ function buildDetailedCar(color, kind = 'player') {
     color, metalness: .65, roughness: .24, clearcoat: .8, clearcoatRoughness: .17
   });
   const shadow = new THREE.MeshStandardMaterial({ color: 0x080e18, metalness: .45, roughness: .64 });
-  const glass = new THREE.MeshPhysicalMaterial({ color: 0x152a3a, metalness: .38, roughness: .1, transparent: true, opacity: .84 });
+  const glass = new THREE.MeshPhysicalMaterial({ color: 0x1c3442, metalness: .34, roughness: .12, clearcoat:.55,transparent: true, opacity: .88, side:THREE.DoubleSide });
   const grille = new THREE.MeshStandardMaterial({ color: 0x050909, metalness: .4, roughness: .45 });
   const rubber = new THREE.MeshStandardMaterial({ color: 0x121315, roughness: .98 });
   const rims = new THREE.MeshStandardMaterial({ color: 0xabbac7, metalness: .95, roughness: .33 });
@@ -46,8 +106,8 @@ function buildDetailedCar(color, kind = 'player') {
   // Sports coupe silhouette, independent of licensed vehicle manufacturers.
   cube(group, [2.42,.35,4.72], shadow,0,.46,0);
   cube(group, [2.55,.57,4.92], paint,0,.74,0);
-  cube(group, [2.4,.12,1.45],paint,0,1.07,1.5);
-  cube(group, [2.2,.73,2.1],glass,0,1.39,-.3);
+  sculptedHood(group,paint);
+  shapedCabin(group,glass);
   cube(group,[2.02,.17,1.62],paint,0,1.78,-.4);
   cube(group,[2.5,.23,.52],grille,0,.55,2.48);
   cube(group,[1.45,.18,.08],grille,0,.92,2.5);
@@ -57,6 +117,8 @@ function buildDetailedCar(color, kind = 'player') {
   cube(group,[.7,.22,.54],grille,-.58,.58,-2.52);
   cube(group,[.7,.22,.54],grille,.58,.58,-2.52);
   cube(group,[2.52,.11,3.75],underglow,0,.1,0);
+  const shadowPlane=contactShadow();
+  if(shadowPlane)group.add(shadowPlane);
   // Panels and headlight lenses:
   for (const side of [-1,1]) {
     cube(group,[.68,.23,.16],headlights,side*.86,.92,2.5);
@@ -67,8 +129,8 @@ function buildDetailedCar(color, kind = 'player') {
     cube(group,[.18,.12,.38],shadow,side*.82,1.06,-2.4);
   }
   const wheels = [];
-  const wheelGeometry = new THREE.CylinderGeometry(.48,.48,.37,16);
-  const rimGeometry = new THREE.CylinderGeometry(.28,.28,.385,12);
+  const wheelGeometry = new THREE.CylinderGeometry(.48,.48,.37,24);
+  const rimGeometry = new THREE.CylinderGeometry(.28,.28,.385,20);
   for (const side of [-1,1]) for (const z of [-1.67,1.67]) {
     const pivot = new THREE.Group();
     pivot.position.set(side*1.32,.47,z);

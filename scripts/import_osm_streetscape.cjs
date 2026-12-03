@@ -15,11 +15,11 @@ const graph=JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(outDir,'road_ne
 if(graph.source?.license!=='ODbL-1.0')throw Error('OSM graph provenance missing');
 const digest=crypto.createHash('sha256');
 const points=new Map(),cells=new Map();
-const stats={buildings:0,trees:0,skippedOpen:0,skippedUnsupported:0,skippedMissing:0,skippedSmall:0};
+const stats={buildings:0,trees:0,lamps:0,skippedOpen:0,skippedUnsupported:0,skippedMissing:0,skippedSmall:0};
 const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
 const normId=v=>String(v?.ref===undefined?v:v.ref);
 const cell=id=>{
- if(!cells.has(id))cells.set(id,{buildings:[],trees:[]});
+ if(!cells.has(id))cells.set(id,{buildings:[],trees:[],lamps:[]});
  return cells.get(id);
 };
 function validShape(polygon){
@@ -53,6 +53,9 @@ source.pipe(new Parser()).on('data',batch=>{
     if(item.tags?.natural==='tree'){
       const obj={id:normId(item.id),position:pos};
       cell(key(...pos)).trees.push(obj);stats.trees++;
+    }
+    if(item.tags?.highway==='street_lamp'){
+      cell(key(...pos)).lamps.push({id:normId(item.id),position:pos});stats.lamps++;
     }
   }else if(item.type==='way'&&(item.tags?.building||item.tags?.['building:part'])){
     const tags=item.tags||{},refs=(item.refs||item.nodes||[]).map(normId);
@@ -93,10 +96,12 @@ source.pipe(new Parser()).on('data',batch=>{
     const value=cells.get(id);
     value.buildings.sort((a,b)=>a.id.localeCompare(b.id,'en',{numeric:true}));
     value.trees.sort((a,b)=>a.id.localeCompare(b.id,'en',{numeric:true}));
+    value.lamps.sort((a,b)=>a.id.localeCompare(b.id,'en',{numeric:true}));
     const bytes=zlib.gzipSync(Buffer.from(JSON.stringify(value)),{level:6});
     fs.writeSync(fd,bytes,0,bytes.length,offset);
     files.push({id,offset,bytes:bytes.length,sha256:sha(bytes),
-      buildings:value.buildings.length,trees:value.trees.length});
+      buildings:value.buildings.length,trees:value.trees.length,
+      lamps:value.lamps.length});
     offset+=bytes.length;
    }
   }finally{fs.closeSync(fd);}

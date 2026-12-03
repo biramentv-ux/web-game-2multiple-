@@ -115,7 +115,7 @@ export function buildCityWorld(scene, graph, quality = 'medium') {
 }
 
 export function chooseGraphicsQuality(requested = 'auto') {
-  if (['low','medium','high'].includes(requested)) return requested;
+  if (['low','medium','high','ultra'].includes(requested)) return requested;
   const memory = navigator.deviceMemory || 4;
   const cores = navigator.hardwareConcurrency || 4;
   return memory <= 3 || cores <= 3 || Math.min(window.innerWidth,window.innerHeight) < 420 ? 'low'

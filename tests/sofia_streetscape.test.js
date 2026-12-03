@@ -15,9 +15,11 @@ test('exact source identity with real OSM graph, 100k actual footprints and 17k 
    .update(fs.readFileSync(path.join(dir,'road_network.json.gz'))).digest('hex'));
  assert.ok(manifest.stats.buildings>100000);
  assert.ok(manifest.stats.trees>17000);
+ assert.ok(manifest.stats.lamps>2000);
  assert.ok(manifest.tiles.length>850);
  assert.equal(manifest.tiles.reduce((n,t)=>n+t.buildings,0),manifest.stats.buildings);
  assert.equal(manifest.tiles.reduce((n,t)=>n+t.trees,0),manifest.stats.trees);
+ assert.equal(manifest.tiles.reduce((n,t)=>n+t.lamps,0),manifest.stats.lamps);
  assert.throws(()=>feature.loadManifest('wrong',manifest.roadGraphSha256),/provenance/);
  assert.throws(()=>feature.loadManifest(manifest.sourceSha256,'wrong'),/provenance/);
 });
@@ -35,6 +37,7 @@ test('streamed real building footprints are anchored to authentic OSM IDs, no al
   assert.ok(b.outline.every(p=>p.length===2&&p.every(Number.isFinite)));
  }
  assert.ok(tile.streetscape.trees.every(tree=>tree.position.every(Number.isFinite)));
+ assert.ok(tile.streetscape.lamps.every(lamp=>/^\d+$/.test(lamp.id)&&lamp.position.every(Number.isFinite)));
  const empty=feature.tile('999:999',{roadSourceSha:manifest.sourceSha256,
    roadGraphSha:manifest.roadGraphSha256});
  assert.equal(empty,null);
@@ -46,6 +49,7 @@ test('all streetscape cells are individually verified, no fabricated coordinates
    roadGraphSha:manifest.roadGraphSha256});
   assert.equal(decoded.buildings.length,item.buildings);
   assert.equal(decoded.trees.length,item.trees);
+  assert.equal(decoded.lamps.length,item.lamps);
   for(const tree of decoded.trees)
    assert.match(tree.id,/^\d+$/);
  }

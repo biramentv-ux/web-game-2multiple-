@@ -1,11 +1,12 @@
 import * as THREE from '/vendor/three.module.js';
 import {generateStreetFeatures} from '/sofia_streetscape.js';
+import {asphaltMaterial,groundMaterial,pavingMaterial} from '/sofia_materials.js';
 
 // Only original OSM segments are rendered. Elevations are Copernicus GLO-30
 // DSM previews, not engineering/surveyed road-deck heights. Bridge/tunnel
 // road decks are withheld until a verified same-datum mesh is supplied.
 const received=new Map(),rendered=new Map();
-let root=null;
+let root=null,activeQuality='medium';
 function dispose(group){
   group.traverse(o=>{
     if(o.geometry)o.geometry.dispose();
@@ -33,8 +34,11 @@ function surfaceGrid(data){
     if(![a,b,c,d].every(Number.isFinite))return null;
     return a*(1-tx)*(1-tz)+b*tx*(1-tz)+c*(1-tx)*tz+d*tx*tz;
   }
-  const positions=[];
-  function triangle(a,b,c){positions.push(...a,...b,...c);}
+  const positions=[],uvs=[];
+  function triangle(a,b,c){
+    positions.push(...a,...b,...c);
+    for(const v of [a,b,c])uvs.push(v[0]/42,v[2]/42);
+  }
   for(let j=0;j<n-1;j++)for(let i=0;i<n-1;i++){
     const x=x0+i*step,z=z0+j*step;
     const a=[x,values[j*n+i],z],
@@ -46,11 +50,12 @@ function surfaceGrid(data){
   }
   const geo=new THREE.BufferGeometry();
   geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  geo.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
   geo.computeVertexNormals();
   return {geo,height};
 }
-function roadGeometry(data,height){
-  const seen=new Set(),positions=[];
+function roadGeometry(data,height,{shoulder=false}={}){
+  const seen=new Set(),positions=[],uvs=[];
   for(const [x,z,bx,bz,width,layer,flag,osmId] of data.edges||[]){
     const id=String(osmId).replace(/:(forward|reverse)$/,'');
     if(seen.has(id))continue;
@@ -60,15 +65,20 @@ function roadGeometry(data,height){
     if(!Number.isFinite(aY)||!Number.isFinite(bY))continue;
     const dx=bx-x,dz=bz-z,len=Math.hypot(dx,dz);
     if(len<.02)continue;
-    const offset=Math.min(width/2,8),px=dz/len*offset,pz=-dx/len*offset;
-    const a=[x+px,aY+.055,z+pz],
-      b=[x-px,aY+.055,z-pz],
-      c=[bx+px,bY+.055,bz+pz],
-      d=[bx-px,bY+.055,bz-pz];
-    positions.push(...a,...c,...b,...b,...c,...d);
+    const offset=Math.min(width/2,8)+(shoulder?.85:0),px=dz/len*offset,pz=-dx/len*offset;
+    const lift=shoulder?.032:.063;
+    const a=[x+px,aY+lift,z+pz],
+      b=[x-px,aY+lift,z-pz],
+      c=[bx+px,bY+lift,bz+pz],
+      d=[bx-px,bY+lift,bz-pz];
+    for(const p of [a,c,b,b,c,d]){
+      positions.push(...p);
+      uvs.push(p[0]/12,p[2]/12); // world-space UV preserves tile continuity
+    }
   }
   const geo=new THREE.BufferGeometry();
   geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  geo.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
   geo.computeVertexNormals();
   return geo;
 }
@@ -107,19 +117,20 @@ function makeTile(data){
   group.name='Sofia OSM / '+data.cell+' / measured DSM preview';
   const surface=surfaceGrid(data);
   if(!surface)return group;
-  const terrain=new THREE.Mesh(surface.geo,new THREE.MeshStandardMaterial({
-    color:0x263e37,roughness:1,side:THREE.DoubleSide
-  }));
+  const terrain=new THREE.Mesh(surface.geo,groundMaterial(activeQuality));
   terrain.receiveShadow=true;group.add(terrain);
-  const road=new THREE.Mesh(roadGeometry(data,surface.height),
-    new THREE.MeshStandardMaterial({color:0x505b5b,roughness:.95,side:THREE.DoubleSide}));
+  const shoulders=new THREE.Mesh(roadGeometry(data,surface.height,{shoulder:true}),
+    pavingMaterial(activeQuality));
+  shoulders.receiveShadow=true;group.add(shoulders);
+  const road=new THREE.Mesh(roadGeometry(data,surface.height),asphaltMaterial(activeQuality));
   road.receiveShadow=true;group.add(road);
   const paint=roadPaint(data,surface.height);
   if(paint)group.add(paint);
   // Map geometry is sourced from the SAME Geofabrik OSM snapshot. Visual
   // building heights without OSM height tags are intentionally approximate.
   group.add(generateStreetFeatures(data,surface.height,{
-    lowPower:typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches
+    lowPower:(typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches)||activeQuality==='low',
+    quality:activeQuality
   }));
   // Survey meshes, when supplied with validated vertical datum and licence,
   // are rendered as geometry; bridge flags alone never generate deck slabs.
@@ -172,7 +183,8 @@ function renderTile(data){
   const group=makeTile(data);
   root.add(group);rendered.set(data.cell,group);
 }
-export function attachOsmScene(scene){
+export function attachOsmScene(scene,{quality='medium'}={}){
+  activeQuality=quality;
   if(root){
     for(const node of rendered.values())dispose(node);
     rendered.clear();dispose(root);
@@ -190,6 +202,21 @@ export function forgetOsmTiles(cells){
     received.delete(cell);
     if(rendered.has(cell)){dispose(rendered.get(cell));rendered.delete(cell);}
   }
+}
+export function radarRoadSegments(x,z,range=170,maxSegments=1500){
+ const out=[],seen=new Set();
+ const rangeSq=(range+20)*(range+20);
+ for(const tile of received.values())for(const [ax,az,bx,bz,width,layer,flag,id] of tile.edges||[]){
+  const uniq=String(id).replace(/:(forward|reverse)$/,'');
+  if(seen.has(uniq))continue;
+  const dx=Math.max(0,Math.max(Math.min(ax,bx)-x,x-Math.max(ax,bx)));
+  const dz=Math.max(0,Math.max(Math.min(az,bz)-z,z-Math.max(az,bz)));
+  if(dx*dx+dz*dz>rangeSq)continue;
+  seen.add(uniq);
+  out.push([ax,az,bx,bz,width,flag||layer!==0?1:0]);
+  if(out.length>=maxSegments)return out;
+ }
+ return out;
 }
 export function resetOsm(){
   received.clear();

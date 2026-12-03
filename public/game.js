@@ -1,15 +1,18 @@
 import * as THREE from '/vendor/three.module.js';
 import { buildDetailedCar, animateCarModel, makeRoadMaterial, drawRadar } from '/graphics.js';
 import { buildCityWorld, chooseGraphicsQuality } from '/city_world.js';
-import {attachOsmScene,acceptOsmTile,forgetOsmTiles} from '/osm_world.js';
+import {attachOsmScene,acceptOsmTile,forgetOsmTiles,radarRoadSegments} from '/osm_world.js';
+import {drawSofiaRadar} from '/sofia_radar.js';
 import { createCareerUI } from '/career.js';
 import { apiUrl, wsUrl, shareUrl, isNativeBuild } from '/runtime.js';
 import { createNetworkMeter, readGamepad, extrapolateCar, createAdaptiveQuality } from '/mobile.js';
 import { createTouchControls,mergeDrivingInput } from '/touch_controls.js';
+import { createKeyboardControls,ACTION_LABELS,displayCode } from '/keyboard_controls.js';
 import { createRacingAudio } from '/audio.js';
 import { createSettings } from '/settings.js';
 import { createAtmosphere, readAtmosphere, progressedHour } from '/atmosphere.js';
 import { createPolyforkSkins } from '/polyfork.js';
+import {qualityParameters,applyRendererQuality,setupSunShadow,updateSunShadow,createHorizonReflection} from '/sofia_materials.js';
 
 const $ = id => document.getElementById(id);
 const TAU = Math.PI * 2;
@@ -85,11 +88,12 @@ $('graphics').addEventListener('change', () => {
 });
 try {
   const profile = localStorage.getItem('dyrak-graphics-profile');
-  if (['auto', 'low', 'medium', 'high'].includes(profile)) $('graphics').value = profile;
+  if (['auto', 'low', 'medium', 'high', 'ultra'].includes(profile)) $('graphics').value = profile;
 } catch {}
 
 let socket, myId = null, room = null, latestCars = [], cameraMode = 0, tiltEnabled = false, tiltSteer = 0;
 let lastFrame = performance.now(), toastTimer, joinedFromUrl = false, scene, camera, renderer, roadClock = 0;
+let sunLight=null,visualProfile=null;
 const carMeshes = new Map();
 // Explicit visual opt-in: never download CDN assets merely by opening the game.
 const polyforkSkins=createPolyforkSkins(message=>{
@@ -102,10 +106,7 @@ $('polyfork-skin').addEventListener('change',()=>{
       $('polyfork-skin').value=polyforkSkins.selected;
   });
 });
-const pressed = {
-  left: false, right: false, throttle: false, brake: false,
-  nitro: false, handbrake: false, focus: false
-};
+// Hardware QWERTY input is owned by createKeyboardControls (focus-safe).
 const careerUI = createCareerUI({
   onChange: loadout => { if (room?.status === 'waiting') send({type:'garage',...loadout}); }
 });
@@ -167,6 +168,8 @@ function showStage() {
   $('waiting').classList.toggle('hidden', !room || active);
   $('hud').classList.toggle('hidden', !active);
   $('controls').classList.toggle('hidden', !active || room.status === 'finished');
+  $('desktop-hints').classList.toggle('hidden',!active||room.status==='finished');
+  if(!active&&typeof keyboardInput!=='undefined')keyboardInput.clear();
   $('countdown').classList.toggle('hidden', !room || room.status !== 'countdown');
   $('result').classList.toggle('hidden', !room || room.status !== 'finished');
   $('rematch').classList.toggle('hidden', !room || room.status !== 'finished' || room.hostId !== myId);
@@ -447,26 +450,47 @@ $('steer-wheel').addEventListener('keydown',event=>{
   const button=document.querySelector('[data-control="'+(event.key==='ArrowLeft'?'left':'right')+'"]');
   button?.focus();
 });
-const keyboard = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'throttle', KeyW: 'throttle', ArrowDown: 'brake', KeyS: 'brake', ShiftLeft: 'nitro', ShiftRight: 'nitro', Space: 'handbrake', KeyE: 'focus' };
-const keyStates = new Set();
-function keyboardChange(event, down) {
-  if (!keyboard[event.code] || ['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
-  event.preventDefault();
-  if (down) keyStates.add(event.code); else keyStates.delete(event.code);
-  for (const key of Object.keys(pressed)) {
-    const keyboardActive = Object.entries(keyboard).some(([code, name]) => name === key && keyStates.has(code));
-    pressed[key] = keyboardActive;
-  }
+const keyboardPanel=$('keyboard-panel');
+function openKeyboardPanel(open=keyboardPanel.classList.contains('hidden')){
+ keyboardPanel.classList.toggle('hidden',!open);
+ keyboardInput.clear();
+ touchControls.reset();
+ if(open){renderKeyboardRows();$('keyboard-close').focus();}
 }
-window.addEventListener('keydown', e => keyboardChange(e, true));
-window.addEventListener('keyup', e => keyboardChange(e, false));
-window.addEventListener('blur', () => {
-  keyStates.clear();
-  for (const key of Object.keys(pressed)) pressed[key] = false;
-  touchControls.reset();
+let keyStorage=null;
+try{keyStorage=window.localStorage;}catch{}
+const keyboardInput=createKeyboardControls({
+ target:window,storage:keyStorage,
+ blocked:()=>!keyboardPanel.classList.contains('hidden'),
+ onHelp:()=>openKeyboardPanel(),
+ onCamera:()=>{
+  if(room&&['racing','countdown','finished'].includes(room.status))
+   cameraMode=(cameraMode+1)%3;
+ }
 });
+function renderKeyboardRows(){
+ const bindings=keyboardInput.bindingsCopy(),host=$('keyboard-bindings');
+ host.replaceChildren();
+ for(const [action,label] of Object.entries(ACTION_LABELS)){
+  const row=document.createElement('div');row.className='keyboard-row';
+  const name=document.createElement('span');name.textContent=label;
+  const key=document.createElement('button');key.type='button';
+  key.dataset.keyBinding=action;
+  key.textContent=keyboardInput.capture===action?'НАТИСНИ КЛАВИШ…':displayCode(bindings[action]);
+  if(keyboardInput.capture===action)key.classList.add('listening');
+  key.setAttribute('aria-label','Промени клавиша за '+label);
+  key.addEventListener('click',()=>keyboardInput.captureBinding(action));
+  row.append(name,key);host.append(row);
+ }
+}
+keyboardInput.listen(renderKeyboardRows);
+$('keyboard-settings-toggle').addEventListener('click',()=>openKeyboardPanel(true));
+$('keyboard-close').addEventListener('click',()=>openKeyboardPanel(false));
+$('keyboard-done').addEventListener('click',()=>openKeyboardPanel(false));
+$('keyboard-reset').addEventListener('click',()=>keyboardInput.resetBindings());
+window.addEventListener('blur',()=>{keyboardInput.clear();touchControls.reset();});
 document.addEventListener('visibilitychange',()=>{
-  if(document.visibilityState==='hidden')touchControls.reset();
+ if(document.visibilityState==='hidden'){keyboardInput.clear();touchControls.reset();}
 });
 setInterval(() => {
   if (!room || !socket || socket.readyState!==WebSocket.OPEN) return;
@@ -474,7 +498,7 @@ setInterval(() => {
   $('gamepad-status').textContent=pad?'GAMEPAD: ON':'GAMEPAD: --';
   send({
     type: 'input', seq:++inputSequence,
-    input: mergeDrivingInput({keys:pressed,touch:touchControls.read(),pad,tiltEnabled,tiltSteer})
+    input: mergeDrivingInput({keys:keyboardInput.read(),touch:touchControls.read(),pad,tiltEnabled,tiltSteer})
   });
   if (room.status === 'countdown') {
     const sec = Math.max(0, Math.ceil((room.countdownUntil - Date.now()) / 1000));
@@ -594,7 +618,7 @@ function clearOldScene() {
     if (object.material) {
       const materials = Array.isArray(object.material) ? object.material : [object.material];
       for (const material of materials) {
-        if (material.map) material.map.dispose();
+        if (material.map&&!material.map.userData?.sharedSofiaTexture) material.map.dispose();
         material.dispose();
       }
     }
@@ -614,25 +638,33 @@ function environment(mapId = 'neon-harbor') {
   scene.fog = new THREE.FogExp2(TRACK.sky, TRACK.biome === 'desert' ? .0014 : .0018);
   showSofiaAttribution(false);
   if (!camera) camera = new THREE.PerspectiveCamera(65, 1, .1, 1400);
+  const isTouch=matchMedia('(pointer:coarse)').matches;
+  visualProfile=qualityParameters($('graphics').value,{
+    mobile:isTouch,dpr:window.devicePixelRatio||1,
+    memory:navigator.deviceMemory||4
+  });
   if (!renderer) {
-    renderer = new THREE.WebGLRenderer({ canvas: $('world'), antialias: false, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.6;
+    renderer = new THREE.WebGLRenderer({ canvas: $('world'), antialias: !isTouch, powerPreference: 'high-performance' });
     window.addEventListener('resize', resize);
+  }
+  applyRendererQuality(renderer,visualProfile);
+  if(visualProfile.quality==='high'||visualProfile.quality==='ultra'){
+    scene.environment=createHorizonReflection();
+    scene.environmentIntensity=.62;
   }
   const hemi=new THREE.HemisphereLight(0xa2c4e9, TRACK.ground, TRACK.biome === 'desert' ? 2.4 : 1.95);
   scene.add(hemi);
   const sun = new THREE.DirectionalLight(TRACK.biome === 'desert' ? 0xffd7a5 : 0xc7e2ff, 1.9);
   sun.position.set(-130, 180, 80);
-  scene.add(sun);
-  atmosphereFx=createAtmosphere(scene,hemi,sun,chooseGraphicsQuality($('graphics').value));
+  scene.add(sun);scene.add(sun.target);
+  sunLight=sun;
+  setupSunShadow(renderer,sun,visualProfile);
+  atmosphereFx=createAtmosphere(scene,hemi,sun,visualProfile.quality,{realCity:!!TRACK.realWorld});
   if(TRACK.realWorld){
     showSofiaAttribution(true);
     scene.fog=new THREE.FogExp2(TRACK.sky,.00025);
     // Only measured DSM cells become ground in the real-world preview.
-    attachOsmScene(scene);
+    attachOsmScene(scene,{quality:visualProfile.quality});
     camera.position.set(210,125,180);
     resize();return;
   }
@@ -686,8 +718,22 @@ function resize() {
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
 }
+function installHeadlights(model){
+ if(!visualProfile?.nightLights||model.userData?.headlights)return;
+ const lights=[];
+ for(const side of [-1,1]){
+  const spot=new THREE.SpotLight(0xffedc4,0,45,Math.PI/8,.66,1.25);
+  spot.position.set(side*.87,1.02,2.48);
+  const target=new THREE.Object3D();
+  target.position.set(side*.73,.43,19);
+  model.add(target);spot.target=target;model.add(spot);
+  lights.push(spot);
+ }
+ model.userData.headlights=lights;
+}
 function buildCar(color, kind) {
   const car = buildDetailedCar(color, kind || 'player');
+  if(visualProfile?.shadows)car.traverse(obj=>{if(obj.isMesh)obj.castShadow=true;});
   scene.add(car);
   return car;
 }
@@ -699,6 +745,7 @@ function renderCars(dt) {
     if (!node) {
       node = buildCar(car.color, car.kind);
       carMeshes.set(car.id, node);
+      if(car.id===myId)installHeadlights(node);
       node.position.set(car.x, Number.isFinite(car.y)?car.y:0, car.z);
       node.rotation.y = car.yaw;
     }
@@ -739,7 +786,13 @@ function frame(time) {
   }
   adaptive.frame(dt,time);
   renderCars(dt);
-  if (++radarTick % 4 === 0) drawRadar($('radar'), TRACK, latestCars, latestNPCs, myId, cityGraph);
+  if (++radarTick % 4 === 0) {
+    const selfCar=latestCars.find(c=>c.id===myId);
+    if(TRACK.realWorld&&selfCar)
+      drawSofiaRadar($('radar'),latestCars.concat(latestNPCs),myId,
+        radarRoadSegments(selfCar.x,selfCar.z));
+    else drawRadar($('radar'), TRACK, latestCars, latestNPCs, myId, cityGraph);
+  }
   const self = carMeshes.get(myId);
   const desired = new THREE.Vector3();
   const focus = new THREE.Vector3();
@@ -766,8 +819,18 @@ function frame(time) {
     desired.set(Math.cos(roadClock * .12) * 235, 95, Math.sin(roadClock * .12) * 165);
     focus.set(0, 10, 0);
   }
-  camera.position.lerp(desired, Math.min(1, dt * 3.8));
+  // Follow fast vehicles and recover from late authoritative snapshots.
+  // Avoid a long camera trail that makes the player car tiny in the distance.
+  const cameraGap=camera.position.distanceTo(desired);
+  if(cameraGap>48)camera.position.copy(desired);
+  else camera.position.lerp(desired,Math.min(1,dt*(cameraGap>18?15:cameraGap>9?9:5.5)));
   camera.lookAt(focus);
+  if(sunLight&&self)updateSunShadow(sunLight,self);
+  if(self?.userData?.headlights){
+    const hour=progressedHour(latestAtmosphere,performance.now()-lastAtmosphereAt);
+    const night=hour<6.5||hour>19.5?1:hour<7.5||hour>18?0.48:0;
+    for(const light of self.userData.headlights)light.intensity=night*28;
+  }
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
 }
