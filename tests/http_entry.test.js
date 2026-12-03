@@ -19,7 +19,10 @@ test('default entry exports the same HTTP server used for browser bootstrap and 
     assert.match(await home.text(), /src="\/game\.js(?:\?v=[^"]+)?"/);
     const health = await fetch(origin + '/api/health');
     assert.equal(health.status, 200);
-    assert.deepEqual(await health.json(), { ok: true, rooms: 0 });
+    const state=await health.json();
+    assert.equal(state.ok,true);assert.equal(state.rooms,0);
+    assert.equal(state.rapierAudit.enabled,false);
+    assert.equal(state.rapierAudit.simulationChanged,false);
     const module = await fetch(origin + '/vendor/three.module.js');
     assert.equal(module.status, 200);
     assert.match(await module.text(), /from '\.\/three\.core\.js'/);
