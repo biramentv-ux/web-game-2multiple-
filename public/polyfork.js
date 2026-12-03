@@ -12,7 +12,10 @@ export const SKINS = Object.freeze([
   Object.freeze({id:'procedural',name:'DYRAK / стандартна 3D кола',asset:null}),
   Object.freeze({id:'hatchback-80s-e95554',name:'RETRO HATCHBACK',asset:'hatchback-80s-e95554'}),
   Object.freeze({id:'muscle-car-60s-524d46',name:'RETRO MUSCLE',asset:'muscle-car-60s-524d46'}),
-  Object.freeze({id:'boxy-sedan-70s-7d55f7',name:'RETRO SEDAN',asset:'boxy-sedan-70s-7d55f7'})
+  Object.freeze({id:'boxy-sedan-70s-7d55f7',name:'RETRO SEDAN',asset:'boxy-sedan-70s-7d55f7'}),
+  Object.freeze({id:'khronos-concept-carmine',name:'Khronos Car Concept · Carmine Candy',asset:null,source:'khronos',variant:'carmine'}),
+  Object.freeze({id:'khronos-concept-pearl',name:'Khronos Car Concept · Pearly Swirly',asset:null,source:'khronos',variant:'pearl'}),
+  Object.freeze({id:'khronos-concept-graphite',name:'Khronos Car Concept · Torched Graphite',asset:null,source:'khronos',variant:'graphite'})
 ]);
 const BY_ID=new Map(SKINS.map(item=>[item.id,item]));
 export const MAX_GLB_BYTES=3*1024*1024;
@@ -23,7 +26,8 @@ const JSON_MAGIC=0x4e4f534a;
 export function safeSkinId(id) { return BY_ID.has(id)?id:'procedural'; }
 export function assetPageUrl(id){
   const skin=BY_ID.get(id);
-  return skin?.asset?'https://polyfork.dev/asset/'+skin.asset:null;
+  return skin?.source==='khronos'?'https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept':
+    skin?.asset?'https://polyfork.dev/asset/'+skin.asset:null;
 }
 export function assetGlbUrl(id){
   const skin=BY_ID.get(id);
@@ -50,7 +54,7 @@ export function inspectGlb(buffer){
       throw new Error('Не се разрешават допълнителни външни GLB ресурси.');
   return document;
 }
-function normalizeMesh(scene){
+function normalizeMesh(scene,triangleLimit=MAX_TRIANGLES){
   // The car is visual-only. Normalize to the original 2.5 × 5 m collision envelope.
   const root=scene;
   let tris=0;
@@ -60,7 +64,7 @@ function normalizeMesh(scene){
     tris+=geo?.index?.count ? Math.ceil(geo.index.count/3)
       : Math.ceil((geo?.attributes?.position?.count||0)/3);
   });
-  if(tris<1||tris>MAX_TRIANGLES)throw new Error('Моделът е над графичния бюджет.');
+  if(tris<1||tris>triangleLimit)throw new Error('Моделът е над графичния бюджет.');
   const content=new THREE.Group();
   content.add(root);
   let bbox=new THREE.Box3().setFromObject(content);
@@ -82,6 +86,11 @@ function normalizeMesh(scene){
   return wrapper;
 }
 async function loadAsset(id){
+  const skin=BY_ID.get(id);
+  if(skin?.source==='khronos'){
+    const {loadKhronosConcept,MAX_CAR_TRIANGLES}=await import('/khronos_car.js');
+    return normalizeMesh(await loadKhronosConcept(skin.variant),MAX_CAR_TRIANGLES);
+  }
   const url=assetGlbUrl(id);
   if(!url)throw new Error('Непознат Polyfork модел.');
   const controller=new AbortController();
@@ -121,16 +130,20 @@ export function createPolyforkSkins(onStatus=()=>{}){
       onStatus('Оригинален DYRAK автомобил · без външни файлове.');
       return;
     }
-    onStatus('Зареждане на външен 3D модел…');
+    onStatus(BY_ID.get(value)?.source==='khronos'?
+      'Проверка на Khronos CarConcept · около 10 MB, CC BY 4.0…':
+      'Зареждане на външен 3D модел…');
     try {
       const loaded=await loadAsset(value);
       if(token!==pending)return;
       template=loaded;
-      onStatus('3D моделът е активен само на това устройство.');
+      onStatus(BY_ID.get(value)?.source==='khronos'?
+        'CarConcept активен · © 2024 Darmstadt Graphics Group / Eric Chadwick · CC BY 4.0. Логата са марки на Khronos.':
+        '3D моделът е активен само на това устройство.');
     }catch(error){
       if(token!==pending)return;
       template=null;selected='procedural';
-      onStatus('Моделът е недостъпен. Върнах стандартния DYRAK автомобил.');
+      onStatus('Моделът е недостъпен или не премина проверката. Върнах стандартния DYRAK автомобил.');
       console.warn('Polyfork visual fallback',String(error?.message||error));
     }
   }

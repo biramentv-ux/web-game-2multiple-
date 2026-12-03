@@ -128,6 +128,7 @@ function serveFile(req, res) {
       'cache-control': ['.html','.css','.js','.mjs'].includes(ext)
         ? 'no-cache, must-revalidate' : 'public, max-age=300',
       'x-content-type-options': 'nosniff',
+      'content-length': stat.size,
       'cross-origin-resource-policy': 'same-origin'
     });
     if (req.method === 'HEAD') return res.end();

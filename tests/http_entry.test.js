@@ -34,6 +34,13 @@ test('default entry exports the same HTTP server used for browser bootstrap and 
     assert.equal(bvh.status,200);
     assert.match(bvh.headers.get('content-type'),/javascript/);
     assert.ok((await bvh.text()).length>1000);
+    const model=await fetch(origin + '/assets/cars/CarConcept.glb',{method:'HEAD'});
+    assert.equal(model.status,200);
+    assert.equal(model.headers.get('content-type'),'model/gltf-binary');
+    assert.equal(Number(model.headers.get('content-length')),11778688);
+    const source=await fetch(origin + '/assets/cars/carconcept-manifest.json');
+    assert.equal(source.status,200);
+    assert.equal((await source.json()).license,'CC-BY-4.0');
     const core = await fetch(origin + '/vendor/three.core.js');
     assert.equal(core.status, 200);
     assert.match(core.headers.get('content-type'), /javascript/);

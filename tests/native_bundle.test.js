@@ -18,6 +18,9 @@ test('Capacitor wraps first-party local HTML, not a remote server.url production
   }
   const post=fs.statSync(path.join(root,'mobile','www','vendor','postprocessing.module.js'));
   assert.ok(post.size>5000,'bundled native postprocessing module missing');
+  const concept=fs.statSync(path.join(root,'mobile','www','assets','cars','CarConcept.glb'));
+  assert.equal(concept.size,11778688,'verified CarConcept GLB not shipped in optional native garage');
+  assert.ok(fs.existsSync(path.join(root,'mobile','www','assets','cars','carconcept-manifest.json')));
   const bvh=fs.statSync(path.join(root,'mobile','www','vendor','three-mesh-bvh.module.js'));
   assert.ok(bvh.size>1000,'bundled native raycaster module missing');
   for(const renderer of ['three.module.js','three.core.js']){

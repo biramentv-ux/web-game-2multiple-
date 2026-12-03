@@ -1,0 +1,84 @@
+name: Import Verified Khronos CarConcept Asset
+# Round 2: uncompressed official glTF-Binary build; full game tests corrected.
+
+on:
+  push:
+    branches:
+      - feat/khronos-carconcept-garage-20261203
+    paths:
+      - '.github/workflows/carconcept-import.yml'
+      - 'scripts/verify_khronos_carconcept.mjs'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import-verified:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Fetch official, commit-pinned Khronos CarConcept GLB and license
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p public/assets/cars
+          BASE=https://raw.githubusercontent.com/KhronosGroup/glTF-Sample-Assets/e124e8d8d7330a5372bc2b4d00d39a4a9d7997ea/Models/CarConcept
+          curl --fail --location --retry 3 --connect-timeout 20 --max-time 240 \
+            "$BASE/glTF-Binary/CarConcept.glb" -o public/assets/cars/CarConcept.glb
+          curl --fail --location --retry 3 --connect-timeout 20 --max-time 45 \
+            "$BASE/LICENSE.md" -o public/assets/cars/KHRONOS-CARCONCEPT-LICENSE.md
+          curl --fail --location --retry 3 --connect-timeout 20 --max-time 45 \
+            "$BASE/metadata.json" -o public/assets/cars/KHRONOS-CARCONCEPT-METADATA.json
+          test "$(stat -c%s public/assets/cars/CarConcept.glb)" -eq 11778688
+          test "$(git hash-object public/assets/cars/CarConcept.glb)" = "c0f38c989a78cc4ba63253b5338705e0afb0142f"
+          sha256sum public/assets/cars/CarConcept.glb
+      - name: Validate GLB metadata, colors, no forbidden codecs, license
+        run: |
+          node scripts/verify_khronos_carconcept.mjs --write-manifest --required
+          node scripts/verify_khronos_carconcept.mjs --required
+          grep -q 'CC-BY-4.0' public/assets/cars/KHRONOS-CARCONCEPT-LICENSE.md
+          node -e "const m=require('./public/assets/cars/KHRONOS-CARCONCEPT-METADATA.json');if(!m.legal.some(x=>x.license==='CC-BY-4.0')||!m.legal.some(x=>x.license==='LicenseRef-LegalMark-Khronos'))process.exit(1)"
+      - name: Install pinned dependencies and run all game tests with real model
+        run: |
+          npm ci --no-audit --no-fund
+          npm run check
+          npm test
+      - name: Commit only verified GLB, exact provenance, attribution
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/assets/cars/CarConcept.glb \
+            public/assets/cars/carconcept-manifest.json \
+            public/assets/cars/KHRONOS-CARCONCEPT-LICENSE.md \
+            public/assets/cars/KHRONOS-CARCONCEPT-METADATA.json
+          if git diff --cached --quiet; then
+            echo "Khronos CarConcept already source-pinned"
+          else
+            git commit -m "assets(cars): import official verified Khronos CarConcept GLB CC BY 4.0"
+            git fetch --unshallow origin || true
+            git fetch origin feat/khronos-carconcept-garage-20261203
+            git rebase origin/feat/khronos-carconcept-garage-20261203
+            git push origin HEAD:feat/khronos-carconcept-garage-20261203
+          fi
+      - name: Attach digest manifest and inspection report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: khronos-carconcept-provenance
+          path: |
+            public/assets/cars/carconcept-manifest.json
+            public/assets/cars/KHRONOS-CARCONCEPT-METADATA.json
+            public/assets/cars/KHRONOS-CARCONCEPT-LICENSE.md
+          if-no-files-found: warn
+          retention-days: 7
