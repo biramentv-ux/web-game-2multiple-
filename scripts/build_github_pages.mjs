@@ -1,5 +1,6 @@
 import {cp,copyFile,mkdir,readFile,readdir,rm,stat,writeFile} from 'node:fs/promises';
 import {resolve,join,dirname,relative,sep} from 'node:path';
+import {verifyGarageAssets} from './garage_svg.mjs';
 
 // First-party static export only. Multiplayer state, 6-DoF physics, rooms,
 // geodata and WebSocket services remain on the existing Render backend.
@@ -49,6 +50,8 @@ export async function buildPages({output=app}={}){
  if(process.env.GITHUB_REPOSITORY&&process.env.GITHUB_REPOSITORY!=='biramentv-ux/web-game-2multiple-')
   throw Error('Pages export is restricted to the Dyrak Racing repository');
  if(resolve(output)===resolve(source))throw Error('Refusing to overwrite source assets');
+ // AI SVGs must pass the same pre-publish gate as local previews.
+ await verifyGarageAssets();
  await rm(output,{recursive:true,force:true});
  await mkdir(output,{recursive:true});
  await cp(source,output,{recursive:true,force:true});

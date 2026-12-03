@@ -422,3 +422,19 @@
  padding:8px 11px;background:#0e1e2d;color:#eef8fc;
  border:1px solid #47738a;border-radius:8px;font-size:15px}
 .district-picker small{display:block;color:#a6bbc8;font-size:11px;line-height:1.35}
+
+
+/* Sanitized, offline-generated vector garage cards; no inline SVG or remote image URL. */
+.garage-preview{margin:8px 0 11px;background:radial-gradient(ellipse at center,#1d3948,#071320);
+  border:1px solid rgba(98,189,208,.38);border-radius:8px;overflow:hidden}
+.garage-art{display:block;width:100%;height:auto;max-height:160px;object-fit:contain;aspect-ratio:7/3}
+.garage-preview figcaption{padding:4px 8px;color:#8eb8c7;font:700 10px Rajdhani,sans-serif;
+  letter-spacing:1px;text-align:right}
+.hud-car-art{display:block;width:110px;height:48px;object-fit:contain;margin-bottom:4px;
+  border:1px solid rgba(75,193,227,.26);background:#091824a6;border-radius:4px}
+.garage-art[hidden],.hud-car-art[hidden]{display:none!important}
+@media(max-width:620px){
+  .garage-art{max-height:116px}
+  .garage-preview figcaption{font-size:9px}
+  .hud-car-art{width:76px;height:34px}
+}

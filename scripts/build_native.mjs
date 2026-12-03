@@ -1,5 +1,6 @@
 import { cp, copyFile, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
+import {verifyGarageAssets} from './garage_svg.mjs';
 
 // This script packages FIRST-PARTY web assets into a local native WebView.
 // Native WSS/API calls continue over HTTPS to the existing Render backend.
@@ -11,6 +12,7 @@ const server=(process.env.DYRAK_PUBLIC_ORIGIN || 'https://dyrak-racing-multiplay
   .replace(/\/$/,'');
 if(!/^https:\/\/[a-z0-9.-]+(?::443)?$/i.test(server))
   throw new Error('DYRAK_PUBLIC_ORIGIN must be an HTTPS origin without path or credentials');
+await verifyGarageAssets();
 await rm(output,{recursive:true,force:true});
 await mkdir(output,{recursive:true});
 // postinstall builds a self-contained BVH ESM bundle with 'three' external.

@@ -1,4 +1,5 @@
 import { apiUrl } from '/runtime.js';
+import {loadGarageArtwork,showGarageArtwork} from '/garage_art.js';
 /** Browser-only career demonstration. No accounts or trusted cloud economy yet. */
 const KEY='dyrak-career-v1';
 const STARTER='street-fox';
@@ -43,6 +44,8 @@ export function createCareerUI({onChange=()=>{}}={}) {
     if(!$('career-credits'))return;
     $('career-credits').textContent=state.credits.toLocaleString('bg-BG')+' CR';
     $('career-stats').textContent=state.wins+' победи · '+state.races+' старта · '+state.xp+' XP';
+    showGarageArtwork($('garage-art'),selected());
+    showGarageArtwork($('hud-car-art'),state.current);
     const wanted=findVehicle(selected()),owned=state.owned.includes(selected());
     $('vehicle-buy').disabled=!wanted||owned||state.credits<wanted.price;
     $('vehicle-buy').textContent=owned?'✓ ПРИТЕЖАВАШ':('КУПИ • '+(wanted?.price||0)+' CR');
@@ -97,6 +100,7 @@ export function createCareerUI({onChange=()=>{}}={}) {
     });
   }
   render();init();
+  void loadGarageArtwork().then(render).catch(error=>console.warn('Optional garage art unavailable:',error));
   return {
     loadout,
     reward(data) {
