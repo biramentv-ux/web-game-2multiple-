@@ -82,3 +82,17 @@ docs/SOFIA_PLOVDIV_OSM_CITY_DETAILS_BG.md.
 - `npm run svg:run-model -- ...` e **изрично opt-in**, само за локален Linux/CUDA инсталационен процес. По подразбиране не изтегля моделни тежести.
 - Първата `racing-crest.svg` е оригинална примерна емблема, **не е AI-генерирана**.
 - Подробности, командите, лицензите и ограниченията: [Unlimited-SVG Vector Garage](docs/UNLIMITED_SVG_VECTOR_GARAGE_BG.md).
+
+## Google Maps 3D · изолиран визуален преглед
+
+В началния екран има отделен Google Maps JavaScript 3D преглед за София и
+Пловдив. За нови EEA проекти Map Tiles API Photorealistic 3D Tiles е
+недостъпен (HTTP 403); използва се официалната алтернатива 3D Maps в
+Maps JavaScript API, без смесване с OSM автомобилната физика.
+
+Функцията е изключена по подразбиране и се стартира само с изричен клик
+след преглед на Google Cloud ключа, квотите и таксуването. В GitHub няма
+Google API ключ или Google модели. Сървърният флаг се активира единствено
+след собственически преглед на HTTP referrer и API ограниченията.
+Подробни стъпки, източници и юридически граници:
+docs/GOOGLE_3D_EEA_PREVIEW_BG.md. QA: npm run qa:immersive3d.
