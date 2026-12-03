@@ -31,3 +31,14 @@ Open [http://localhost:3000](http://localhost:3000). Create a private room and s
 GitHub Actions runs syntax checks and the Racing suite (including WebSocket room, QR, and reconnect tests). It does not publish an application. The [Render configuration example](deploy/render.example.yaml) is reference material only. Connected hosting services must be reviewed separately before treating a Git change as safe for production.
 
 The existing [Apache-2.0 license](LICENSE) is from the Racing component. It does not assert rights over any third-party game names, content, or assets mentioned in the legacy prototype.
+
+## GitHub Pages static client
+
+The project-site build at `https://biramentv-ux.github.io/web-game-2multiple-/` is generated
+by `npm run pages:build` and published by `.github/workflows/pages.yml` after full QA.
+GitHub Pages is **static-only**: multiplayer rooms and authoritative 6DoF physics
+remain on the existing Render HTTPS/WSS backend. Initial activation requires
+Settings → Pages → Source: GitHub Actions. See
+[`docs/GITHUB_PAGES_RACING_BG.md`](docs/GITHUB_PAGES_RACING_BG.md) for QR invites,
+CORS, the exact asset base, deployment checks, and mobile acceptance limits.
+No DNS changes are required.
