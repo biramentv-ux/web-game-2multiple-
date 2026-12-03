@@ -22,9 +22,10 @@ function instanceBoxes(group,transforms,material){
   group.add(mesh);
 }
 export function buildPlovdivWorld(scene,graph,quality='medium'){
-  if(!graph||graph.mapId!=='plovdiv-osm'||!Array.isArray(graph.edges))return false;
+  if(!graph||!['plovdiv-osm','sofia-osm'].includes(graph.mapId)||
+     !Array.isArray(graph.edges))return false;
   const group=new THREE.Group();
-  group.name='PLOVDIV · © OpenStreetMap contributors · PROCEDURAL 3D';
+  group.name=(graph.mapId==='sofia-osm'?'SOFIA':'PLOVDIV')+' · © OpenStreetMap contributors · PROCEDURAL 3D';
   const roads=[],laneMarks=[],buildings=[],trees=[];
   const low=quality==='low',high=quality==='high';
   const budget=low?75:high?240:155;
