@@ -52,7 +52,7 @@ export function createSofiaBvh({quality='medium',mobile=false}={}){
      // Keep the input vertex/index buffers unchanged for facade rendering.
      const geometry=candidate.geometry;
      if(!geometry||geometry.boundsTree)return;
-     geometry.boundsTree=new MeshBVH(geometry,{indirect:true,maxLeafTris:12});
+     geometry.boundsTree=new MeshBVH(geometry,{indirect:true,targetLeafSize:12});
      candidate.userData.bvhOriginalRaycast=candidate.raycast;
      candidate.raycast=acceleratedRaycast;
      meshes.add(candidate);
