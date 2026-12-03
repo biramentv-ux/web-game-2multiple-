@@ -50,7 +50,7 @@ test('ten real WebSocket drivers share one chosen map, private QR code, countdow
     assert.match(vendor.headers.get('content-type'), /javascript/);
 
     const meta = await mapsResponse.json();
-    assert.ok(meta.maps.length===5||meta.maps.length===6);
+    assert.ok(meta.maps.length>=5&&meta.maps.length<=7);
     assert.equal(meta.cityGraph.nodes.length, 49);
     assert.equal(meta.cityGraph.edges.length, 84);
     assert.ok(meta.maps.some(map => map.id === 'metro-core'));
@@ -62,10 +62,20 @@ test('ten real WebSocket drivers share one chosen map, private QR code, countdow
       assert.equal(road.graph.license,'ODbL-1.0');
       assert.ok(road.graph.edges.length>=20);
     }else{
-      assert.equal(meta.maps.length,5,'without verified data no OSM map is advertised');
+      assert.ok(!meta.maps.some(m=>m.id==='plovdiv-osm'),'no unverified Plovdiv OSM advertised');
+    }
+    const sofiaEntry=meta.maps.find(m=>m.id==='sofia-osm');
+    if(sofiaEntry){
+      const road=await (await fetch(origin+'/api/sofia')).json();
+      assert.equal(road.ready,true);
+      assert.equal(road.graph.mapId,'sofia-osm');
+      assert.equal(road.graph.license,'ODbL-1.0');
+      assert.equal(road.graph.route.checkpoints.length,4);
+      assert.ok(road.graph.edges.length>=20);
     }
     const mapButton=(await (await fetch(origin+'/')).text());
     assert.match(mapButton,/data-map="plovdiv-osm"/);
+    assert.match(mapButton,/data-map="sofia-osm"/);
     assert.match(mapButton,/© OpenStreetMap contributors/);
     const wx=await (await fetch(origin+'/api/atmosphere')).json();
     assert.equal(wx.weather.length,4);
