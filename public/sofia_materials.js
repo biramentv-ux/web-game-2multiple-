@@ -74,11 +74,12 @@ export function normalizeQuality(profile='medium'){
 }
 export function asphaltMaterial(quality='medium'){
  quality=normalizeQuality(quality);
- return new THREE.MeshStandardMaterial({
+ // Wet clearcoat is controlled by room weather, not by an invented puddle map.
+ return new THREE.MeshPhysicalMaterial({
   map:sharedTexture('asphalt',quality),
   color:0xffffff,
-  roughness:quality==='ultra'?.77:.93,
-  metalness:.02,
+  roughness:.91,clearcoat:.06,clearcoatRoughness:.3,
+  metalness:.015,
   side:THREE.DoubleSide
  });
 }
@@ -130,22 +131,29 @@ export function updateSunShadow(sun,player){
 }
 // Shared stylized horizon cubemap for physically based vehicle clearcoat.
 // Not a reflection of actual buildings or a photogrammetry asset.
-let horizonCube=null;
-export function createHorizonReflection(){
- if(horizonCube)return horizonCube;
+const horizonCubes=new Map();
+export function createHorizonReflection(mode='day'){
+ const variant=['day','night','dusk'].includes(mode)?mode:'day';
+ if(horizonCubes.has(variant))return horizonCubes.get(variant);
  const faces=[];
  for(let face=0;face<6;face++){
   const canvas=document.createElement('canvas');canvas.width=canvas.height=128;
   const ctx=canvas.getContext('2d');
   if(!ctx)return null;
   const grad=ctx.createLinearGradient(0,0,0,128);
-  grad.addColorStop(0,'#8dc1d7');
-  grad.addColorStop(.52,'#d7e5df');
-  grad.addColorStop(.57,'#95a7a5');
-  grad.addColorStop(1,'#243b4b');
+  if(variant==='night'){
+   grad.addColorStop(0,'#0b1930');grad.addColorStop(.52,'#1a2a3b');
+   grad.addColorStop(.57,'#2d3747');grad.addColorStop(1,'#111a28');
+  }else if(variant==='dusk'){
+   grad.addColorStop(0,'#4e6584');grad.addColorStop(.52,'#d19f7d');
+   grad.addColorStop(.57,'#687980');grad.addColorStop(1,'#263443');
+  }else{
+   grad.addColorStop(0,'#8dc1d7');grad.addColorStop(.52,'#d7e5df');
+   grad.addColorStop(.57,'#95a7a5');grad.addColorStop(1,'#243b4b');
+  }
   ctx.fillStyle=grad;ctx.fillRect(0,0,128,128);
   // Sky highlights are reflection probes, NOT buildings inserted in the OSM map.
-  ctx.fillStyle='rgba(255,255,255,.62)';
+  ctx.fillStyle=variant==='night'?'rgba(147,175,209,.16)':'rgba(255,255,255,.62)';
   if(face%2===0)ctx.fillRect(15,35,7,30);
   ctx.fillStyle='rgba(22,39,50,.72)';
   for(let i=0;i<8;i++){
@@ -154,10 +162,11 @@ export function createHorizonReflection(){
   }
   faces.push(canvas);
  }
- horizonCube=new THREE.CubeTexture(faces);
- horizonCube.colorSpace=THREE.SRGBColorSpace;
- horizonCube.needsUpdate=true;
- return horizonCube;
+ const cube=new THREE.CubeTexture(faces);
+ cube.colorSpace=THREE.SRGBColorSpace;
+ cube.needsUpdate=true;
+ horizonCubes.set(variant,cube);
+ return cube;
 }
 export function applyRendererQuality(renderer,params){
  renderer.setPixelRatio(params.pixelRatio);

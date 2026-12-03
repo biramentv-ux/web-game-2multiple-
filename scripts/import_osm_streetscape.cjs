@@ -15,7 +15,7 @@ const graph=JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(outDir,'road_ne
 if(graph.source?.license!=='ODbL-1.0')throw Error('OSM graph provenance missing');
 const digest=crypto.createHash('sha256');
 const points=new Map(),cells=new Map();
-const stats={buildings:0,trees:0,lamps:0,footwaySegments:0,
+const stats={buildings:0,trees:0,lamps:0,footwaySegments:0,taggedRoofs:0,
  skippedOpen:0,skippedUnsupported:0,skippedMissing:0,skippedSmall:0};
 const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
 const normId=v=>String(v?.ref===undefined?v:v.ref);
@@ -96,6 +96,13 @@ source.pipe(new Parser()).on('data',batch=>{
     const [height,heightSource]=parseHeight(tags);
     const building={id:normId(item.id),outline:distinct,height,heightSource,
       kind:tags.building||'part'};
+    const roofShape=String(tags['roof:shape']||'').trim().toLowerCase();
+    if(['gabled','skillion'].includes(roofShape)){
+      const raw=String(tags['roof:height']||'').trim();
+      const parsed=/^\d{1,2}(?:\.\d{1,2})?(?:\s*m)?$/i.test(raw)?Number.parseFloat(raw):null;
+      building.roof={shape:roofShape,height:Number.isFinite(parsed)&&parsed>=.3&&parsed<=15?parsed:null};
+      stats.taggedRoofs++;
+    }
     cell(key(cx,cz)).buildings.push(building);stats.buildings++;
   }
  }

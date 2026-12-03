@@ -17,6 +17,7 @@ test('exact source identity with real OSM graph, 100k actual footprints and 17k 
  assert.ok(manifest.stats.trees>17000);
  assert.ok(manifest.stats.lamps>2000);
  assert.ok(manifest.stats.footwaySegments>100000);
+ assert.ok(manifest.stats.taggedRoofs>100);
  assert.ok(manifest.tiles.length>850);
  assert.equal(manifest.tiles.reduce((n,t)=>n+t.buildings,0),manifest.stats.buildings);
  assert.equal(manifest.tiles.reduce((n,t)=>n+t.trees,0),manifest.stats.trees);

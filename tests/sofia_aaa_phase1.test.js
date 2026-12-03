@@ -14,6 +14,9 @@ async function asModule(name,{withThree=false,withFacade=false}={}){
   "import {facadeMaterial,roofMaterial} from '/sofia_facade_pbr.js';",
   'const facadeMaterial=()=>new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide});'+
   'const roofMaterial=facadeMaterial;');
+ source=source.replace(
+  "import {roofPlan} from '/sofia_roof_shapes.js';",
+  'const roofPlan=(outline,base,height)=>({shape:"flat",wallTops:outline.map(()=>base+height),faces:[],gables:[]});');
  globalThis.__DYRAK_THREE=THREE;
  return import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
 }

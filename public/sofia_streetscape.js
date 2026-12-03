@@ -1,5 +1,6 @@
 import * as THREE from '/vendor/three.module.js';
 import {facadeMaterial,roofMaterial} from '/sofia_facade_pbr.js';
+import {roofPlan} from '/sofia_roof_shapes.js';
 
 // Exact OSM building outlines and tagged tree locations. Where building
 // height tags are absent, height is only a CARTOGRAPHIC visual estimate.
@@ -31,7 +32,8 @@ export function generateStreetFeatures(tile,surfaceHeight,{lowPower=false,qualit
  if(!data||(!data.buildings?.length&&!data.trees?.length&&!data.lamps?.length))return group;
  group.name='REAL OSM STREETSCAPE / estimated heights where unavailable';
  const vertices=[],colors=[],uvs=[],roofVertices=[],roofColors=[],roofUVs=[],
-  windows=[],windowColors=[],tileCoords=tile.cell.split(':').map(Number),
+  windows=[],windowColors=[],architecturalTrim=[],architecturalTrimColors=[],
+  tileCoords=tile.cell.split(':').map(Number),
   centerX=(tileCoords[0]+.5)*512,centerZ=(tileCoords[1]+.5)*512;
  const buildings=[...(data.buildings||[])].sort((a,b)=>{
   const center=shape=>shape.outline.reduce((v,p)=>[v[0]+p[0]/shape.outline.length,v[1]+p[1]/shape.outline.length],[0,0]);
@@ -45,6 +47,7 @@ export function generateStreetFeatures(tile,surfaceHeight,{lowPower=false,qualit
   const base=surfaceBaseline(outline,surfaceHeight);
   if(!Number.isFinite(base))continue;
   const idHash=featureId(building.id),top=base+height;
+  const roofGeometryPlan=roofPlan(outline,base,height,building.roof);
   const facade=colorValue(FACADES[idHash%FACADES.length]);
   const roof=colorValue(ROOFS[(idHash>>>4)%ROOFS.length]);
   // Individual window geometry is cosmetic, not a reconstruction of actual
@@ -60,11 +63,13 @@ export function generateStreetFeatures(tile,surfaceHeight,{lowPower=false,qualit
    if(len<.05)continue;
    const shade=.86+Math.abs(b[0]-a[0])/Math.max(1,Math.hypot(b[0]-a[0],b[1]-a[1]))*.13;
    const wall=facade.map(c=>c*shade);
-   const p=[a[0],base,a[1]],q=[b[0],base,b[1]],r=[b[0],top,b[1]],s=[a[0],top,a[1]];
+   const hA=roofGeometryPlan.wallTops[i]??top,
+     hB=roofGeometryPlan.wallTops[(i+1)%outline.length]??top;
+   const p=[a[0],base,a[1]],q=[b[0],base,b[1]],r=[b[0],hB,b[1]],s=[a[0],hA,a[1]];
    triangle(vertices,colors,p,q,r,wall);
    triangle(vertices,colors,p,r,s,wall);
-   const wallU=len/4.5,lo=base/3.2,hi=top/3.2;
-   uvs.push(0,lo,wallU,lo,wallU,hi,0,lo,wallU,hi,0,hi);
+   const wallU=len/4.5,lo=base/3.2,hiA=hA/3.2,hiB=hB/3.2;
+   uvs.push(0,lo,wallU,lo,wallU,hiB,0,lo,wallU,hiB,0,hiA);
    // A few batched facade details avoid hundreds of separate draw calls.
    // Their spacing is deliberately approximate when OSM has no facade data.
    if(windows.length<(lowPower?320:1000)*18&&height>=7){
@@ -78,23 +83,45 @@ export function generateStreetFeatures(tile,surfaceHeight,{lowPower=false,qualit
       const t=(col+.5)/cols,reach=Math.min(.65,1.1/len);
       const x0=a[0]+(b[0]-a[0])*(t-reach)+nx,z0=a[1]+(b[1]-a[1])*(t-reach)+nz;
       const x1=a[0]+(b[0]-a[0])*(t+reach)+nx,z1=a[1]+(b[1]-a[1])*(t+reach)+nz;
-      const bottom=base+1.45+row*3.1,upper=Math.min(top-.6,bottom+1.35);
+      const bottom=base+1.45+row*3.1,
+       upper=Math.min(Math.min(hA,hB)-.6,bottom+1.35);
       if(upper<=bottom)continue;
       const glass=(idHash+row*7+col*13)%9===0?colorValue(0xa88b51):
         colorValue(0x435b6c);
       triangle(windows,windowColors,[x0,bottom,z0],[x1,bottom,z1],[x1,upper,z1],glass);
       triangle(windows,windowColors,[x0,bottom,z0],[x1,upper,z1],[x0,upper,z0],glass);
+      // Architectural window sill & lintel only on high/ultra, strictly
+      // visual detailing of the same authenticated OSM facade footprint.
+      if(!lowPower&&['high','ultra'].includes(quality)&&architecturalTrim.length<30000){
+       const nx2=nx*1.6,nz2=nz*1.6;
+       const x0f=x0+nx2,z0f=z0+nz2,x1f=x1+nx2,z1f=z1+nz2;
+       const trimColor=colorValue(0xa6a7a5);
+       for(const y of [bottom-.13,upper+.12]){
+        const v0=[x0f,y,z0f],v1=[x1f,y,z1f],
+         v2=[x1f,y+.095,z1f],v3=[x0f,y+.095,z0f];
+        triangle(architecturalTrim,architecturalTrimColors,v0,v1,v2,trimColor);
+        triangle(architecturalTrim,architecturalTrimColors,v0,v2,v3,trimColor);
+       }
+      }
      }
     }
    }
   }
-  try{
+  const addRoofTriangle=(a,b,c)=>{
+   triangle(roofVertices,roofColors,a,b,c,roof);
+   roofUVs.push(a[0]/9,a[2]/9,b[0]/9,b[2]/9,c[0]/9,c[2]/9);
+  };
+  if(roofGeometryPlan.shape!=='flat'){
+   for(const [a,b,c] of roofGeometryPlan.faces)addRoofTriangle(a,b,c);
+   for(const [a,b,c] of roofGeometryPlan.gables){
+    triangle(vertices,colors,a,b,c,facade);
+    uvs.push(a[0]/4,a[1]/3.2,b[0]/4,b[1]/3.2,c[0]/4,c[1]/3.2);
+   }
+  }else try{
    const ring=outline.map(([x,z])=>new THREE.Vector2(x,z));
    for(const [a,b,c] of THREE.ShapeUtils.triangulateShape(ring,[])){
-    triangle(roofVertices,roofColors,[ring[a].x,top,ring[a].y],
-      [ring[c].x,top,ring[c].y],[ring[b].x,top,ring[b].y],roof);
-    roofUVs.push(ring[a].x/9,ring[a].y/9,
-      ring[c].x/9,ring[c].y/9,ring[b].x/9,ring[b].y/9);
+    addRoofTriangle([ring[a].x,top,ring[a].y],
+      [ring[c].x,top,ring[c].y],[ring[b].x,top,ring[b].y]);
    }
   }catch{ /* Invalid OSM polygon cannot be invented or autocorrected. */ }
  }
@@ -121,14 +148,27 @@ export function generateStreetFeatures(tile,surfaceHeight,{lowPower=false,qualit
   roofMesh.receiveShadow=true;
   group.add(roofMesh);
  }
+ if(architecturalTrim.length){
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(architecturalTrim,3));
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(architecturalTrimColors,3));
+  geo.computeVertexNormals();
+  const mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({
+    vertexColors:true,side:THREE.DoubleSide,roughness:.89,metalness:.01
+  }));
+  mesh.name='Approximate architectural lintels and window sills';group.add(mesh);
+ }
  if(windows.length){
   const geo=new THREE.BufferGeometry();
   geo.setAttribute('position',new THREE.Float32BufferAttribute(windows,3));
   geo.setAttribute('color',new THREE.Float32BufferAttribute(windowColors,3));
-  group.add(new THREE.Mesh(geo,new THREE.MeshStandardMaterial({
+  const windowMesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({
     vertexColors:true,side:THREE.DoubleSide,roughness:.23,metalness:.24,
     emissive:0x253447,emissiveIntensity:.28
-  })));
+  }));
+  windowMesh.userData.osmWindowGlass=true;
+  windowMesh.name='OSM wall approximate window panes';
+  group.add(windowMesh);
  }
  // Tree positions are OSM natural=tree nodes. Crown silhouette, dimensions
  // and species are purely visual. Two instanced draws avoid thousands of meshes.
@@ -198,6 +238,12 @@ export function generateStreetFeatures(tile,surfaceHeight,{lowPower=false,qualit
    pivot.scale.set(1,1,1);pivot.updateMatrix();bulbs.setMatrixAt(i,pivot.matrix);
   }
   pole.instanceMatrix.needsUpdate=true;bulbs.instanceMatrix.needsUpdate=true;
+  bulbs.userData.osmStreetLamp=true;
+  // Positions correspond to mapped OSM lamp nodes; the post height is a
+  // visual approximation and must never be treated as surveyed infrastructure.
+  group.userData.osmLampSites=lampEntries.map(({x,z,base,item})=>({
+    id:item.id,x,y:base+4.5+(featureId(item.id)%10)*.15,z
+  }));
   group.add(pole,bulbs);
  }
  return group;
