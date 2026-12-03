@@ -1,7 +1,7 @@
 import * as THREE from '/vendor/three.module.js';
 import { buildDetailedCar, animateCarModel, makeRoadMaterial, drawRadar } from '/graphics.js';
 import { buildCityWorld, chooseGraphicsQuality } from '/city_world.js';
-import {attachOsmScene,acceptOsmTile,forgetOsmTiles,radarRoadSegments,updateOsmStreetLife,updateOsmLighting,nearbyOsmLampSites} from '/osm_world.js';
+import {attachOsmScene,acceptOsmTile,forgetOsmTiles,radarRoadSegments,updateOsmStreetLife,updateOsmLighting,nearbyOsmLampSites,osmCameraObstructionDistance,releaseOsmBvh} from '/osm_world.js';
 import {drawSofiaRadar} from '/sofia_radar.js';
 import { createCareerUI } from '/career.js';
 import { apiUrl, wsUrl, shareUrl, isNativeBuild } from '/runtime.js';
@@ -97,6 +97,7 @@ try {
 let socket, myId = null, room = null, latestCars = [], cameraMode = 0, tiltEnabled = false, tiltSteer = 0;
 let lastFrame = performance.now(), toastTimer, joinedFromUrl = false, scene, camera, renderer, roadClock = 0;
 let sunLight=null,visualProfile=null,spatialProbe=null,lastProbeAttemptAt=-100;
+let lastCameraObstacleAt=-100,cachedCameraObstacleDistance=null;
 const carMeshes = new Map();
 // Explicit visual opt-in: never download CDN assets merely by opening the game.
 const polyforkSkins=createPolyforkSkins(message=>{
@@ -617,6 +618,7 @@ function addTerrainFeature(i, angle, radius) {
   }
 }
 function clearOldScene() {
+  releaseOsmBvh();
   spatialProbe?.dispose();spatialProbe=null;
   if (!scene) return;
   for(const node of carMeshes.values())polyforkSkins.detach(node);
@@ -639,6 +641,7 @@ function environment(mapId = 'neon-harbor') {
   TRACK = nextTrack;
   renderedMapId = TRACK.id;
   lastSofiaLightAt=-100;lastSofiaReflectionMode='';streetLightPool=[];lastProbeAttemptAt=-100;
+  lastCameraObstacleAt=-100;cachedCameraObstacleDistance=null;
   document.body.classList.remove('biome-desert', 'biome-mountain', 'biome-industrial', 'biome-metro');
   document.body.classList.add('biome-' + TRACK.biome);
   scene = new THREE.Scene();
@@ -848,6 +851,21 @@ function frame(time) {
     desired.set(Math.cos(roadClock * .12) * 235, 95, Math.sin(roadClock * .12) * 165);
     focus.set(0, 10, 0);
   }
+  // Optional desktop-only BVH raycast against actual OSM facade geometry.
+  // This is a camera visual correction, never a server collision or fake road.
+  if(TRACK.realWorld&&self&&cameraMode!==2&&
+    ['high','ultra'].includes(visualProfile?.quality)&&
+    !matchMedia('(pointer:coarse)').matches){
+    if(roadClock-lastCameraObstacleAt>.09){
+      lastCameraObstacleAt=roadClock;
+      cachedCameraObstacleDistance=osmCameraObstructionDistance(focus,desired);
+    }
+    if(Number.isFinite(cachedCameraObstacleDistance)){
+      const offset=desired.clone().sub(focus),distance=offset.length();
+      if(distance>1.8)desired.copy(focus).addScaledVector(offset,
+        Math.min(1,cachedCameraObstacleDistance/distance));
+    }
+  }else cachedCameraObstacleDistance=null;
   // Follow fast vehicles and recover from late authoritative snapshots.
   // Avoid a long camera trail that makes the player car tiny in the distance.
   const cameraGap=camera.position.distanceTo(desired);
