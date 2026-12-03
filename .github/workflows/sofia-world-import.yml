@@ -1,0 +1,42 @@
+name: Import authentic Sofia 3D OSM districts
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/sofia-districts-real-3d-world
+    paths:
+      - .github/workflows/sofia-world-import.yml
+permissions:
+  contents: write
+jobs:
+  import-osm-sectors:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/sofia-districts-real-3d-world
+          persist-credentials: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Fetch and verify official real-world OSM features
+        run: node scripts/fetch_sofia_world.mjs
+      - name: Test full game and native browser packaging
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund
+          npm run check
+          npm test
+      - name: Commit only reviewed ODbL derivative data
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/sofia-osm.json data/sofia-lozenets-osm.json \
+            data/sofia-mladost-osm.json data/sofia-lyulin-osm.json
+          if git diff --cached --quiet; then
+            echo "Sofia world snapshot already matches reviewed source."
+            exit 0
+          fi
+          git commit -m "Update verified Sofia districts and real OSM building geometry (ODbL 1.0)"
+          git push origin HEAD:feature/sofia-districts-real-3d-world
