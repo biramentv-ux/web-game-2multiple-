@@ -4,9 +4,11 @@ const { CITY_GRAPH, CITY_ID, closestStreetPoint } = require('./city');
 const { safeMode } = require('./race_modes');
 const plovdiv = require('./plovdiv');
 const sofia = require('./sofia');
+const districts = require('./sofia_districts');
 const REAL_CITIES=Object.freeze({
   [plovdiv.MAP_ID]:plovdiv,
-  [sofia.MAP_ID]:sofia
+  [sofia.MAP_ID]:sofia,
+  ...districts.SOURCES
 });
 function realCity(id){return REAL_CITIES[id]||null;}
 
@@ -35,6 +37,24 @@ const MAPS = Object.freeze({
     id: 'alpine-pass', name: 'ALPINE PASS', subtitle: 'Планински проход', biome: 'mountain',
     rx: 195, rz: 116, width: 29, warp: .24, warp2: .09, lobes: 2, phase: 1.7,
     laps: 2, sky: 0x1b384d, ground: 0x2c4b4c, road: 0x37464c, accent: 0xb8e9ff, buildings: 100
+  }),
+  'sofia-lozenets-osm': Object.freeze({
+    id:'sofia-lozenets-osm',name:'SOFIA · LOZENETS',
+    subtitle:'Лозенец · OSM реални улици',biome:'sofia',rx:550,rz:490,width:10,
+    warp:0,warp2:0,lobes:0,phase:0,laps:1,sky:0x9caec2,
+    ground:0x536e60,road:0x303a44,accent:0xb1eb8d,buildings:0,osm:true
+  }),
+  'sofia-mladost-osm': Object.freeze({
+    id:'sofia-mladost-osm',name:'SOFIA · MLADOST',
+    subtitle:'Младост · OSM реални улици',biome:'sofia',rx:550,rz:490,width:10,
+    warp:0,warp2:0,lobes:0,phase:0,laps:1,sky:0x9caec2,
+    ground:0x536e60,road:0x303a44,accent:0xffc68a,buildings:0,osm:true
+  }),
+  'sofia-lyulin-osm': Object.freeze({
+    id:'sofia-lyulin-osm',name:'SOFIA · LYULIN',
+    subtitle:'Люлин · OSM реални улици',biome:'sofia',rx:550,rz:490,width:10,
+    warp:0,warp2:0,lobes:0,phase:0,laps:1,sky:0x9caec2,
+    ground:0x536e60,road:0x303a44,accent:0xa9d6ff,buildings:0,osm:true
   }),
   'sofia-osm': Object.freeze({
     id:'sofia-osm',name:'SOFIA · REAL STREETS',
