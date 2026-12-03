@@ -1,4 +1,4 @@
-import { cp, copyFile, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, copyFile, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
 
 // This script packages FIRST-PARTY web assets into a local native WebView.
@@ -13,6 +13,10 @@ if(!/^https:\/\/[a-z0-9.-]+(?::443)?$/i.test(server))
   throw new Error('DYRAK_PUBLIC_ORIGIN must be an HTTPS origin without path or credentials');
 await rm(output,{recursive:true,force:true});
 await mkdir(output,{recursive:true});
+// postinstall builds a self-contained BVH ESM bundle with 'three' external.
+// A native package must never silently omit an imported vendor resource.
+const bvhVendor=join(source,'vendor','three-mesh-bvh.module.js');
+if((await stat(bvhVendor)).size<1000)throw Error('Missing local BVH vendor bundle');
 await cp(source,output,{recursive:true,force:true});
 await mkdir(join(output,'vendor'),{recursive:true});
 for(const renderer of ['three.module.js','three.core.js']){
