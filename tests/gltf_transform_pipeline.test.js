@@ -52,7 +52,7 @@ test('real glTF Transform CLI optimizes a local GLB and stays decoder-free',asyn
 });
 test('offline optimizer never downloads resources or rewrites an existing model',async()=>{
  const script=await fs.readFile(path.join(root,'scripts','optimize_urban_glb.mjs'),'utf8');
- assert.match(script,/--compress','none'/);
+ assert.match(script,/--compress','false'/);
  assert.match(script,/--texture-compress','webp'/);
  assert.match(script,/Use \.glb files inside public\/assets\/urban only/);
  assert.match(script,/Output exists; choose a different filename/);
