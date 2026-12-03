@@ -2,10 +2,10 @@
 const fs=require('node:fs'),path=require('node:path'),zlib=require('node:zlib');
 const FILE=path.join(__dirname,'..','..','data','terrain','sofia_copdem_glo30.json.gz');
 let cached=null;
-function loadTerrain(file=FILE){
+function loadTerrain(file=FILE,city='Sofia'){
   if(!fs.existsSync(file))return null;
   const g=JSON.parse(zlib.gunzipSync(fs.readFileSync(file)));
-  if(g.schemaVersion!==1||g.city!=='Sofia'||g.kind!=='DSM'||
+  if(g.schemaVersion!==1||g.city!==city||g.kind!=='DSM'||
       g.horizontalCrs!=='EPSG:4326'||g.qa.validCoverage<.98)
     throw Error('DEM coverage or provenance QA failed');
   if(g.heights.length!==g.width*g.height)throw Error('DEM raster dimensions do not match samples');
