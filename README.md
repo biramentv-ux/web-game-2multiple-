@@ -150,3 +150,9 @@ For configuration, security boundaries, agent instrumentation, CI setup and curr
 The Plovdiv option is **unavailable until actual OSM data loads**. On a network/provider failure the UI disables it rather than inventing a street grid. The map exposes the derived road geometry through `GET /api/plovdiv`; data and derivative roads are made available under ODbL 1.0, with in-game **© OpenStreetMap contributors** credit. The current bounded pilot is not all of Plovdiv, satellite imagery, 3D terrain or live traffic.
 
 Development notes, licence and future milestones: [docs/PLOVDIV_OSM_PHYSICS_BG.md](docs/PLOVDIV_OSM_PHYSICS_BG.md).
+
+## v0.11: Sofia real streets, next to Plovdiv
+
+The new **СОФИЯ · РЕАЛНИ УЛИЦИ** option displays real connected street geometry from a reviewed OpenStreetMap snapshot for a **bounded central Sofia sector** (42.6896–42.6984°N / 23.3148–23.3292°E). Its independent `/api/sofia` route, authoritative road collision, 3D instanced road mesh and route radar **do not replace** the existing Plovdiv OSM snapshot. The route has four ordered checkpoints, for Sprint, Time Attack and Free Roam multiplayer (up to 10 players). No invented traffic in OSM modes. Buildings and trees are original procedural decoration, not survey-accurate models or road rules.
+
+The selected OSM geographic data (© OpenStreetMap contributors, ODbL 1.0) is distributed in `data/sofia-osm.json` and the public API when ready. The map is **not selectable** without verified original street data. Read [full Bulgarian documentation](docs/SOFIA_OSM_BG.md).
