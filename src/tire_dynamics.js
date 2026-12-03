@@ -12,6 +12,7 @@ const CORNER_STIFF_FRONT=71500,CORNER_STIFF_REAR=75500;
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const finite=(x,f=0)=>Number.isFinite(x)?x:f;
 function nonlinearForce(alpha,cornerStiffness,maxForce){
+  if(Math.abs(alpha)<1e-12)return 0;
   // Nonlinear saturating lateral response, monotonic up to tire grip.
   const raw=-cornerStiffness*Math.tanh(alpha*2.35)/2.35;
   return clamp(raw,-maxForce,maxForce);
