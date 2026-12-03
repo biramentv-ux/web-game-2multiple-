@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - feature/dyrak-sofia-osm-dynamics-v1
+      - feature/dyrak-sofia-real-osm-v1
 permissions:
   contents: read
 jobs:
