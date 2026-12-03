@@ -1,0 +1,84 @@
+name: Plovdiv Verified Geodata Import
+
+on:
+  push:
+    branches:
+      - feat/plovdiv-verified-osm-import-20261203
+    paths:
+      - '.github/workflows/plovdiv-geodata.yml'
+      - 'scripts/import_osm_pbf.cjs'
+      - 'scripts/import_osm_streetscape.cjs'
+      - 'scripts/import_copdem.mjs'
+      - 'scripts/qa_plovdiv_data.cjs'
+      - 'src/osm/road_network.js'
+      - 'src/osm/city_profiles.js'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Install pinned dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Fetch authentic source files (never commit raw archives)
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 --connect-timeout 20 --max-time 500 \
+            https://download.geofabrik.de/europe/bulgaria-latest.osm.pbf \
+            --output "$RUNNER_TEMP/bulgaria.osm.pbf"
+          curl --fail --location --retry 3 --connect-timeout 20 --max-time 500 \
+            https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N42_00_E024_00_DEM/Copernicus_DSM_COG_10_N42_00_E024_00_DEM.tif \
+            --output "$RUNNER_TEMP/plovdiv.tif"
+          test "$(stat -c%s "$RUNNER_TEMP/bulgaria.osm.pbf")" -gt 100000000
+          test "$(stat -c%s "$RUNNER_TEMP/plovdiv.tif")" -gt 200000
+          sha256sum "$RUNNER_TEMP/bulgaria.osm.pbf" "$RUNNER_TEMP/plovdiv.tif"
+      - name: Generate Plovdiv directed road graph and checksum shards
+        run: node scripts/import_osm_pbf.cjs "$RUNNER_TEMP/bulgaria.osm.pbf" data/osm/plovdiv/road_network.json.gz plovdiv
+      - name: Build Plovdiv authentic building, trees and paths pack
+        run: node scripts/import_osm_streetscape.cjs "$RUNNER_TEMP/bulgaria.osm.pbf" data/osm/plovdiv plovdiv
+      - name: Crop measured Copernicus GLO-30, no invented bridge clearance
+        run: node scripts/import_copdem.mjs "$RUNNER_TEMP/plovdiv.tif" data/terrain/plovdiv_copdem_glo30.json.gz plovdiv
+      - name: Strict independent Plovdiv QA
+        run: |
+          node scripts/qa_plovdiv_data.cjs --required
+          npm run check
+          npm test
+      - name: Publish verified derived data to this feature branch only
+        if: success() && github.ref == 'refs/heads/feat/plovdiv-verified-osm-import-20261203'
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/osm/plovdiv data/terrain/plovdiv_copdem_glo30.json.gz data/terrain/plovdiv_copdem_qa.json
+          if git diff --cached --quiet; then
+            echo "No changed Plovdiv geodata to publish"
+          else
+            git commit -m "data(plovdiv): verified real OSM roads, streetscape and Copernicus DEM"
+            git push origin HEAD:feat/plovdiv-verified-osm-import-20261203
+          fi
+      - name: Preserve build logs and verified outputs for independent review
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: plovdiv-geodata-qa
+          path: |
+            data/osm/plovdiv/qa_report.json
+            data/osm/plovdiv/streetscape_manifest.json
+            data/osm/plovdiv/shards/manifest.json
+            data/terrain/plovdiv_copdem_qa.json
+          if-no-files-found: warn
+          retention-days: 7
