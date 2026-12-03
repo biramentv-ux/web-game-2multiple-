@@ -23,9 +23,9 @@ const digestHex=async buffer=>{
 
 export function verifyCarManifest(manifest){
   if(!manifest || manifest.id!==CAR_ID || manifest.license!=='CC-BY-4.0' ||
-    manifest.sourceGitBlob!=='391795d5e3f7daa5519ec2e077e8def16bcecdd7' ||
+    manifest.sourceGitBlob!=='c0f38c989a78cc4ba63253b5338705e0afb0142f' ||
     manifest.path!=='/assets/cars/CarConcept.glb' ||
-    manifest.bytes!==10267996 ||
+    manifest.bytes!==11778688 ||
     !/^[0-9a-f]{64}$/.test(manifest.sha256||'') ||
     manifest.author!=='Eric Chadwick' ||
     manifest.licenseUrl!=='https://creativecommons.org/licenses/by/4.0/' ||
