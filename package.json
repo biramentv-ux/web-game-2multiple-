@@ -17,7 +17,8 @@
     "mobile:add:android": "npm run mobile:bundle && npx cap add android",
     "mobile:sync": "npm run mobile:bundle && npx cap sync",
     "mobile:open:ios": "npx cap open ios",
-    "mobile:open:android": "npx cap open android"
+    "mobile:open:android": "npx cap open android",
+    "test:mobile-emulation": "playwright test -c playwright.mobile.config.cjs"
   },
   "dependencies": {
     "qrcode": "1.5.4",
@@ -28,6 +29,7 @@
     "@capacitor/core": "8.6.3",
     "@capacitor/cli": "8.6.3",
     "@capacitor/android": "8.6.3",
-    "@capacitor/ios": "8.6.3"
+    "@capacitor/ios": "8.6.3",
+    "@playwright/test": "1.65.2"
   }
 }
