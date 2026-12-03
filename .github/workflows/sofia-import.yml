@@ -1,0 +1,44 @@
+name: Import verified Sofia OSM streets
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/dyrak-sofia-osm-dynamics-v1
+    paths:
+      - .github/workflows/sofia-import.yml
+      - scripts/fetch_sofia_osm.mjs
+
+permissions:
+  contents: write
+
+jobs:
+  import-verified-streets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feature/dyrak-sofia-osm-dynamics-v1
+          persist-credentials: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Fetch genuine OSM data with fixed Sofia bounds
+        run: node scripts/fetch_sofia_osm.mjs
+      - name: Confirm deterministic QA using the actual OSM snapshot
+        run: |
+          npm install --ignore-scripts --no-audit --no-fund
+          npm run check
+          npm test
+      - name: Commit ODbL derivative road snapshot only
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/sofia-osm.json
+          if git diff --cached --quiet; then
+            echo "Same verified street graph already in Git."
+            exit 0
+          fi
+          git commit -m "Update verified Sofia OSM street snapshot (ODbL 1.0)"
+          git push origin HEAD:feature/dyrak-sofia-osm-dynamics-v1
