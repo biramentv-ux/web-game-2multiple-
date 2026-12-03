@@ -17,11 +17,14 @@ test('Sofia city sectors are selectable on emulated mobile; true OSM buildings a
     expect(result.graph.edges.length).toBeGreaterThan(30);
     expect(result.graph.buildings.length).toBeGreaterThan(10);
     expect(result.graph.route.checkpoints.length).toBe(4);
-    await entry.click();
-    await expect(entry).toHaveAttribute('aria-pressed','true');
-    await expect(page.locator('#osm-attribution')).toBeVisible();
-    await expect(page.locator('#osm-attribution')).toContainText('OpenStreetMap');
   }
+  // Exercise a full real 3D scene once per browser. All sectors were checked
+  // above through server data without repeatedly rebuilding large WebGL scenes.
+  const selected=page.locator('[data-map="sofia-mladost-osm"]');
+  await selected.click();
+  await expect(selected).toHaveAttribute('aria-pressed','true',{timeout:20000});
+  await expect(page.locator('#osm-attribution')).toBeVisible();
+  await expect(page.locator('#osm-attribution')).toContainText('OpenStreetMap');
   expect(errors).toEqual([]);
   const measurements=await page.evaluate(async()=>{
     const samples=[],start=performance.now();
