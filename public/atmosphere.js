@@ -32,7 +32,7 @@ export function skyPalette(hour,weather){
   sky.lerp(new THREE.Color(0x263344),overcast);
   return {sky,solar,day,twilight,overcast};
 }
-export function createAtmosphere(scene,hemisphere,sun,quality='medium'){
+export function createAtmosphere(scene,hemisphere,sun,quality='medium',{realCity=false}={}){
   const count=quality==='low'?80:quality==='medium'?180:320;
   const positions=new Float32Array(count*3);
   for(let i=0;i<count;i++){
@@ -60,8 +60,12 @@ export function createAtmosphere(scene,hemisphere,sun,quality='medium'){
     scene.background.copy(palette.sky);
     if(scene.fog){
       scene.fog.color.copy(palette.sky);
-      scene.fog.density=env.weather==='fog'?.008:
-        env.weather==='rain'?.0038:env.weather==='snow'?.0045:.0018;
+      // Sofia is measured in world meters: avoid 100 m arcade visibility cutoff.
+      scene.fog.density=realCity?
+        (env.weather==='fog'?.0018:env.weather==='rain'?.00052:
+         env.weather==='snow'?.00075:.00014):
+        (env.weather==='fog'?.008:env.weather==='rain'?.0038:
+         env.weather==='snow'?.0045:.0018);
     }
     const a=((env.hour-6)/24)*TAU;
     sun.position.set(Math.cos(a)*200,Math.max(-80,palette.solar*260),-80);

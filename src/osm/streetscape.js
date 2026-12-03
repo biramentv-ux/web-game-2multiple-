@@ -42,6 +42,7 @@ function tile(id,{roadSourceSha,roadGraphSha}){
  if(sha(bytes)!==entry.sha256)throw Error('OSM streetscape cell checksum mismatch');
  const data=JSON.parse(zlib.gunzipSync(bytes));
  if(!Array.isArray(data.buildings)||!Array.isArray(data.trees)||
+    !Array.isArray(data.lamps)||data.lamps.length!==entry.lamps||
     data.buildings.length!==entry.buildings||data.trees.length!==entry.trees)
    throw Error('OSM streetscape cell counts mismatch');
  return data;

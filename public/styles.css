@@ -287,3 +287,58 @@
  .hud-top .hud-time{margin-left:auto}
  .misc-controls .mini-control{padding:5px 8px;min-height:29px}
 }
+
+/* Desktop input layer v0.11: no tablet pedals over the PC scene. */
+.keyboard-settings-toggle{
+ display:inline-flex;align-items:center;justify-content:center;min-height:39px;
+ width:100%;margin:10px 0 0;padding:8px 13px;border:1px solid #86dfe7a1;
+ color:#c7f5fc;background:#0b293bd9;letter-spacing:1.2px;font:800 13px Rajdhani,system-ui;
+}
+.keyboard-settings-toggle:hover{background:#123d4c}
+.keyboard-panel{position:fixed;inset:0;z-index:90;pointer-events:auto;
+ background:#04101ae9;display:grid;place-items:center;overflow:auto;padding:20px;
+ backdrop-filter:blur(12px)}
+.keyboard-card{width:min(580px,95vw);max-height:92dvh;overflow-y:auto;
+ padding:clamp(16px,3vw,30px);border:1px solid #5ec0c8b2;border-top:3px solid var(--cyan);
+ color:#f2fbff;background:linear-gradient(155deg,#15283ceF,#060f1cf6);box-shadow:0 20px 70px #000b}
+.keyboard-card-heading{display:flex;align-items:start;justify-content:space-between;gap:12px}
+.keyboard-card-heading small{font-size:10px;letter-spacing:2px;color:var(--cyan)}
+.keyboard-card-heading h2{font-size:clamp(27px,4vw,47px);line-height:1;margin:7px 0 13px}
+.keyboard-card-heading>button{padding:7px 13px;min-height:40px;background:#1a293a;
+ color:white;border:1px solid #a4d3e77a;font-size:19px}
+.keyboard-card>p{margin:2px 0 13px;color:#c1d9e7;line-height:1.4;font-size:13px}
+.keyboard-bindings{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.keyboard-row{display:flex;align-items:center;justify-content:space-between;gap:9px;
+ padding:7px 9px;border:1px solid #5d8a9966;background:#061a2cbb;min-height:46px}
+.keyboard-row span{font-size:12px;font-weight:800;letter-spacing:.5px}
+.keyboard-row button{min-width:85px;min-height:32px;padding:5px 10px;
+ background:#173347;color:#e8f9ff;border:1px solid #6cbbd0;
+ font:900 15px Rajdhani,system-ui;letter-spacing:1px}
+.keyboard-row button.listening{background:#6beef2;color:#04111f;
+ animation:keypulse 1s linear infinite}
+@keyframes keypulse{50%{filter:brightness(.7)}}
+.keyboard-tip{margin-top:14px!important;font-size:12px!important}
+.keyboard-actions{display:flex;justify-content:space-between;gap:10px;margin-top:12px}
+.keyboard-actions button{padding:11px 16px;min-height:42px;border:1px solid #78c0d0;
+ color:white;background:#19384b;font-weight:800}
+#keyboard-done{background:var(--cyan);color:#082232;border:0}
+.desktop-hints{position:absolute;z-index:12;pointer-events:none;
+ top:calc(76px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);
+ padding:7px 15px;border:1px solid #c8e7f442;color:#c9e6f4;
+ background:#061723c4;backdrop-filter:blur(7px);font:700 12px Rajdhani,system-ui;
+ white-space:nowrap;letter-spacing:.6px;max-width:95vw}
+.desktop-hints b{color:#f9d996;letter-spacing:1.5px}
+@media (pointer:fine) and (min-width:840px){
+ .controls{display:none!important}
+ .desktop-hints:not(.hidden){display:block}
+ #sofia-attribution{bottom:8px!important;top:auto!important}
+}
+@media (pointer:coarse),(max-width:839px){
+ .desktop-hints,.keyboard-settings-toggle{display:none!important}
+}
+@media(max-width:600px){
+ .keyboard-bindings{grid-template-columns:1fr}
+ .keyboard-panel{padding:6px}
+ .keyboard-card{max-height:98dvh}
+}
+@media(prefers-reduced-motion:reduce){.keyboard-row button.listening{animation:none}}
