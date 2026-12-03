@@ -438,3 +438,25 @@
   .garage-preview figcaption{font-size:9px}
   .hud-car-art{width:76px;height:34px}
 }
+/* Offline AI-ready SVG emblems; only vetted same-origin assets can be shown. */
+.vector-garage{margin:12px 0;padding:13px;border:1px solid rgba(0,229,255,.32);
+ background:linear-gradient(135deg,rgba(8,26,38,.96),rgba(7,17,29,.92));border-radius:11px}
+.vector-garage-heading{font:800 13px Rajdhani,system-ui,sans-serif;
+ letter-spacing:.11em;color:#72e8fb;margin-bottom:8px}
+.vector-garage-row{display:flex;align-items:center;gap:12px}
+#vector-badge-preview{flex:0 0 54px;width:54px;height:54px;object-fit:contain;
+ border-radius:10px;border:1px solid rgba(127,221,255,.3);padding:3px;
+ background:#102332}
+#vector-badge-preview[hidden]{display:none}
+.vector-garage-options{flex:1;min-width:0}
+.vector-garage-options label{display:block;color:#b8d7e5;font-size:12px;font-weight:700}
+#vector-badge{display:block;width:100%;margin-top:5px;min-height:44px;
+ border:1px solid #47738a;border-radius:8px;background:#0c1e2d;color:#eef8fc;
+ padding:8px 10px;font-size:14px}
+.vector-garage small{display:block;margin-top:6px;color:#a6bbc8;
+ font-size:11px;line-height:1.35;overflow-wrap:anywhere}
+
+.vector-hud-icon{width:44px;height:44px;min-width:44px;object-fit:contain;
+ filter:drop-shadow(0 0 6px rgba(0,229,255,.35));pointer-events:none}
+.vector-hud-icon[hidden]{display:none}
+@media (max-width:640px){.vector-hud-icon{width:30px;height:30px;min-width:30px}}

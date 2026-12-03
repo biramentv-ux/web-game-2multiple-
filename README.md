@@ -69,6 +69,20 @@ BVH за София/Пловдив, Yuka OSM трафик с 6 m дистанц�
 npm run geo:city:features:qa. Пълна документация:
 docs/SOFIA_PLOVDIV_OSM_CITY_DETAILS_BG.md.
 
+## Dyrak Vector Garage · Unlimited-SVG (опционална локална AI интеграция)
+
+Добавен е изолиран pipeline за предварително преобразуване на **собствени изображения** в
+безопасни SVG емблеми за гаража и HUD с [Baidu Unlimited-SVG](https://github.com/baidu/Unlimited-SVG)
+(MIT код, pinned upstream SHA `7dca319d1a34bf09476d76dbb88163508fcc9793`).
+Клиентът никога не изпълнява AI модела, не качва снимки и не зарежда remote SVG.
+
+- `npm run svg:import -- --input ./output.svg --id my-emblem --title "My Emblem" --credit "Original owner" --confirm-rights`
+- `npm run svg:verify` проверява XML allowlist и SHA-256 на всички векторни файлове.
+- `npm run svg:qa` тества отхвърлянето на scripts/foreignObject/external URLs и GUI интеграцията.
+- `npm run svg:run-model -- ...` e **изрично opt-in**, само за локален Linux/CUDA инсталационен процес. По подразбиране не изтегля моделни тежести.
+- Първата `racing-crest.svg` е оригинална примерна емблема, **не е AI-генерирана**.
+- Подробности, командите, лицензите и ограниченията: [Unlimited-SVG Vector Garage](docs/UNLIMITED_SVG_VECTOR_GARAGE_BG.md).
+
 ## Google Maps 3D · изолиран визуален преглед
 
 В началния екран има отделен Google Maps JavaScript 3D преглед за София и
