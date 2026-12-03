@@ -88,6 +88,8 @@ function publicPlayer(p) {
     lateralG:Number((p.lateralG||0).toFixed(2)),
     tireSlipFront:Number((p.tireSlipFront||0).toFixed(3)),
     tireSlipRear:Number((p.tireSlipRear||0).toFixed(3)),
+    streetName:p.mapId==='plovdiv-osm' ?
+      String(plovdiv.closestRoad(p.x,p.z).name||'').slice(0,70):'',
     ...publicSuspension(p)
   };
 }
