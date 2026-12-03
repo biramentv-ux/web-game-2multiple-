@@ -1,0 +1,25 @@
+name: Live v0.13 city gameplay smoke
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/dyrak-osm-city-simulation-v013
+    paths:
+      - .github/workflows/city-v013-live-smoke.yml
+      - scripts/smoke_city_live.mjs
+permissions:
+  contents: read
+jobs:
+  verify-live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --ignore-scripts --no-audit --no-fund
+      - name: Confirm live OSM street/3D building source and connected WebSocket street AI
+        env:
+          DYRAK_CITY_PREVIEW_URL: https://dyrak-racing-city-sim-preview.onrender.com
+        run: node scripts/smoke_city_live.mjs
