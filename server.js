@@ -20,6 +20,7 @@ const { MODES, modeInfo, advanceRace, resultOrder, checkpointGoal } = require('.
 const plovdiv=require('./src/plovdiv');
 const sofia=require('./src/sofia');
 const sofiaDistricts=require('./src/sofia_districts');
+const worldTopology=require('./src/osm_world_links');
 const OSM_CITIES=Object.freeze({
   'plovdiv-osm':plovdiv,
   'sofia-osm':sofia,
@@ -148,6 +149,11 @@ const server = http.createServer(async (req, res) => {
   try { url = new URL(req.url, 'http://localhost'); }
   catch { return json(res, 400, { error: 'Bad URL' }); }
   if (url.pathname === '/api/health') return json(res, 200, { ok: true, rooms: rooms.size }, req);
+  if(url.pathname==='/api/world/sectors'){
+    return json(res,200,worldTopology.manifest({
+      'sofia-osm':sofia,...sofiaDistricts.SOURCES
+    }),req);
+  }
   if (url.pathname === '/api/atmosphere') return json(res,200,{
     weather:Object.values(WEATHER),times:Object.keys(DAY_TIMES),
     sync:'authoritative-server',render:'original-threejs-compatible'
