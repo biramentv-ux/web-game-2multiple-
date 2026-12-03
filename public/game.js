@@ -783,6 +783,11 @@ function frame(time) {
   renderCars(dt);
   if (++radarTick % 4 === 0) drawRadar($('radar'), TRACK, latestCars, latestNPCs, myId, TRACK.osm?realCityGraphs[TRACK.id]:cityGraph);
   const self = carMeshes.get(myId);
+  // Only render nearby OSM building chunks; all true polygons remain active
+  // on the server for collisions regardless of the phone's graphics level.
+  if(scene?.children&&self)
+    for(const child of scene.children)
+      child.userData?.updateVisibility?.(self.position.x,self.position.z);
   const desired = new THREE.Vector3();
   const focus = new THREE.Vector3();
   if (self && room && ['racing', 'countdown', 'finished'].includes(room.status)) {
