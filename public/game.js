@@ -116,6 +116,7 @@ try {
 
 let socket, myId = null, room = null, latestCars = [], cameraMode = 0, tiltEnabled = false, tiltSteer = 0;
 let lastFrame = performance.now(), toastTimer, joinedFromUrl = false, scene, camera, renderer, roadClock = 0;
+let lastSimServerTime=Date.now(),lastSimPerf=performance.now();
 const carMeshes = new Map();
 // Explicit visual opt-in: never download CDN assets merely by opening the game.
 const polyforkSkins=createPolyforkSkins(message=>{
@@ -304,6 +305,7 @@ function connect() {
       }
       latestCars=data.cars||[];
       latestNPCs=data.npcs||[];
+      if(Number.isFinite(data.at)){lastSimServerTime=data.at;lastSimPerf=performance.now();}
       lastSnapshotAt=performance.now();
       refreshHud();
     }else if(data.type==='career_reward'){
@@ -368,6 +370,11 @@ function refreshHud() {
   $('street-name').textContent=getMap(room?.mapId).osm?
     ('📍 '+(self.streetName||'Улица от OSM')):'';
   $('lateral-force').textContent='LAT '+(Number(self.lateralG)||0).toFixed(2)+' g';
+  $('signal-status').textContent=getMap(room?.mapId).osm?
+    (self.signalAspect==='red'?'🚦 ЧЕРВЕНО':
+     self.signalAspect==='green'?'🚦 ЗЕЛЕНО':'🚦 УЛИЧНО ДВИЖЕНИЕ')+
+    ' · НАРУШЕНИЯ '+(self.signalViolations||0)+
+    ' · ПЪТ '+(Number(self.roadY)||0).toFixed(1)+' м':'';
   const weatherName={clear:'☀️ ЯСНО',rain:'🌧️ ДЪЖД',fog:'🌫️ МЪГЛА',snow:'❄️ СНЯГ'};
   const timeName={dawn:'ИЗГРЕВ',day:'ДЕН',dusk:'ЗАЛЕЗ',night:'НОЩ'};
   $('weather-hud').textContent=
@@ -761,7 +768,7 @@ function frame(time) {
     // Signals change in a deterministic 12-second visual cycle. They are
     // informative environment props, not yet traffic-law enforcement.
     for(const child of scene.children)
-      child.userData?.updateTrafficLights?.(Date.now());
+      child.userData?.updateTrafficLights?.(lastSimServerTime+performance.now()-lastSimPerf);
   }
   if(atmosphereFx){
     const hour=progressedHour(latestAtmosphere,performance.now()-lastAtmosphereAt);
