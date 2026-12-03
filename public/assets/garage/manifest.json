@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "vehicles": {
+    "street-fox": {
+      "src": "assets/garage/street-fox.svg",
+      "sha256": "c0329652bdf810e43722536d1664b7bc854b45985ee45757ee4e39c6a734c510"
+    },
+    "iron-v8": {
+      "src": "assets/garage/iron-v8.svg",
+      "sha256": "949d70c7194c4c5a792265df3406434f80217bf46da4cfa6adbd94f8951de66f"
+    },
+    "aero-r": {
+      "src": "assets/garage/aero-r.svg",
+      "sha256": "9ad5f7998365778b33442c848f6622181bd60364095a3f21d36bf939ae8f01c4"
+    }
+  }
+}

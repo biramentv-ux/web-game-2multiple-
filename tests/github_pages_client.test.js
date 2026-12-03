@@ -71,6 +71,16 @@ test('Pages export rebases JS imports, HTML links, PWA shell, source-pinned GLB 
   assert.equal(pwa.scope,PAGES_BASE);assert.equal(pwa.start_url,PAGES_BASE);
   assert.equal(pwa.id,PAGES_BASE);
   assert.equal(pwa.icons[0].src,PAGES_BASE+'icon.svg');
+  const garage=JSON.parse(await fs.readFile(path.join(out,'assets','garage','manifest.json'),'utf8'));
+  for(const id of ['street-fox','iron-v8','aero-r']){
+   assert.equal(garage.vehicles[id].src,'assets/garage/'+id+'.svg');
+   const art=await fs.readFile(path.join(out,'assets','garage',id+'.svg'),'utf8');
+   assert.match(art,/^<svg /);
+  }
+  assert.match(await fs.readFile(path.join(out,'career.js'),'utf8'),
+    /from '\/web-game-2multiple-\/garage_art\.js'/);
+  assert.match(await fs.readFile(path.join(out,'garage_art.js'),'utf8'),
+    /assets\/garage\/manifest\.json/);
   const concept=JSON.parse(await fs.readFile(path.join(out,'assets','cars','carconcept-manifest.json'),'utf8'));
   assert.equal(concept.path,PAGES_BASE+'assets/cars/CarConcept.glb');
   assert.equal(concept.sha256,'c272098089d78c5cd9fd9f24ff50ee8acf8d932c55f2d55fc10adb6c8998966b');
