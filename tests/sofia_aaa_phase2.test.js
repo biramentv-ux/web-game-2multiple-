@@ -81,6 +81,8 @@ test('tagged roof 3D geometry, facade trim and lamp lighting are separate visual
   'const facadeMaterial=()=>new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide});const roofMaterial=facadeMaterial;');
  street=street.replace("import {roofPlan} from '/sofia_roof_shapes.js';",
   'const roofPlan=globalThis.__SOFIA_TEST_ROOF_PLAN;');
+ street=street.replace("import {buildingColors} from '/sofia_building_colors.js';",
+  'const buildingColors=(b,f,r)=>({facade:f,roof:r});');
  globalThis.__SOFIA_TEST_THREE=THREE;
  globalThis.__SOFIA_TEST_ROOF_PLAN=(await roof()).roofPlan;
  const {generateStreetFeatures}=await fromText(street);

@@ -15,6 +15,9 @@ async function asModule(name,{withThree=false,withFacade=false}={}){
   'const facadeMaterial=()=>new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide});'+
   'const roofMaterial=facadeMaterial;');
  source=source.replace(
+  "import {buildingColors} from '/sofia_building_colors.js';",
+  'const buildingColors=(b,f,r)=>({facade:f,roof:r});');
+ source=source.replace(
   "import {roofPlan} from '/sofia_roof_shapes.js';",
   'const roofPlan=(outline,base,height)=>({shape:"flat",wallTops:outline.map(()=>base+height),faces:[],gables:[]});');
  globalThis.__DYRAK_THREE=THREE;

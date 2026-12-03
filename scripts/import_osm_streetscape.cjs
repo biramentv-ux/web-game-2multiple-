@@ -6,6 +6,7 @@ const fs=require('node:fs'),path=require('node:path');
 const crypto=require('node:crypto'),zlib=require('node:zlib');
 const Parser=require('osm-pbf-parser');
 const {project,key}=require('../src/osm/road_network');
+const {appearanceTags}=require('../src/osm/architecture_tags');
 const input=process.argv[2],outDir=process.argv[3]||
   path.join(__dirname,'..','data','osm','sofia');
 if(!input||!fs.existsSync(input))throw Error('Usage: node scripts/import_osm_streetscape.cjs Bulgaria.osm.pbf [outputDir]');
@@ -15,7 +16,7 @@ const graph=JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(outDir,'road_ne
 if(graph.source?.license!=='ODbL-1.0')throw Error('OSM graph provenance missing');
 const digest=crypto.createHash('sha256');
 const points=new Map(),cells=new Map();
-const stats={buildings:0,trees:0,lamps:0,footwaySegments:0,taggedRoofs:0,
+const stats={buildings:0,trees:0,lamps:0,footwaySegments:0,taggedRoofs:0,taggedAppearance:0,
  skippedOpen:0,skippedUnsupported:0,skippedMissing:0,skippedSmall:0};
 const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
 const normId=v=>String(v?.ref===undefined?v:v.ref);
@@ -103,6 +104,8 @@ source.pipe(new Parser()).on('data',batch=>{
       building.roof={shape:roofShape,height:Number.isFinite(parsed)&&parsed>=.3&&parsed<=15?parsed:null};
       stats.taggedRoofs++;
     }
+    const appearance=appearanceTags(tags);
+    if(appearance){building.appearance=appearance;stats.taggedAppearance++;}
     cell(key(cx,cz)).buildings.push(building);stats.buildings++;
   }
  }

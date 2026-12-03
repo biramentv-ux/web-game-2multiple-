@@ -15,6 +15,7 @@ import { createAtmosphere, readAtmosphere, progressedHour } from '/atmosphere.js
 import { createPolyforkSkins } from '/polyfork.js';
 import {qualityParameters,applyRendererQuality,setupSunShadow,updateSunShadow,createHorizonReflection} from '/sofia_materials.js';
 import {lightingState} from '/sofia_lighting.js';
+import {createSpatialReflectionProbe} from '/sofia_spatial_reflections.js';
 
 const $ = id => document.getElementById(id);
 const TAU = Math.PI * 2;
@@ -95,7 +96,7 @@ try {
 
 let socket, myId = null, room = null, latestCars = [], cameraMode = 0, tiltEnabled = false, tiltSteer = 0;
 let lastFrame = performance.now(), toastTimer, joinedFromUrl = false, scene, camera, renderer, roadClock = 0;
-let sunLight=null,visualProfile=null;
+let sunLight=null,visualProfile=null,spatialProbe=null,lastProbeAttemptAt=-100;
 const carMeshes = new Map();
 // Explicit visual opt-in: never download CDN assets merely by opening the game.
 const polyforkSkins=createPolyforkSkins(message=>{
@@ -615,6 +616,7 @@ function addTerrainFeature(i, angle, radius) {
   }
 }
 function clearOldScene() {
+  spatialProbe?.dispose();spatialProbe=null;
   if (!scene) return;
   for(const node of carMeshes.values())polyforkSkins.detach(node);
   scene.traverse(object => {
@@ -635,7 +637,7 @@ function environment(mapId = 'neon-harbor') {
   clearOldScene();
   TRACK = nextTrack;
   renderedMapId = TRACK.id;
-  lastSofiaLightAt=-100;lastSofiaReflectionMode='';streetLightPool=[];
+  lastSofiaLightAt=-100;lastSofiaReflectionMode='';streetLightPool=[];lastProbeAttemptAt=-100;
   document.body.classList.remove('biome-desert', 'biome-mountain', 'biome-industrial', 'biome-metro');
   document.body.classList.add('biome-' + TRACK.biome);
   scene = new THREE.Scene();
@@ -670,6 +672,8 @@ function environment(mapId = 'neon-harbor') {
     scene.fog=new THREE.FogExp2(TRACK.sky,.00025);
     // Only measured DSM cells become ground in the real-world preview.
     attachOsmScene(scene,{quality:visualProfile.quality});
+    // Capture scene-aware reflections only on capable desktop profiles.
+    spatialProbe=createSpatialReflectionProbe({quality:visualProfile.quality,mobile:isTouch});
     // Limited real-OSM streetlamp lights. No lights on unmapped lamp positions.
     if(!isTouch&&['high','ultra'].includes(visualProfile.quality)){
       const count=visualProfile.quality==='ultra'?5:3;
@@ -869,6 +873,7 @@ function frame(time) {
     if(scene.environment&&['high','ultra'].includes(visualProfile.quality)){
       if(lastSofiaReflectionMode!==lighting.reflectionMode){
         scene.environment=createHorizonReflection(lighting.reflectionMode);
+        spatialProbe?.invalidate?.();
         lastSofiaReflectionMode=lighting.reflectionMode;
       }
       scene.environmentIntensity=lighting.environmentIntensity;
@@ -884,6 +889,16 @@ function frame(time) {
     const hour=progressedHour(latestAtmosphere,performance.now()-lastAtmosphereAt);
     const night=hour<6.5||hour>19.5?1:hour<7.5||hour>18?0.48:0;
     for(const light of self.userData.headlights)light.intensity=night*28;
+  }
+  if(TRACK.realWorld&&self&&spatialProbe?.enabled&&
+    roadClock-lastProbeAttemptAt>.55){
+    lastProbeAttemptAt=roadClock;
+    const gate=pacing.snapshot();
+    const fallback=createHorizonReflection(lastSofiaReflectionMode||'day');
+    const updated=spatialProbe.update({renderer,scene,position:self.position,
+      nowSeconds:roadClock,baselineTexture:fallback,p95:gate.p95,exclude:[self]});
+    if(!updated)spatialProbe.restore(scene,fallback);
+    if(location.hostname==='127.0.0.1')window.__dyrakReflectionQA=spatialProbe.stats();
   }
   renderer.render(scene, camera);
   requestAnimationFrame(frame);
