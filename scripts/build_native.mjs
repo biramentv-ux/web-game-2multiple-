@@ -17,6 +17,8 @@ await mkdir(output,{recursive:true});
 // A native package must never silently omit an imported vendor resource.
 const bvhVendor=join(source,'vendor','three-mesh-bvh.module.js');
 if((await stat(bvhVendor)).size<1000)throw Error('Missing local BVH vendor bundle');
+if((await stat(join(source,'vendor','postprocessing.module.js'))).size<5000)
+ throw Error('Missing bundled Postprocessing shader module');
 await cp(source,output,{recursive:true,force:true});
 await mkdir(join(output,'vendor'),{recursive:true});
 for(const renderer of ['three.module.js','three.core.js']){
