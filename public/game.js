@@ -16,7 +16,7 @@ const FALLBACK_TRACK = { id: 'neon-harbor', name: 'NEON HARBOR', subtitle: 'Но
   rx: 148, rz: 102, width: 30, warp: .08, warp2: .04, lobes: 3, phase: .4, laps: 2,
   sky: 0x0b1725, ground: 0x182832, road: 0x273440, accent: 0x00e5ff, buildings: 145 };
 const mapCatalog = { [FALLBACK_TRACK.id]: FALLBACK_TRACK };
-let cityGraph = null, plovdivGraph = null;
+let cityGraph = null, realCityGraphs=Object.create(null);
 let TRACK = FALLBACK_TRACK, selectedMapId = FALLBACK_TRACK.id, renderedMapId = '';
 let latestNPCs = [];
 let atmosphereFx=null,latestAtmosphere=readAtmosphere({}),lastAtmosphereAt=performance.now();
@@ -39,28 +39,34 @@ async function loadMaps() {
   if (!Array.isArray(data.maps) || data.maps.length < 4) throw new Error('Missing map configs');
   for (const item of data.maps) mapCatalog[item.id] = item;
   if (data.cityGraph && data.cityGraph.mapId === 'metro-core') cityGraph = data.cityGraph;
-  void loadPlovdiv();
+  void loadRealCity('plovdiv');
+  void loadRealCity('sofia');
 }
-async function loadPlovdiv() {
-  const button=document.querySelector('[data-map="plovdiv-osm"]');
-  const status=$('plovdiv-status');
+async function loadRealCity(city) {
+  const id=city+'-osm', button=document.querySelector('[data-map="'+id+'"]');
+  const status=$(city+'-status');
+  if(!button || !status)return;
   try {
     status.textContent='Изтегляне на действителните улични отсечки...';
-    const response=await fetch(apiUrl('/api/plovdiv'),{cache:'no-store'});
+    const response=await fetch(apiUrl('/api/'+city),{cache:'no-store'});
     if(!response.ok)throw Error('OSM API HTTP '+response.status);
     const payload=await response.json();
-    if(payload.graph?.mapId!=='plovdiv-osm'||payload.graph.edges?.length<20)
+    if(payload.graph?.mapId!==id||payload.graph.edges?.length<20||
+      payload.graph.route?.checkpoints?.length!==4||!payload.map?.osm)
       throw Error('OSM route unavailable');
-    plovdivGraph=payload.graph;
-    mapCatalog['plovdiv-osm']=payload.map;
+    realCityGraphs[id]=payload.graph;
+    mapCatalog[id]=payload.map;
     button.disabled=false;
-    status.textContent='Реални улици · '+plovdivGraph.edges.length+
-      ' отсечки · Sprint '+Math.round(plovdivGraph.route.length)+' м';
-    if(room?.mapId==='plovdiv-osm')environment('plovdiv-osm');
+    status.textContent='Реални улици · '+payload.graph.edges.length+
+      ' отсечки · Sprint '+Math.round(payload.graph.route.length)+' м';
+    if(room?.mapId===id){
+      $('osm-attribution').classList.remove('hidden');
+      renderedMapId='';environment(id);
+    }
   }catch(error) {
     button.disabled=true;
     status.textContent='OSM временно недостъпен · презареди за нов опит';
-    console.warn('Plovdiv OSM not ready',String(error?.message||error));
+    console.warn(city+' OSM not ready',String(error?.message||error));
   }
 }
 function getMap(id) { return mapCatalog[id] || FALLBACK_TRACK; }
@@ -70,14 +76,14 @@ function playerOptions() {
 }
 function selectMap(id) {
   if (!Object.hasOwn(mapCatalog, id) && !document.querySelector('[data-map="' + id + '"]')) return;
-  if(id==='plovdiv-osm'&&!plovdivGraph){
-    toast('Пловдив не е зареден. Изчакай данните от OpenStreetMap.');return;
+  if(getMap(id).osm && !realCityGraphs[id]){
+    toast('Реалната карта още не е заредена от OpenStreetMap.');return;
   }
   selectedMapId = id;
-  if(id==='plovdiv-osm' &&
+  if(getMap(id).osm &&
     !['sprint','time-attack','explore'].includes($('race-mode').value))
     $('race-mode').value='sprint';
-  $('osm-attribution').classList.toggle('hidden',id!=='plovdiv-osm');
+  $('osm-attribution').classList.toggle('hidden',!getMap(id).osm);
 for (const button of document.querySelectorAll('[data-map]')) {
     const active = button.dataset.map === id;
     button.classList.toggle('selected', active);
@@ -273,8 +279,9 @@ function connect() {
       if(data.resumed)toast(settings.t('resumed'));
     }else if(data.type==='room'){
       room=data;
-      $('osm-attribution').classList.toggle('hidden',data.mapId!=='plovdiv-osm');
-      if(data.mapId==='plovdiv-osm'&&!plovdivGraph)void loadPlovdiv();
+      $('osm-attribution').classList.toggle('hidden',!getMap(data.mapId).osm);
+      if(getMap(data.mapId).osm && !realCityGraphs[data.mapId])
+        void loadRealCity(data.mapId.split('-')[0]);
       latestAtmosphere=readAtmosphere(data.atmosphere);
       lastAtmosphereAt=performance.now();
       if(renderedMapId!==data.mapId)environment(data.mapId);
@@ -347,8 +354,8 @@ function refreshHud() {
     drag:'500 метра',pursuit:'Измъкни се от полицията',explore:'Свободно шофиране'
   };
   $('race-objective').textContent='ЦЕЛ: '+(objectives[room?.mode]||'СЪСТЕЗАНИЕ');
-  $('street-name').textContent=room?.mapId==='plovdiv-osm'?
-    ('📍 '+(self.streetName||'Улица в Пловдив')):'';
+  $('street-name').textContent=getMap(room?.mapId).osm?
+    ('📍 '+(self.streetName||'Улица от OSM')):'';
   $('lateral-force').textContent='LAT '+(Number(self.lateralG)||0).toFixed(2)+' g';
   const weatherName={clear:'☀️ ЯСНО',rain:'🌧️ ДЪЖД',fog:'🌫️ МЪГЛА',snow:'❄️ СНЯГ'};
   const timeName={dawn:'ИЗГРЕВ',day:'ДЕН',dusk:'ЗАЛЕЗ',night:'НОЩ'};
@@ -622,7 +629,7 @@ function environment(mapId = 'neon-harbor') {
   clearOldScene();
   TRACK = nextTrack;
   renderedMapId = TRACK.id;
-  document.body.classList.remove('biome-desert', 'biome-mountain', 'biome-industrial', 'biome-metro', 'biome-plovdiv');
+  document.body.classList.remove('biome-desert', 'biome-mountain', 'biome-industrial', 'biome-metro', 'biome-plovdiv', 'biome-sofia');
   document.body.classList.add('biome-' + TRACK.biome);
   scene = new THREE.Scene();
   scene.background = new THREE.Color(TRACK.sky);
@@ -646,8 +653,8 @@ function environment(mapId = 'neon-harbor') {
     new THREE.MeshStandardMaterial({ color: TRACK.ground, roughness: 1 }), 0, -.16, 0));
   if(TRACK.osm){
     // All streets are original OSM geometry. Do not draw the fictional loop.
-    if(!buildPlovdivWorld(scene,plovdivGraph,chooseGraphicsQuality($('graphics').value)))
-      toast('Липсват проверени данни за улиците на Пловдив.');
+    if(!buildPlovdivWorld(scene,realCityGraphs[TRACK.id],chooseGraphicsQuality($('graphics').value)))
+      toast('Липсват проверени данни за реалните улици.');
   }else{
   scene.add(new THREE.Mesh(ringGeometry(TRACK.width), makeRoadMaterial(TRACK)));
   pathLine(-TRACK.width / 2 + 1.3, TRACK.accent, .9);
@@ -750,7 +757,7 @@ function frame(time) {
   }
   adaptive.frame(dt,time);
   renderCars(dt);
-  if (++radarTick % 4 === 0) drawRadar($('radar'), TRACK, latestCars, latestNPCs, myId, TRACK.osm?plovdivGraph:cityGraph);
+  if (++radarTick % 4 === 0) drawRadar($('radar'), TRACK, latestCars, latestNPCs, myId, TRACK.osm?realCityGraphs[TRACK.id]:cityGraph);
   const self = carMeshes.get(myId);
   const desired = new THREE.Vector3();
   const focus = new THREE.Vector3();

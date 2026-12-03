@@ -21,7 +21,8 @@ test('input controls cannot inject NaN, infinity or out-of-range values', () => 
     { throttle: 0, brake: 0, steer: 1, nitro: false, handbrake: true, focus: false });
 });
 test('map selectors, capacity, garage tuning and paint are validated', () => {
-  assert.equal(Object.keys(MAPS).length, 6);
+  assert.equal(Object.keys(MAPS).length, 7);
+  assert.ok(MAPS['sofia-osm'].osm,'Sofia must use actual external road geometry');
   assert.ok(MAPS['plovdiv-osm'].osm,'real OSM maps are distinct from procedural circuits');
   assert.equal(MIN_PLAYERS, 2);
   assert.equal(MAX_PLAYERS, 10);
