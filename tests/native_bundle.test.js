@@ -16,6 +16,8 @@ test('Capacitor wraps first-party local HTML, not a remote server.url production
     const file=path.join(root,'mobile','www','vendor','addons',addon);
     assert.ok(fs.statSync(file).size>500,'missing glTF addon '+addon);
   }
+  const post=fs.statSync(path.join(root,'mobile','www','vendor','postprocessing.module.js'));
+  assert.ok(post.size>5000,'bundled native postprocessing module missing');
   const bvh=fs.statSync(path.join(root,'mobile','www','vendor','three-mesh-bvh.module.js'));
   assert.ok(bvh.size>1000,'bundled native raycaster module missing');
   for(const renderer of ['three.module.js','three.core.js']){
