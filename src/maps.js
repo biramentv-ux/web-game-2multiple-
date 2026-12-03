@@ -3,6 +3,13 @@
 const { CITY_GRAPH, CITY_ID, closestStreetPoint } = require('./city');
 const { safeMode } = require('./race_modes');
 const plovdiv = require('./plovdiv');
+const sofia = require('./sofia');
+const REAL_CITIES=Object.freeze({
+  [plovdiv.MAP_ID]:plovdiv,
+  [sofia.MAP_ID]:sofia
+});
+function realCity(id){return REAL_CITIES[id]||null;}
+
 const TAU = Math.PI * 2;
 const MIN_PLAYERS = 2;
 const MAX_PLAYERS = 10;
@@ -28,6 +35,13 @@ const MAPS = Object.freeze({
     id: 'alpine-pass', name: 'ALPINE PASS', subtitle: 'Планински проход', biome: 'mountain',
     rx: 195, rz: 116, width: 29, warp: .24, warp2: .09, lobes: 2, phase: 1.7,
     laps: 2, sky: 0x1b384d, ground: 0x2c4b4c, road: 0x37464c, accent: 0xb8e9ff, buildings: 100
+  }),
+  'sofia-osm': Object.freeze({
+    id:'sofia-osm',name:'SOFIA · REAL STREETS',
+    subtitle:'Реални улици в централна София · © OpenStreetMap',
+    biome:'sofia',rx:550,rz:490,width:10,warp:0,warp2:0,
+    lobes:0,phase:0,laps:1,sky:0x9caec2,ground:0x536e60,
+    road:0x303a44,accent:0xe9c87a,buildings:0,osm:true
   }),
   'plovdiv-osm': Object.freeze({
     id:'plovdiv-osm',name:'PLOVDIV · REAL STREETS',
@@ -57,7 +71,11 @@ const PAINTS = Object.freeze({
 });
 function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
 function resolveMap(id) { return MAPS[id] || MAPS[DEFAULT_MAP_ID]; }
-function safeMapId(id) { return id === plovdiv.MAP_ID && !plovdiv.getGraph() ? DEFAULT_MAP_ID : Object.hasOwn(MAPS, id) ? id : DEFAULT_MAP_ID; }
+function safeMapId(id) {
+  if(!Object.hasOwn(MAPS,id))return DEFAULT_MAP_ID;
+  const source=realCity(id);
+  return source&&!source.getGraph()?DEFAULT_MAP_ID:id;
+}
 function safeCapacity(value) {
   const n = Number(value);
   return Number.isInteger(n) ? clamp(n, MIN_PLAYERS, MAX_PLAYERS) : MIN_PLAYERS;
@@ -83,7 +101,7 @@ function tangentOnTrack(map, angle) {
 }
 function spawnPosition(mapOrId, slot) {
   const map = typeof mapOrId === 'string' ? resolveMap(mapOrId) : mapOrId;
-  if(map.osm)return plovdiv.spawn(slot);
+  if(map.osm)return realCity(map.id).spawn(slot);
   const row = Math.floor(clamp(slot, 0, 9) / 2);
   const angle = Math.PI * 1.5 - .15 - row * .07;
   const center = pointOnTrack(map, angle);
@@ -106,7 +124,7 @@ function roadSamples(map) {
 }
 function nearestRoadPoint(mapOrId, x, z) {
   const map = typeof mapOrId === 'string' ? resolveMap(mapOrId) : mapOrId;
-  if(map.osm)return plovdiv.closestRoad(x,z);
+  if(map.osm)return realCity(map.id).closestRoad(x,z);
   let best = { distance: Infinity, x: 0, z: 0, progress: 0, width: map.width, kind: 'circuit' };
   const samples = roadSamples(map);
   let old = samples[0];
@@ -134,7 +152,7 @@ function distanceToRoad(mapOrId, x, z) {
 function checkpointPosition(mapOrId, checkpoint) {
   const map=typeof mapOrId==='string'?resolveMap(mapOrId):mapOrId;
   if(map.osm) {
-    const points=plovdiv.getGraph()?.route?.checkpoints;
+    const points=realCity(map.id)?.getGraph()?.route?.checkpoints;
     if(!points)throw Error('Real road graph unavailable');
     return points[Math.max(0,checkpoint%4)];
   }
@@ -143,7 +161,7 @@ function checkpointPosition(mapOrId, checkpoint) {
 }
 
 module.exports = {
-  MAPS, TUNINGS, PAINTS, CITY_GRAPH, DEFAULT_MAP_ID, MIN_PLAYERS, MAX_PLAYERS, CHECKPOINT_ANGLES,
+  MAPS, TUNINGS, PAINTS, CITY_GRAPH, realCity, DEFAULT_MAP_ID, MIN_PLAYERS, MAX_PLAYERS, CHECKPOINT_ANGLES,
   resolveMap, safeMapId, safeCapacity, safeTune, safePaint, safeMode,
   pointOnTrack, tangentOnTrack, spawnPosition, distanceToRoad, nearestRoadPoint, checkpointPosition
 };
