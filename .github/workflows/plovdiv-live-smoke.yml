@@ -1,0 +1,43 @@
+name: Live Plovdiv OSM map smoke
+# Independent, opt-in proof that the Render preview has real OpenStreetMap
+# streets (not just synthetic OSM fixtures in local unit tests).
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/dyrak-plovdiv-osm-dynamics-v1
+permissions:
+  contents: read
+jobs:
+  verify-live-osm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fetch publicly deployed health endpoint
+        run: |
+          set -euo pipefail
+          curl --fail-with-body --silent --show-error \
+            --connect-timeout 10 --max-time 50 --retry 2 --retry-delay 7 \
+            -o /tmp/health.json \
+            https://dyrak-racing-plovdiv-preview.onrender.com/api/health
+          node -e "const fs=require('fs');const d=JSON.parse(fs.readFileSync('/tmp/health.json'));if(d.ok!==true)process.exit(1);console.log('Server HTTP health: OK')"
+      - name: Fetch actual Plovdiv OSM streets from the deployed Render server
+        run: |
+          set -euo pipefail
+          curl --fail-with-body --silent --show-error \
+            --connect-timeout 10 --max-time 75 --retry 2 --retry-delay 12 \
+            -o /tmp/plovdiv.json \
+            https://dyrak-racing-plovdiv-preview.onrender.com/api/plovdiv
+          node <<'NODE'
+          const fs=require('node:fs');
+          const result=JSON.parse(fs.readFileSync('/tmp/plovdiv.json','utf8'));
+          const g=result.graph;
+          if(!result.ready||g?.mapId!=='plovdiv-osm'||g.edges?.length<20||
+             g.route?.checkpoints?.length!==4||g.license!=='ODbL-1.0'){
+            console.error('OSM_NOT_READY: the deployed map is not validated real-road data');
+            process.exit(1);
+          }
+          console.log('OSM_READY map='+g.mapId+
+            ' roadSegments='+g.edges.length+' nodes='+g.nodes.length+
+            ' routeMeters='+g.route.length+' source='+g.source);
+          NODE
