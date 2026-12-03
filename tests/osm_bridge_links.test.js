@@ -17,10 +17,12 @@ test('real tagged OSM bridge line matches only collinear road edges, not underpa
     graph.bridges[0].points[1]),0);
   assert.equal(tagBridgeEdges(graph),1,'matching is idempotent');
 });
-test('reviewed Mladost ODbL bridge segments are connected to real road edges',()=>{
+test('legacy Mladost OSM bridge ways are not falsely promoted into motor-road bridges',()=>{
   const graph=SOURCES['sofia-mladost-osm'].getGraph();
   assert.ok(graph,'must have verified Mladost OSM source');
   assert.ok(graph.bridges.length>=1);
-  assert.ok(graph.edges.some(e=>e.bridge),'bridge lines must be linked to drivable edges');
-  assert.ok(graph.edges.filter(e=>e.bridge).every(e=>e.layer>=1));
+  // Current OSM bridge lines are not co-linear with drivable road edges.
+  // Never invent a drivable flyover from an adjacent footbridge.
+  assert.equal(graph.edges.filter(e=>e.bridge).length,0);
+  assert.ok(graph.bridges.every(b=>b.points?.length>=2));
 });
