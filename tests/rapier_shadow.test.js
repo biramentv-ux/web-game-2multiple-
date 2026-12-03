@@ -1,0 +1,36 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const shadow=require('../src/osm/rapier_shadow');
+const root=path.join(__dirname,'..');
+test('real Rapier WASM detects overlap, height separation and removes room worlds',async()=>{
+ await shadow.init();
+ const room={code:'test-rapier'};
+ const first={id:'a',x:0,z:0,bodyY:.8,yaw:0,vx:4};
+ const second={id:'b',x:1,z:0,bodyY:.8,yaw:0,vx:-4};
+ const original=JSON.stringify([first,second]);
+ let audit=shadow.sample(room,[first,second]);
+ assert.deepEqual(audit.pairs,[['a','b']]);
+ assert.equal(JSON.stringify([first,second]),original,'shadow physics must never move players');
+ second.bodyY=7;
+ audit=shadow.sample(room,[first,second]);
+ assert.deepEqual(audit.pairs,[],'cars on different road elevations must not collide');
+ second.bodyY=.8;second.x=20;
+ audit=shadow.sample(room,[first,second]);
+ assert.deepEqual(audit.pairs,[],'separated cars must not overlap');
+ assert.equal(shadow.report().simulationChanged,false);
+ assert.equal(shadow.report().activeRooms>=1,true);
+ shadow.release(room);
+ assert.equal(shadow.report().activeRooms,0);
+});
+test('Rapier shadow QA is disabled by default and cannot change gameplay',()=>{
+ const script=fs.readFileSync(path.join(root,'server.js'),'utf8');
+ const physics=fs.readFileSync(path.join(root,'src','osm','physics6dof.js'),'utf8');
+ assert.match(script,/DYRAK_RAPIER_CONTACT_AUDIT==='1'/);
+ assert.match(script,/tick%12===0/);
+ assert.match(script,/RAPIER_SHADOW\.release\(room\)/);
+ assert.doesNotMatch(physics,/rapier_shadow|rapier3d/);
+ assert.ok(shadow.report().p95Ms===null||Number.isFinite(shadow.report().p95Ms));
+});
