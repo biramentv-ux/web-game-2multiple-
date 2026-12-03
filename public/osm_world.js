@@ -5,12 +5,14 @@ import {createPedestrianVisuals} from '/sofia_pedestrians.js';
 import {lightingState} from '/sofia_lighting.js';
 import {populateUrbanTile} from '/sofia_city_assets.js';
 import {cityDetailPolicy} from '/sofia_urban_policy.js';
+import {createSofiaBvh} from '/sofia_bvh.js';
 
 // Only original OSM segments are rendered. Elevations are Copernicus GLO-30
 // DSM previews, not engineering/surveyed road-deck heights. Bridge/tunnel
 // road decks are withheld until a verified same-datum mesh is supplied.
 const received=new Map(),rendered=new Map();
 let root=null,activeQuality='medium',lastLightingState=null,lastDetailUpdate=-100;
+let staticBvh=null;
 function applyTileLighting(group,state){
  if(!state)return;
  const road=group.userData.osmRoadSurface?.material;
@@ -30,6 +32,7 @@ export function updateOsmLighting(hour,weather){
  return lastLightingState;
 }
 function dispose(group){
+  staticBvh?.forget(group);
   group.traverse(o=>{
     if(o.geometry&&!o.userData?.sharedUrbanAsset)o.geometry.dispose();
     if(o.material){
@@ -214,6 +217,7 @@ function renderTile(data){
   const group=makeTile(data);
   root.add(group);rendered.set(data.cell,group);
   applyTileLighting(group,lastLightingState);
+  staticBvh?.track(group);
   // Optional CC0 assets may resolve later; removed cells must never reappear.
   void populateUrbanTile(data,group,group.userData.surfaceHeight,activeQuality)
     .catch(error=>console.warn('Optional urban visuals:',error.message));
@@ -250,6 +254,9 @@ export function updateOsmStreetLife(position,timeSeconds,p95=null){
   }
 }
 export function attachOsmScene(scene,{quality='medium'}={}){
+  staticBvh?.dispose();
+  staticBvh=createSofiaBvh({quality,
+    mobile:typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches});
   activeQuality=quality;
   lastDetailUpdate=-100;
   if(root){
@@ -285,7 +292,12 @@ export function radarRoadSegments(x,z,range=170,maxSegments=1500){
  }
  return out;
 }
+export function releaseOsmBvh(){staticBvh?.dispose();staticBvh=null;}
+export function osmCameraObstructionDistance(focus,desired){
+  return staticBvh?.obstructionDistance(focus,desired)??null;
+}
 export function resetOsm(){
+  releaseOsmBvh();
   lastLightingState=null;lastDetailUpdate=-100;
   received.clear();
   if(root){
