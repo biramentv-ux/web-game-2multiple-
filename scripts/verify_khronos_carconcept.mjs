@@ -7,8 +7,8 @@ import {createHash} from 'node:crypto';
 const root=resolve(import.meta.dirname,'..');
 const file=join(root,'public','assets','cars','CarConcept.glb');
 const manifestFile=join(root,'public','assets','cars','carconcept-manifest.json');
-const upstreamSha='391795d5e3f7daa5519ec2e077e8def16bcecdd7';
-const size=10267996;
+const upstreamSha='c0f38c989a78cc4ba63253b5338705e0afb0142f';
+const size=11778688;
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 const gitBlob=bytes=>createHash('sha1').update(Buffer.from('blob '+bytes.length+'\0')).update(bytes).digest('hex');
 
