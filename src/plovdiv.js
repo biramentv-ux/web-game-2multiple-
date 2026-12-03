@@ -10,6 +10,9 @@
  * No unverified street coordinates are baked into game assets. A live OSM
  * Overpass request is necessary and the map stays unavailable on failure.
  */
+const fs=require('node:fs');
+const path=require('node:path');
+const SNAPSHOT_PATH=path.join(__dirname,'..','data','plovdiv-osm.json');
 const MAP_ID='plovdiv-osm';
 const CENTER=Object.freeze({lat:42.14365,lon:24.749});
 const BBOX=Object.freeze({south:42.139,north:42.1483,west:24.742,east:24.756});
@@ -24,7 +27,7 @@ const MAX_ELEMENTS=2200;
 const OVERPASS='https://overpass-api.de/api/interpreter';
 const TTL_MS=12*60*60*1000;
 const RETRY_MS=2*60*1000;
-let roadGraph=null, roadIndex=new Map(),loadPromise=null,nextFetchAt=0,lastError='';
+let roadGraph=null, roadIndex=new Map(),loadPromise=null,nextFetchAt=0,lastError='',snapshotLoaded=false;
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
 function coordinate(lat,lon){
   const radians=Math.PI/180;
@@ -157,12 +160,31 @@ function indexGraph(graph){
   return index;
 }
 function setGraph(graph){
-  if(graph===null){roadGraph=null;roadIndex=new Map();return;}
-  if(graph.mapId!==MAP_ID||!Array.isArray(graph.nodes)||!Array.isArray(graph.edges))
-    throw Error('Invalid Plovdiv graph');
+  if(graph===null){roadGraph=null;roadIndex=new Map();snapshotLoaded=false;return;}
+  if(graph.mapId!==MAP_ID||graph.license!=='ODbL-1.0'||
+    !Array.isArray(graph.nodes)||!Array.isArray(graph.edges)||
+    graph.edges.length<20||graph.edges.length>MAX_SEGMENTS||
+    !Array.isArray(graph.route?.checkpoints)||graph.route.checkpoints.length!==4||
+    !Number.isFinite(graph.route.length)||graph.route.length<260||
+    graph.nodes.some(n=>!Number.isFinite(n.x)||!Number.isFinite(n.z))||
+    graph.edges.some(e=>!graph.nodes[e.a]||!graph.nodes[e.b]))
+    throw Error('Invalid Plovdiv OSM snapshot');
   roadGraph=graph;roadIndex=indexGraph(graph);
 }
 function getGraph(){return roadGraph;}
+function readSnapshot(){
+  try{
+    const raw=fs.readFileSync(SNAPSHOT_PATH,'utf8');
+    if(raw.length>4*1024*1024)throw Error('Oversized Plovdiv snapshot');
+    const data=JSON.parse(raw);
+    setGraph(data);snapshotLoaded=true;
+    return roadGraph;
+  }catch(error){
+    if(error.code!=='ENOENT')
+      console.warn('PLOVDIV_SNAPSHOT_INVALID '+String(error?.message||error).slice(0,120));
+    return null;
+  }
+}
 function closestRoad(x,z){
   const graph=roadGraph;
   if(!graph)return {distance:Infinity,x:0,z:0,width:9,kind:'osm',edgeId:-1};
@@ -211,6 +233,9 @@ function overpassQuery(){
     [b.south,b.west,b.north,b.east].join(',')+'););out geom;';
 }
 async function loadGraph(fetchFn=globalThis.fetch,now=Date.now()){
+  // Validated, source-attributed immutable geometry is loaded in the build.
+  // Never rely on public Overpass availability during an active race.
+  if(snapshotLoaded&&roadGraph)return roadGraph;
   if(roadGraph && now-roadGraph.loadedAt<TTL_MS)return roadGraph;
   if(loadPromise)return loadPromise;
   if(now<nextFetchAt)throw Error('OSM source temporarily unavailable: '+lastError);
@@ -236,5 +261,6 @@ async function loadGraph(fetchFn=globalThis.fetch,now=Date.now()){
   })();
   return loadPromise;
 }
+readSnapshot(); // safe local source, no network request during require()
 module.exports={MAP_ID,CENTER,BBOX,HIGHWAY_WIDTH,coordinate,allowedWay,makeRoute,
-  graphFromOverpass,indexGraph,setGraph,getGraph,closestRoad,spawn,overpassQuery,loadGraph};
+  graphFromOverpass,indexGraph,setGraph,getGraph,readSnapshot,closestRoad,spawn,overpassQuery,loadGraph};
