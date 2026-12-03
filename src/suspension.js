@@ -10,6 +10,7 @@
  *
  * Runs inside the authoritative fixed 60 Hz Node simulation. No DOM/Three.js.
  */
+const {initializeTire,tireStep,combinedGrip}=require('./tire_dynamics');
 const MASS_KG = 1400;
 const GRAVITY = 9.81;
 const WHEELBASE_M = 2.72;
@@ -39,7 +40,8 @@ function finite(value, fallback = 0) {
 function clamp(value, low, high) { return Math.max(low, Math.min(high, value)); }
 function makeCorner() {
   return { compression: STATIC_COMPRESSION_M, normal: MASS_KG * GRAVITY / 4,
-    contact: true, spin: 0, slip: 0, load: MASS_KG * GRAVITY / 4 };
+    contact: true, spin: 0, slip: 0, load: MASS_KG * GRAVITY / 4,
+    temperatureC:27,wear:0,gripFactor:1 };
 }
 function ensureSuspension(p) {
   if (!Number.isFinite(p.bodyY)) p.bodyY = STATIC_BODY_Y_M;
@@ -100,6 +102,7 @@ function suspensionStep(p, dt, forwardAccel = 0, lateralAccel = 0, tune = {}, of
 
   for (const wheel of WHEELS) {
     const w = p.wheels[wheel.id];
+    initializeTire(w);
     const mount = wheelMount(p, wheel);
     const terrain = groundHeight(mount.x, mount.z, offroad);
     const compression = clamp(
@@ -128,14 +131,18 @@ function suspensionStep(p, dt, forwardAccel = 0, lateralAccel = 0, tune = {}, of
     const longitudinal = -wheel.axle * frontWeightTransfer / 2;
     const lateral = -wheel.side * sideWeightTransfer / 2;
     w.load = w.contact ? clamp(w.normal + longitudinal + lateral, 0, MASS_KG * GRAVITY * 1.6) : 0;
+    tireStep(w,{dt,normal:w.load,slip:finite(p.slip)/65,
+      speed:finite(p.speed),offroad});
   }
   const { FL, FR, RL, RR } = p.wheels;
+  const tireFactor=combinedGrip([FL,FR,RL,RR]);
   const diff = ['open', 'lsd', 'locked'].includes(tune.differential) ? tune.differential : 'lsd';
   const usableDrive = effectiveDifferentialLoad(RL.load, RR.load, diff);
-  const driveTraction = (usableDrive / MASS_KG) * tireGrip * roadGrip * 2.42;
+  const driveTraction = (usableDrive / MASS_KG) * tireGrip * roadGrip * tireFactor * 2.42;
   const allLoad = FL.load + FR.load + RL.load + RR.load;
-  const brakeTraction = (allLoad / MASS_KG) * tireGrip * roadGrip * 1.72;
-  const grip = clamp(tireGrip * roadGrip * (allLoad / (MASS_KG * GRAVITY)), .18, 2.0);
+  const brakeTraction = (allLoad / MASS_KG) * tireGrip * roadGrip * tireFactor * 1.72;
+  const grip = allLoad>1?
+    clamp(tireGrip * roadGrip * tireFactor * (allLoad / (MASS_KG * GRAVITY)),.18,2.0):0;
 
   const alpha = 1 - Math.exp(-dt * 5);
   p.pitch += (clamp(forwardAccel * .0011, -.08, .08) - p.pitch) * alpha;
@@ -145,7 +152,8 @@ function suspensionStep(p, dt, forwardAccel = 0, lateralAccel = 0, tune = {}, of
     w.spin += finite(p.speed) * dt / TIRE_RADIUS_M;
     w.slip = Math.max(-1, Math.min(1, finite(p.slip) / 65));
   }
-  return { driveTraction, brakeTraction, grip, contactCount, totalSpringForce, differential: diff };
+  return { driveTraction, brakeTraction, grip, contactCount, totalSpringForce,
+    differential: diff,tireFactor };
 }
 function publicSuspension(p) {
   ensureSuspension(p);
@@ -156,7 +164,9 @@ function publicSuspension(p) {
     wheels: Object.fromEntries(WHEELS.map(w => [w.id, {
       compression: Number(p.wheels[w.id].compression.toFixed(3)),
       contact: p.wheels[w.id].contact,
-      load: Math.round(p.wheels[w.id].load)
+      load: Math.round(p.wheels[w.id].load),
+      temperatureC: Math.round(p.wheels[w.id].temperatureC ?? 27),
+      wearPct: Math.round(100*(p.wheels[w.id].wear??0))
     }]))
   };
 }
