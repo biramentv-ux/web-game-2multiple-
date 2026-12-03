@@ -33,7 +33,15 @@ const MOBILE_WEBVIEW_ORIGINS=new Set([
 ]);
 function corsHeader(req){
   const origin=req.headers.origin;
-  return MOBILE_WEBVIEW_ORIGINS.has(origin) ? origin : null;
+  if(MOBILE_WEBVIEW_ORIGINS.has(origin))return origin;
+  // Public read-only APIs may be served to the website's Vercel frontend.
+  // Scope CORS to this specific project, not every *.vercel.app deployment.
+  try{
+    const parsed=new URL(origin);
+    if(parsed.protocol==='https:'&&/^web-game-2multiple(?:-[a-z0-9-]+)?\.vercel\.app$/i.test(parsed.hostname)&&
+      parsed.origin===origin)return origin;
+  }catch{}
+  return null;
 }
 const MIME = {
   '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript', '.svg': 'image/svg+xml',

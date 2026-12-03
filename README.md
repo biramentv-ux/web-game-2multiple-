@@ -13,7 +13,7 @@ The optional Sofia map uses genuine OSM motor-vehicle road segments, directed re
 
 **New WIP: full oriented 3D car contacts, genuine OSM lane connectivity relations, checked independent bridge/road lane survey importers and bridge underside collision checks.** See [engineering QA and evidence gates](docs/SOFIA_3D_CONTACTS_SURVEY_LANES_BG.md).
 
-**Not production-certified:** 30 m DSM is not surveyed road elevation, no verified bridge clearances or exact surveyed lane geometry are packaged, and no 10-phone 30-minute field acceptance has been performed. See [the scope and blockers](docs/SOFIA_6DOF_LANE_ENGINE_BG.md) and [geodata licensing](data/README.md).
+**Public ALPHA deployment is not production certification:** 30 m DSM is not surveyed road elevation, no verified bridge clearances or exact surveyed lane geometry are packaged, and no 10-phone 30-minute field acceptance has been performed. See [the scope and blockers](docs/SOFIA_6DOF_LANE_ENGINE_BG.md) and [geodata licensing](data/README.md).
 
 ## Run Dyrak Racing locally
 

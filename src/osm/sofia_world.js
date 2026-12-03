@@ -1,17 +1,33 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),zlib=require('node:zlib');
-const {key,indexes,auditGraph,nearestAnchor}=require('./road_network');
+const crypto=require('node:crypto');
+const {key,indexes}=require('./road_network');
 const SURFACE=require('./surface_world');
 const LANES=require('./lane_survey');
 const FILE=path.join(__dirname,'..','..','data','osm','sofia','road_network.json.gz');
 let instance=null;
 function loadWorld(file=FILE){
   if(!fs.existsSync(file))return null;
-  const graph=JSON.parse(zlib.gunzipSync(fs.readFileSync(file)));
-  if(graph.schemaVersion!==1 || graph.city!=='Sofia' || graph.source?.license!=='ODbL-1.0')
-    throw Error('OSM graph provenance/schema mismatch');
-  const idx=indexes(graph),audit=auditGraph(graph);
-  if(audit.invalidEdges||audit.tileMismatches)throw Error('OSM topology QA failed');
+  // The exhaustive graph audit runs during the deterministic importer/CI,
+  // not in every web-service cold boot (it can exceed 512 MB Render Free).
+  // Validate the published audit and exact compressed graph SHA-256 first.
+  const compressed=fs.readFileSync(file),reportFile=path.join(path.dirname(file),'qa_report.json');
+  if(!fs.existsSync(reportFile))throw Error('Missing OSM signed-off QA sidecar');
+  const audit=JSON.parse(fs.readFileSync(reportFile,'utf8'));
+  if(!/^[a-f0-9]{64}$/i.test(audit.graphSha256||'')||
+    audit.graphSha256!==crypto.createHash('sha256').update(compressed).digest('hex')||
+    audit.outputBytes!==compressed.length||audit.invalidEdges!==0||
+    audit.tileMismatches!==0||audit.allDistrictRoutesReachable!==true||
+    audit.districtRoutes?.length!==12)
+    throw Error('OSM compressed graph / exhaustive QA provenance mismatch');
+  const graph=JSON.parse(zlib.gunzipSync(compressed));
+  if(graph.schemaVersion!==1||graph.city!=='Sofia'||graph.source?.license!=='ODbL-1.0'||
+    Object.keys(graph.nodes).length!==audit.nodeCount||
+    graph.edges.length!==audit.edgeCount||Object.keys(graph.tiles).length!==audit.tileCount||
+    graph.restrictions.length!==audit.restrictionCount||
+    graph.connectivity?.length!==audit.connectivityRelations)
+    throw Error('OSM graph and QA sidecar topology counts mismatch');
+  const idx=indexes(graph);
   const world={graph,idx,audit,cache:new Map(),spawnEdges:[]};
   const anchor=audit.districtAnchors.Center.nodeId;
   const near=graph.nodes[anchor],nearEdges=[];

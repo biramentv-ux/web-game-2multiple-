@@ -6,6 +6,7 @@
     "relations": 14073
   },
   "outputBytes": 6924289,
+  "graphSha256": "d907c92a6dd962b5e85cb4c9cc892f416cbbe5e6d401ea178abcd4c6e1ba8f4f",
   "nodeCount": 127022,
   "edgeCount": 239988,
   "tileCount": 1119,

@@ -99,6 +99,13 @@ test('real Sofia extract: exhaustive directed SCC and twelve district routes, wh
   const file=path.join(__dirname,'..','data','osm','sofia','road_network.json.gz');
   if(!fs.existsSync(file))return;
   const world=loadWorld(file),report=world.audit;
+  // The host reads a checksum-pinned QA sidecar for memory efficiency, while
+  // CI independently recomputes exhaustive real OSM graph acceptance.
+  const independentlyRecomputed=auditGraph(world.graph);
+  assert.equal(independentlyRecomputed.invalidEdges,0);
+  assert.equal(independentlyRecomputed.tileMismatches,0);
+  assert.equal(independentlyRecomputed.allDistrictRoutesReachable,true);
+  assert.equal(independentlyRecomputed.stronglyConnectedComponents,report.stronglyConnectedComponents);
   assert.ok(report.nodeCount>10000);
   assert.ok(report.edgeCount>10000);
   assert.ok(report.tileCount>100);

@@ -86,7 +86,9 @@ stream.pipe(new Parser()).on('data',batch=>{
    const json=JSON.stringify(graph);
    fs.writeFileSync(output,zlib.gzipSync(json,{level:9}));
    const reportPath=path.join(path.dirname(output),'qa_report.json');
-   fs.writeFileSync(reportPath,JSON.stringify({input:count,outputBytes:fs.statSync(output).size,...audit},null,2)+'\n');
+   const graphSha256=crypto.createHash('sha256').update(fs.readFileSync(output)).digest('hex');
+   fs.writeFileSync(reportPath,JSON.stringify({input:count,outputBytes:fs.statSync(output).size,
+     graphSha256,...audit},null,2)+'\n');
    console.log(JSON.stringify({output,bytes:fs.statSync(output).size,input:count,audit},null,2));
    if(audit.invalidEdges || audit.tileMismatches)process.exitCode=1;
  }catch(err){console.error(err.stack);process.exitCode=1;}
