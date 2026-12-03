@@ -6,6 +6,7 @@ const crypto=require('node:crypto');
 const zlib=require('node:zlib');
 const Parser=require('osm-pbf-parser');
 const { buildGraph, auditGraph }=require('../src/osm/road_network');
+const {writeShards}=require('./generate_osm_shards.cjs');
 const input=process.argv[2], output=process.argv[3] || path.join(__dirname,'..','data','osm','sofia','road_network.json.gz');
 if(!input || !fs.existsSync(input)) {
   console.error('Usage: node scripts/import_osm_pbf.cjs input.osm.pbf [output.json.gz]');
@@ -85,10 +86,9 @@ stream.pipe(new Parser()).on('data',batch=>{
    fs.mkdirSync(path.dirname(output),{recursive:true});
    const json=JSON.stringify(graph);
    fs.writeFileSync(output,zlib.gzipSync(json,{level:9}));
-   const reportPath=path.join(path.dirname(output),'qa_report.json');
    const graphSha256=crypto.createHash('sha256').update(fs.readFileSync(output)).digest('hex');
-   fs.writeFileSync(reportPath,JSON.stringify({input:count,outputBytes:fs.statSync(output).size,
-     graphSha256,...audit},null,2)+'\n');
+   const qa={input:count,outputBytes:fs.statSync(output).size,graphSha256,...audit};
+   writeShards(graph,output,qa);
    console.log(JSON.stringify({output,bytes:fs.statSync(output).size,input:count,audit},null,2));
    if(audit.invalidEdges || audit.tileMismatches)process.exitCode=1;
  }catch(err){console.error(err.stack);process.exitCode=1;}

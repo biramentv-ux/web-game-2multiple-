@@ -9,7 +9,7 @@ This repository combines Dyrak Racing and the existing GTA Collection prototype.
 
 ## Sofia OSM / 6DoF development preview
 
-The optional Sofia map uses genuine OSM motor-vehicle road segments, directed restriction-aware routing including via-way relations, per-lane turn metadata where mapped, 512 m WebSocket cell streaming, and measured Copernicus GLO-30 DSM terrain. The real-city driving mode now uses a server-authoritative original six-axis chassis with independent wheel-to-triangle contacts. Run `npm run geo:qa` for deterministic topology, traffic, physics and reconnect checks.
+The optional Sofia map uses genuine OSM motor-vehicle road segments, directed restriction-aware routing including via-way relations, per-lane turn metadata where mapped, 512 m WebSocket cell streaming, and measured Copernicus GLO-30 DSM terrain. Production boot reads 47 SHA-256 verified OSM shards rather than parsing a monolithic JSON graph, keeping peak RAM under the Render Free instance limit in measured local tests. The full graph connectivity audit remains part of CI. Run `npm run geo:shards` after any licensed OSM source update and record the generated QA sidecar and shards together. The real-city driving mode now uses a server-authoritative original six-axis chassis with independent wheel-to-triangle contacts. Run `npm run geo:qa` for deterministic topology, traffic, physics and reconnect checks.
 
 **New WIP: full oriented 3D car contacts, genuine OSM lane connectivity relations, checked independent bridge/road lane survey importers and bridge underside collision checks.** See [engineering QA and evidence gates](docs/SOFIA_3D_CONTACTS_SURVEY_LANES_BG.md).
 
