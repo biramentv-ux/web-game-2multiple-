@@ -1,12 +1,13 @@
 import * as THREE from '/vendor/three.module.js';
 import { buildDetailedCar, animateCarModel, makeRoadMaterial, drawRadar } from '/graphics.js';
 import { buildCityWorld, chooseGraphicsQuality } from '/city_world.js';
-import {attachOsmScene,acceptOsmTile,forgetOsmTiles,radarRoadSegments} from '/osm_world.js';
+import {attachOsmScene,acceptOsmTile,forgetOsmTiles,radarRoadSegments,updateOsmStreetLife} from '/osm_world.js';
 import {drawSofiaRadar} from '/sofia_radar.js';
 import { createCareerUI } from '/career.js';
 import { apiUrl, wsUrl, shareUrl, isNativeBuild } from '/runtime.js';
 import { createNetworkMeter, readGamepad, extrapolateCar, createAdaptiveQuality } from '/mobile.js';
 import { createTouchControls,mergeDrivingInput } from '/touch_controls.js';
+import {createFramePacing} from '/graphics_pacing.js';
 import { createKeyboardControls,ACTION_LABELS,displayCode } from '/keyboard_controls.js';
 import { createRacingAudio } from '/audio.js';
 import { createSettings } from '/settings.js';
@@ -116,6 +117,7 @@ const netMeter=createNetworkMeter();
 let inputSequence=0,pingNonce=0,reconnectAttempts=0,lastSnapshotAt=0,framesCount=0,framesElapsed=0;
 let snapshotHistory=[];
 let radarTick=0,lastBusted=false;
+const pacing=createFramePacing({maxSamples:180,targetFps:60});
 const adaptive=createAdaptiveQuality({
   onLower: () => {
     if(renderer && $('graphics').value==='auto') {
@@ -772,16 +774,24 @@ function renderCars(dt) {
   }
 }
 function frame(time) {
-  const dt = Math.min(.06, (time - lastFrame) / 1000 || .016);
+  const actualMs=Math.max(0,time-lastFrame);
+  const dt=Math.min(.06,actualMs/1000||.016);
   lastFrame = time;
   roadClock += dt;
   if(atmosphereFx){
     const hour=progressedHour(latestAtmosphere,performance.now()-lastAtmosphereAt);
     atmosphereFx.update({...latestAtmosphere,hour},dt,camera);
   }
-  framesCount++;framesElapsed+=dt;
+  pacing.record(actualMs);
+  framesCount++;framesElapsed+=actualMs/1000;
   if(framesElapsed>=1){
-    $('fps-value').textContent='FPS '+Math.round(framesCount/framesElapsed);
+    const statistics=pacing.snapshot();
+    const fps=Math.round(framesCount/framesElapsed);
+    $('fps-value').textContent='FPS '+fps+
+      (matchMedia('(pointer:fine)').matches&&statistics.p95!==null?
+      ' · P95 '+statistics.p95.toFixed(1)+'ms':'');
+    $('fps-value').title='60 FPS target: frame p95 <= 16.7 ms; runtime observations, not a certified benchmark';
+    if(location.hostname==='127.0.0.1')window.__dyrakPerformance=statistics;
     framesCount=0;framesElapsed=0;
   }
   adaptive.frame(dt,time);
@@ -826,6 +836,7 @@ function frame(time) {
   else camera.position.lerp(desired,Math.min(1,dt*(cameraGap>18?15:cameraGap>9?9:5.5)));
   camera.lookAt(focus);
   if(sunLight&&self)updateSunShadow(sunLight,self);
+  if(TRACK.realWorld&&self)updateOsmStreetLife(self.position,roadClock);
   if(self?.userData?.headlights){
     const hour=progressedHour(latestAtmosphere,performance.now()-lastAtmosphereAt);
     const night=hour<6.5||hour>19.5?1:hour<7.5||hour>18?0.48:0;

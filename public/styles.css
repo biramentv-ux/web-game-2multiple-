@@ -373,3 +373,33 @@
 @media (pointer:fine) and (min-width:840px){
  .reverse-gear-control{display:none!important}
 }
+
+/* Desktop driving overlay: separate minimap, telemetry and legal attribution.
+ * Scoped to mouse/keyboard layouts; safe-area mobile layout is unchanged. */
+@media (pointer:fine) and (min-width:1000px) and (min-height:700px){
+ .radar-wrap{
+   left:18px;bottom:132px;width:166px;height:166px;
+   background:rgba(3,14,24,.87);border-color:#87bcd36e;
+ }
+ .hud-bottom{
+   left:210px;right:28px;bottom:18px;
+   align-items:end;gap:12px;
+ }
+ .hud-left{
+   display:grid;grid-template-columns:repeat(2,minmax(125px,1fr));
+   gap:5px 13px;width:min(380px,38vw);
+   padding:12px 13px;background:rgba(2,15,28,.76);
+   border-left:2px solid rgba(0,229,255,.62);
+   border-top:1px solid rgba(175,213,225,.2);
+   backdrop-filter:blur(7px);
+ }
+ .hud-left .hud-player{font-size:10px;letter-spacing:.5px}
+ .hud-left .heat-line{width:125px}
+ #sofia-attribution{
+   left:18px!important;right:auto!important;bottom:10px!important;top:auto!important;
+   width:166px!important;max-width:166px!important;
+   font-size:9px!important;line-height:1.24!important;
+   padding:5px 6px!important;background:rgba(2,17,29,.86)!important;
+ }
+ .speed-cluster{margin-left:auto}
+}
