@@ -1,4 +1,5 @@
 import * as THREE from '/vendor/three.module.js';
+import {generateStreetFeatures} from '/sofia_streetscape.js';
 
 // Only original OSM segments are rendered. Elevations are Copernicus GLO-30
 // DSM previews, not engineering/surveyed road-deck heights. Bridge/tunnel
@@ -71,6 +72,36 @@ function roadGeometry(data,height){
   geo.computeVertexNormals();
   return geo;
 }
+// Road paint is an artistic visual proxy aligned to genuine OSM segments.
+// Lane paint locations are not surveyed and do not influence driving topology.
+function roadPaint(data,height){
+ const pts=[],seen=new Set();
+ const emit=(x,z,bx,bz)=>{
+  const y=height(x,z),by=height(bx,bz);
+  if(!Number.isFinite(y)||!Number.isFinite(by))return;
+  pts.push(x,y+.095,z,bx,by+.095,bz);
+ };
+ for(const [x,z,bx,bz,width,layer,flag,id] of data.edges||[]){
+  const uniq=String(id).replace(/:(forward|reverse)$/,'');
+  if(seen.has(uniq)||flag||layer!==0)continue;
+  seen.add(uniq);
+  const dx=bx-x,dz=bz-z,len=Math.hypot(dx,dz);
+  if(len<5||width<6.8)continue;
+  const ux=dx/len,uz=dz/len;
+  for(let dist=2;dist<len-2;dist+=13){
+   const b=Math.min(len-2,dist+4);
+   if(b<=dist)break;
+   emit(x+ux*dist,z+uz*dist,x+ux*b,z+uz*b);
+  }
+  if(pts.length>45000)break;
+ }
+ if(!pts.length)return null;
+ const geometry=new THREE.BufferGeometry();
+ geometry.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));
+ return new THREE.LineSegments(geometry,new THREE.LineBasicMaterial({
+   color:0xf6ecd5,transparent:true,opacity:.6,depthWrite:false
+ }));
+}
 function makeTile(data){
   const group=new THREE.Group();
   group.name='Sofia OSM / '+data.cell+' / measured DSM preview';
@@ -81,8 +112,15 @@ function makeTile(data){
   }));
   terrain.receiveShadow=true;group.add(terrain);
   const road=new THREE.Mesh(roadGeometry(data,surface.height),
-    new THREE.MeshStandardMaterial({color:0x39464d,roughness:.92,side:THREE.DoubleSide}));
+    new THREE.MeshStandardMaterial({color:0x505b5b,roughness:.95,side:THREE.DoubleSide}));
   road.receiveShadow=true;group.add(road);
+  const paint=roadPaint(data,surface.height);
+  if(paint)group.add(paint);
+  // Map geometry is sourced from the SAME Geofabrik OSM snapshot. Visual
+  // building heights without OSM height tags are intentionally approximate.
+  group.add(generateStreetFeatures(data,surface.height,{
+    lowPower:typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches
+  }));
   // Survey meshes, when supplied with validated vertical datum and licence,
   // are rendered as geometry; bridge flags alone never generate deck slabs.
   const deckVertices=[];

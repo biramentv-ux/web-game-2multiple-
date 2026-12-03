@@ -183,3 +183,107 @@
  .polyfork-title{font-size:14px}.polyfork-preview>select{padding:7px 6px}}
 
 .collection-link{display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding:.7rem 1rem;margin:0 0 .85rem;border:1px solid #6be4ed55;border-radius:.65rem;background:#11243e;color:#b8f5fb;font-weight:800;text-decoration:none}.collection-link:hover,.collection-link:focus-visible{background:#1b3657;outline:2px solid #6be4ed;outline-offset:2px}
+
+/* v0.10: ergonomic independent multi-touch driving controls */
+.steer-wheel{display:none;position:relative;width:132px;height:132px;border-radius:50%;
+ border:2px solid rgba(183,225,249,.7);background:radial-gradient(circle,#224050e8,#071a29e9 74%);
+ box-shadow:inset 0 0 24px #020b13,0 6px 20px #0009;touch-action:none;overscroll-behavior:contain;
+ pointer-events:auto;user-select:none;-webkit-user-select:none;align-items:center;justify-content:center;flex-direction:column}
+.steer-track{position:absolute;left:13%;right:13%;top:46%;height:7px;border-radius:9px;background:#d9f9ff44}
+.steer-thumb{display:grid;place-items:center;position:absolute;left:50%;top:50%;
+ transform:translate(calc(-50% + var(--steer-x,0px)),-50%);
+ width:58px;height:58px;border-radius:50%;border:3px solid #6be4f3;
+ background:linear-gradient(140deg,#2c586a,#0b2538);color:#eafaff;font-size:31px;
+ box-shadow:0 3px 14px #000c;pointer-events:none}
+.steer-wheel small{position:absolute;bottom:13px;font:800 10px Rajdhani,system-ui;
+ color:#d5e9f2;letter-spacing:1.6px;pointer-events:none}
+.steer-wheel:focus-visible{outline:3px solid var(--cyan);outline-offset:4px}
+.controls{overscroll-behavior:none;--mobile-bottom:12px}
+.controls button{touch-action:none;-webkit-touch-callout:none;overscroll-behavior:contain}
+@media (pointer:coarse){
+ html,body,#app{overscroll-behavior:none}
+ .controls .steering>.steer{display:none}
+ .steer-wheel{display:flex;width:clamp(112px,28vw,142px);height:clamp(112px,28vw,142px)}
+ .steering{left:max(12px,env(safe-area-inset-left));bottom:calc(10px + env(safe-area-inset-bottom))}
+ .pedals{right:max(12px,env(safe-area-inset-right));bottom:calc(10px + env(safe-area-inset-bottom));gap:7px}
+ .pedals .gas{height:118px;min-width:76px;font-size:23px;border-radius:19px;
+  background:linear-gradient(155deg,#03717fcf,#084359df);border:2px solid #3ce1f0}
+ .pedals .brake{height:88px;min-width:71px;font-size:19px;border-radius:17px}
+ .pedals .nitro{height:76px;min-width:65px;font-size:18px;border-radius:15px}
+ .misc-controls{left:50%;bottom:calc(158px + env(safe-area-inset-bottom));
+  transform:translateX(-50%);gap:6px;flex-wrap:wrap;justify-content:center;max-width:95vw}
+ .mini-control{padding:9px 10px;min-height:36px;font-size:11px}
+ .hud-bottom{bottom:calc(169px + env(safe-area-inset-bottom));left:12px;right:12px}
+ .hud-left{gap:4px;font-size:10px}
+ .speed-ring{width:93px;height:93px;border-width:5px}
+ .speed-ring strong{font-size:38px}
+ .nitro-meter{width:50px}
+ .hud-top{top:calc(56px + env(safe-area-inset-top));left:10px;right:10px;gap:6px}
+ .hud-top>div{padding:4px 7px}
+ .hud-top b{font-size:19px}
+ .hud-status strong{font-size:16px}
+ .radar-wrap{width:86px;height:86px;left:12px;bottom:calc(285px + env(safe-area-inset-bottom))}
+ .connection-metrics{font-size:9px}
+}
+@media (pointer:coarse) and (orientation:landscape) and (max-height:520px){
+ .steering{bottom:calc(7px + env(safe-area-inset-bottom))}
+ .steer-wheel{width:110px;height:110px}
+ .pedals{bottom:calc(7px + env(safe-area-inset-bottom))}
+ .pedals .gas{height:100px;min-width:76px}
+ .pedals .brake{height:76px;min-width:68px}
+ .pedals .nitro{height:68px;min-width:62px}
+ .misc-controls{bottom:calc(121px + env(safe-area-inset-bottom));left:50%;right:auto;
+  gap:4px}
+ .mini-control{min-height:30px;padding:5px 7px;font-size:10px}
+ .hud-bottom{bottom:calc(105px + env(safe-area-inset-bottom));align-items:flex-end}
+ .hud-left .hud-player:not(#opponent){display:none}
+ .hud-left{font-size:10px}
+ .speed-ring{width:74px;height:74px}
+ .speed-ring strong{font-size:28px}
+ .nitro-meter{display:none}
+ .radar-wrap{width:76px;height:76px;bottom:calc(112px + env(safe-area-inset-bottom));left:12px}
+ .hud-top{top:calc(48px + env(safe-area-inset-top))}
+ .hud-top>div{padding:3px 5px}
+ .hud-top small{font-size:8px}
+ .hud-top b{font-size:16px}
+ .hud-exit{top:calc(50px + env(safe-area-inset-top))}
+}
+@media (pointer:coarse) and (orientation:portrait) and (max-width:420px){
+ .steer-wheel{width:108px;height:108px}
+ .steer-thumb{height:48px;width:48px}
+ .pedals .gas{min-width:64px;height:102px}
+ .pedals .brake{min-width:61px;height:78px}
+ .pedals .nitro{min-width:56px;height:66px}
+ .misc-controls{bottom:calc(135px + env(safe-area-inset-bottom))}
+ .hud-bottom{bottom:calc(153px + env(safe-area-inset-bottom))}
+ .radar-wrap{bottom:calc(256px + env(safe-area-inset-bottom))}
+}
+
+/* Phone field-test feedback: prioritize a clear driving viewport over telemetry. */
+@media (pointer:coarse) and (orientation:portrait){
+ .hud-left .hud-player:not(#opponent),.hud-left .heat-line{display:none!important}
+ .hud-left{gap:4px;max-width:48vw;font-size:12px}
+ .hud-bottom{bottom:calc(160px + env(safe-area-inset-bottom))}
+ .hud-top{gap:4px;flex-wrap:wrap}
+ .hud-top .hud-pos{display:none}
+ .hud-top .hud-time{margin-left:auto}
+ .radar-wrap{width:80px;height:80px;bottom:auto;
+  top:calc(142px + env(safe-area-inset-top))}
+ #sofia-attribution{top:calc(198px + env(safe-area-inset-top))!important;
+  bottom:auto!important;left:auto!important;right:9px!important;
+  max-width:min(38vw,180px)!important;font-size:9px!important;line-height:1.16!important;
+  opacity:.86;padding:4px!important;box-shadow:none!important}
+ .misc-controls{max-width:94vw;gap:4px}
+ .misc-controls .mini-control{padding:7px 8px;min-height:33px}
+ .speed-ring{width:84px;height:84px;border-width:5px}
+ .speed-ring strong{font-size:35px}
+}
+@media (pointer:coarse) and (orientation:landscape) and (max-height:520px){
+ .hud-left .hud-player:not(#opponent),.hud-left .heat-line{display:none!important}
+ #sofia-attribution{top:calc(90px + env(safe-area-inset-top))!important;
+  bottom:auto!important;left:auto!important;right:6px!important;
+  font-size:8px!important;max-width:185px!important;opacity:.76}
+ .hud-top .hud-pos{display:none}
+ .hud-top .hud-time{margin-left:auto}
+ .misc-controls .mini-control{padding:5px 8px;min-height:29px}
+}

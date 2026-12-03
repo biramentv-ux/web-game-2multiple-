@@ -121,7 +121,8 @@ function serveFile(req, res) {
     res.writeHead(200, {
       'content-type': (MIME[ext] || 'application/octet-stream') +
         (['.html', '.css', '.js', '.svg', '.json', '.webmanifest'].includes(ext) ? '; charset=utf-8' : ''),
-      'cache-control': 'public, max-age=300',
+      'cache-control': ['.html','.css','.js','.mjs'].includes(ext)
+        ? 'no-cache, must-revalidate' : 'public, max-age=300',
       'x-content-type-options': 'nosniff',
       'cross-origin-resource-policy': 'same-origin'
     });
@@ -198,7 +199,7 @@ function removeEntry(room, playerId) {
   room.players.delete(playerId);
   if (!room.players.size) { rooms.delete(room.code); return; }
   if (room.hostId === playerId) room.hostId=room.players.keys().next().value;
-  if (room.players.size < MIN_PLAYERS && room.status !== 'waiting') {
+  if (room.players.size < MIN_PLAYERS && room.mode!=='explore' && room.status !== 'waiting') {
     room.status='waiting'; room.countdownUntil=null; room.winnerId=null;
     room.npcs=[]; room.raceStartAt=null;
   }
@@ -384,7 +385,7 @@ wss.on('connection', (ws, req) => {
     if (data.type === 'start' && ws.room) {
       const room = ws.room;
       if (room.hostId !== ws.id) return send(ws, { type: 'error', message: 'Само домакинът стартира състезанието.' });
-      if (room.players.size < MIN_PLAYERS) return send(ws, { type: 'error', message: 'Нужни са поне двама играчи.' });
+      if (room.players.size < MIN_PLAYERS && room.mode!=='explore') return send(ws, { type: 'error', message: 'Нужни са поне двама играчи.' });
       if (room.status !== 'waiting') return;
       for (const entry of room.players.values()) resetPlayer(entry.car, room.mapId);
       room.npcs = createNPCs(room.mapId, room.mode);
