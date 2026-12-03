@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "city": "Plovdiv",
+  "dataset": "Copernicus DEM GLO-30 2021 AWS COG",
+  "kind": "DSM",
+  "notTerrainModel": true,
+  "precision": "30 m sampling, not road deck survey",
+  "source": {
+    "url": "https://copernicus-dem-30m.s3.amazonaws.com/Copernicus_DSM_COG_10_N42_00_E024_00_DEM/Copernicus_DSM_COG_10_N42_00_E024_00_DEM.tif",
+    "sha256": "b3048949b8cc015fa407c46de246eedcf363ea3dd005830ac54b8bc4fcc163d0",
+    "details": "https://registry.opendata.aws/copernicus-dem/",
+    "license": "Copernicus DEM GLO-30 free data licence",
+    "licenseUrl": "https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM",
+    "attribution": "produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved"
+  },
+  "horizontalCrs": "EPSG:4326",
+  "verticalCrs": "EPSG:3855 (EGM2008)",
+  "unit": "meters",
+  "originLon": 24.67,
+  "originLat": 42.18527777777778,
+  "lonStep": 0.0002777777777777778,
+  "latStep": -0.0002777777777777778,
+  "width": 703,
+  "height": 327,
+  "qa": {
+    "sampleCount": 229881,
+    "validSamples": 229881,
+    "validCoverage": 1,
+    "minMeters": 144.5,
+    "maxMeters": 283.791,
+    "bbox": {
+      "minLat": 42.095,
+      "maxLat": 42.185,
+      "minLon": 24.67,
+      "maxLon": 24.865
+    },
+    "validForRoadDeck": false,
+    "validForBridgeClearance": false
+  }
+}
