@@ -6,6 +6,10 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const { WebSocketServer, WebSocket } = require('ws');
 const SOFIA=require('./src/osm/sofia_world');
+const RAPIER_SHADOW=require('./src/osm/rapier_shadow');
+const RAPIER_AUDIT_ON=process.env.DYRAK_RAPIER_CONTACT_AUDIT==='1';
+if(RAPIER_AUDIT_ON)void RAPIER_SHADOW.init().catch(error=>
+  console.error('Rapier shadow audit unavailable:',error.message));
 const TERRAIN=require('./src/osm/terrain');
 const QRCode = require('qrcode');
 const {
@@ -144,7 +148,8 @@ const server = http.createServer(async (req, res) => {
   let url;
   try { url = new URL(req.url, 'http://localhost'); }
   catch { return json(res, 400, { error: 'Bad URL' }); }
-  if (url.pathname === '/api/health') return json(res, 200, { ok: true, rooms: rooms.size }, req);
+  if (url.pathname === '/api/health') return json(res, 200, { ok: true, rooms: rooms.size,
+    rapierAudit:RAPIER_SHADOW.report() }, req);
   if (url.pathname === '/api/atmosphere') return json(res,200,{
     weather:Object.values(WEATHER),times:Object.keys(DAY_TIMES),
     sync:'authoritative-server',render:'original-threejs-compatible'
@@ -197,7 +202,7 @@ function assignSlot(room) {
 }
 function removeEntry(room, playerId) {
   room.players.delete(playerId);
-  if (!room.players.size) { rooms.delete(room.code); return; }
+  if (!room.players.size) { RAPIER_SHADOW.release(room);rooms.delete(room.code); return; }
   if (room.hostId === playerId) room.hostId=room.players.keys().next().value;
   if (room.players.size < MIN_PLAYERS && room.mode!=='explore' && room.status !== 'waiting') {
     room.status='waiting'; room.countdownUntil=null; room.winnerId=null;
@@ -446,6 +451,10 @@ function simulateRoom(room, dt, now) {
   }
   separateCars(players);
   stepNPCs(room.npcs,dt,map,players);
+  // Every 12 authoritative ticks (5 Hz), optional sensor-only WASM shadow QA.
+  // NEVER applies physics impulses or changes multiplayer coordinates.
+  if(RAPIER_AUDIT_ON && tick%12===0)
+    RAPIER_SHADOW.sample(room,players);
   if(room.mode==='pursuit'){
     const escaped=players.find(p=>p.escaped&&!p.busted);
     if(escaped){
@@ -481,6 +490,7 @@ const timer = setInterval(() => {
         entry.ws.room = null;
         entry.ws.close(1000, 'Session expired');
       }
+      RAPIER_SHADOW.release(room);
       rooms.delete(room.code);
       continue;
     }
