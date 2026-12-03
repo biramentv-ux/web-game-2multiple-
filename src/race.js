@@ -13,6 +13,7 @@ const { CITY_ID, makeCityTraffic, stepCityTraffic } = require('./city');
 const { safeLoadout, handlingFor } = require('./garage');
 const { updatePursuit } = require('./pursuit');
 const { tireWeatherModifiers } = require('./atmosphere');
+const plovdiv=require('./plovdiv');
 
 const TAU = 2 * Math.PI;
 const MAX_NAME = 18;
@@ -84,11 +85,15 @@ function publicPlayer(p) {
     raceTimeMs: p.raceTimeMs, distanceM: Math.round(p.distanceM||0),
     rpm: Math.round(p.rpm), gear: p.gear, slip: Math.round(p.slip), impact: Math.round(p.impact),
     wheelAngle: Number(p.wheelAngle.toFixed(3)), checkpoint: p.checkpoint, finishedAt: p.finishedAt,
+    lateralG:Number((p.lateralG||0).toFixed(2)),
+    tireSlipFront:Number((p.tireSlipFront||0).toFixed(3)),
+    tireSlipRear:Number((p.tireSlipRear||0).toFixed(3)),
     ...publicSuspension(p)
   };
 }
 function createNPCs(mapOrId, mode = 'circuit') {
   const map = typeof mapOrId === 'string' ? resolveMap(mapOrId) : mapOrId;
+  if(map.osm)return []; // Real traffic data and obeyed intersections are future milestones.
   const traffic = map.id === CITY_ID ? Array.from({ length: 8 }, (_, i) => makeCityTraffic(i)) : Array.from({ length: 5 }, (_, i) => {
     const angle = (i * TAU / 5 + .65) % TAU;
     const pos = pointOnTrack(map, angle);
