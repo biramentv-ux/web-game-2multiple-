@@ -23,5 +23,8 @@ jobs:
           git add package-lock.json
           if ! git diff --cached --quiet; then
             git commit -m "build(rapier): pin official WASM collision QA dependencies"
+            git fetch --unshallow origin || true
+            git fetch origin feat/rapier-contact-audit-verified-20261203
+            git rebase origin/feat/rapier-contact-audit-verified-20261203
             git push origin HEAD:feat/rapier-contact-audit-verified-20261203
           fi
