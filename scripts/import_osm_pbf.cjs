@@ -6,13 +6,16 @@ const crypto=require('node:crypto');
 const zlib=require('node:zlib');
 const Parser=require('osm-pbf-parser');
 const { buildGraph, auditGraph }=require('../src/osm/road_network');
+const {cityProfile}=require('../src/osm/city_profiles');
 const {writeShards}=require('./generate_osm_shards.cjs');
-const input=process.argv[2], output=process.argv[3] || path.join(__dirname,'..','data','osm','sofia','road_network.json.gz');
+const input=process.argv[2],cityId=(process.argv[4]||'sofia').toLowerCase();
+const profile=cityProfile(cityId);
+const output=process.argv[3] || path.join(__dirname,'..','data','osm',cityId,'road_network.json.gz');
 if(!input || !fs.existsSync(input)) {
-  console.error('Usage: node scripts/import_osm_pbf.cjs input.osm.pbf [output.json.gz]');
+  console.error('Usage: node scripts/import_osm_pbf.cjs input.osm.pbf [output.json.gz] [sofia|plovdiv]');
   process.exit(2);
 }
-const bbox={minLat:42.625,maxLat:42.765,minLon:23.17,maxLon:23.44};
+const bbox=profile.bbox;
 const nodes=new Map(), ways=[], relations=[], connectivityRelations=[];
 const allowed=/^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service|road)(?:_link)?$/;
 const within=(lat,lon)=>lat>=bbox.minLat&&lat<=bbox.maxLat&&lon>=bbox.minLon&&lon<=bbox.maxLon;
@@ -73,16 +76,22 @@ stream.pipe(new Parser()).on('data',batch=>{
  }
 }).on('end',()=>{
  try {
-   const graph=buildGraph({nodes,ways,relations,connectivityRelations,bbox,source:{
+   const graph=buildGraph({nodes,ways,relations,connectivityRelations,bbox,
+    city:profile.city,origin:profile.origin,source:{
      name:'OpenStreetMap/Geofabrik Bulgaria',
-     url:'https://download.geofabrik.de/europe/bulgaria/bulgaria-261201.osm.pbf',
-     date:'2026-12-01',
+     url:cityId==='sofia'?'https://download.geofabrik.de/europe/bulgaria/bulgaria-261201.osm.pbf':
+       'https://download.geofabrik.de/europe/bulgaria-latest.osm.pbf',
+     date:cityId==='sofia'?'2026-12-01':'rolling snapshot; SHA-256 pinned on import',
      sourceSha256:digest.digest('hex'),
      license:'ODbL-1.0',
      attribution:'© OpenStreetMap contributors',
      licenseUrl:'https://www.openstreetmap.org/copyright'
    }});
-   const audit=auditGraph(graph);
+   const audit=auditGraph(graph,{districts:profile.districts});
+   if(graph.city!==profile.city||!graph.edges.length||
+       !audit.allDistrictRoutesReachable||audit.districtRoutes.length!==12||
+       audit.nodeCount<1000||audit.edgeCount<1000)
+     throw Error('OSM city import failed street connectivity or regional coverage gates');
    fs.mkdirSync(path.dirname(output),{recursive:true});
    const json=JSON.stringify(graph);
    fs.writeFileSync(output,zlib.gzipSync(json,{level:9}));
