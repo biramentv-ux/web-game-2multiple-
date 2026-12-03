@@ -23,8 +23,8 @@ test('Khronos Car Concept manifest requires exact upstream git blob, CC-BY and t
  const car=await carModule();
  assert.deepEqual(Object.keys(car.VARIANTS),['carmine','pearl','graphite']);
  const m={id:car.CAR_ID,path:'/assets/cars/CarConcept.glb',
-  bytes:10267996,sha256:'a'.repeat(64),
-  sourceGitBlob:'391795d5e3f7daa5519ec2e077e8def16bcecdd7',
+  bytes:11778688,sha256:'a'.repeat(64),
+  sourceGitBlob:'c0f38c989a78cc4ba63253b5338705e0afb0142f',
   author:'Eric Chadwick',license:'CC-BY-4.0',
   licenseUrl:'https://creativecommons.org/licenses/by/4.0/',trademarkNotice:true};
  assert.equal(car.verifyCarManifest(m),m);
