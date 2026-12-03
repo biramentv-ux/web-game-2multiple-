@@ -9,14 +9,20 @@ import * as THREE from '/vendor/three.module.js';
  * Bridge rails are shown at ground-road level. Actual bridge vertical physics
  * and legal traffic regulation are NOT yet simulated.
  */
+function bridgeHeight(edge,t){
+  if(!edge.bridge)return 0;
+  const layer=Math.min(2,Math.max(1,Math.abs(Number(edge.layer)||1)));
+  const u=Math.min(1,Math.max(0,t));
+  return layer*4*Math.min(1,Math.min(u,1-u)*5);
+}
 function instanceBoxes(group,transforms,material){
   if(!transforms.length)return;
   const geometry=new THREE.BoxGeometry(1,1,1);
   const mesh=new THREE.InstancedMesh(geometry,material,transforms.length);
   const object=new THREE.Object3D();
   for(let i=0;i<transforms.length;i++){
-    const {x,y,z,sx,sy,sz,yaw=0}=transforms[i];
-    object.position.set(x,y,z);object.rotation.set(0,yaw,0);
+    const {x,y,z,sx,sy,sz,yaw=0,pitch=0}=transforms[i];
+    object.position.set(x,y,z);object.rotation.set(pitch,yaw,0,'YXZ');
     object.scale.set(sx,sy,sz);object.updateMatrix();
     mesh.setMatrixAt(i,object.matrix);
   }
@@ -86,11 +92,12 @@ function makeSignalHeads(group,signals,quality){
   return {
     count:lamps.length,
     update(now){
-      const phase=Math.floor((Number(now)||0)/12000)%2;
+      const phase=Math.floor(Math.max(0,Number(now)||0)/12000)%2;
       if(phase===lastPhase)return;
       lastPhase=phase;
       for(const entry of lamps){
-        entry.green.visible=(entry.offset===phase);
+        // Phase matches the authoritative server's trafficRed(index,now).
+        entry.green.visible=(entry.offset!==phase);
         entry.red.visible=!entry.green.visible;
       }
     }
@@ -113,8 +120,22 @@ export function buildPlovdivWorld(scene,graph,quality='medium'){
     const length=Math.hypot(dx,dz);
     if(length<.5)continue;
     const yaw=Math.atan2(dx,dz);
-    roads.push({x:(a.x+b.x)/2,y:.07,z:(a.z+b.z)/2,
-      sx:edge.width+.7,sy:.14,sz:length+.65,yaw});
+    if(edge.bridge){
+      // A reproducible ramp proxy (not real DEM) from each OSM-tagged span,
+      // sampled at 12 segments. Matches the server's edgeHeight() formula.
+      for(let piece=0;piece<12;piece++){
+        const t0=piece/12,t1=(piece+1)/12,mid=(t0+t1)/2;
+        const h0=bridgeHeight(edge,t0),h1=bridgeHeight(edge,t1);
+        const segmentLength=length/12;
+        const pitch=-Math.atan2(h1-h0,segmentLength);
+        roads.push({x:a.x+dx*mid,y:.07+(h0+h1)/2,z:a.z+dz*mid,
+          sx:edge.width+.7,sy:.14,
+          sz:Math.hypot(segmentLength,h1-h0)+.16,yaw,pitch});
+      }
+    }else{
+      roads.push({x:(a.x+b.x)/2,y:.07,z:(a.z+b.z)/2,
+        sx:edge.width+.7,sy:.14,sz:length+.65,yaw});
+    }
     if(length>17&&index%3===0){
       const count=Math.floor(length/13);
       for(let j=1;j<=count;j++){
@@ -125,12 +146,18 @@ export function buildPlovdivWorld(scene,graph,quality='medium'){
     }
     // Render OSM-tagged bridges as guardrails without inventing vertical road
     // elevations. Vehicles therefore still use the same flat physics.
-    if(edge.bridge && bridgeRails.length<300){
+    if(edge.bridge && bridgeRails.length<1000){
       const nx=dz/length,nz=-dx/length;
-      for(const side of [-1,1]){
-        const offset=(edge.width+.4)*.5*side;
-        bridgeRails.push({x:(a.x+b.x)/2+nx*offset,y:.56,
-          z:(a.z+b.z)/2+nz*offset,sx:.21,sy:.88,sz:length,yaw});
+      for(let piece=0;piece<8;piece++){
+        const t0=piece/8,t1=(piece+1)/8,mid=(t0+t1)/2;
+        const h0=bridgeHeight(edge,t0),h1=bridgeHeight(edge,t1);
+        for(const side of [-1,1]){
+          const offset=(edge.width+.4)*.5*side;
+          bridgeRails.push({x:a.x+dx*mid+nx*offset,
+            y:(h0+h1)/2+.56,z:a.z+dz*mid+nz*offset,
+            sx:.21,sy:.88,sz:length/8+.15,yaw,
+            pitch:-Math.atan2(h1-h0,length/8)});
+        }
       }
     }
     if(!hasFootprints&&index%6===0&&fallbackBuildings.length<budget){
