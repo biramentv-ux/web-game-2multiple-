@@ -1,7 +1,7 @@
 /* Dyrak Racing PWA app-shell only. Live multiplayer always requires online WSS.
  * Network-first to avoid silently running an obsolete client against the server.
  */
-const CACHE='dyrak-racing-shell-v0.26.0-cars-and-vector-garage';
+const CACHE='dyrak-racing-shell-v0.26.1-cars-vector-unsloth-svg';
 const SHELL=[
   '/','/immersive3d.html','/immersive3d.css','/immersive3d.js','/immersive3d_presets.js','/gta-collection.html','/gta-collection.css','/gta-collection.mjs','/gta-arcade-engine.mjs','/styles.css','/game.js','/graphics.js','/car_lod_policy.js','/graphics_qa_report.js','/city_world.js',
   '/career.js','/garage_art.js','/assets/garage/manifest.json',

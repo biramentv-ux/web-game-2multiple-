@@ -3,15 +3,15 @@
   "vehicles": {
     "street-fox": {
       "src": "assets/garage/street-fox.svg",
-      "sha256": "c0329652bdf810e43722536d1664b7bc854b45985ee45757ee4e39c6a734c510"
+      "sha256": "3d6697f4e5d8ea5bdb5f0f42b9f8f5f027715377e518625ab87db0a08c2934f3"
     },
     "iron-v8": {
       "src": "assets/garage/iron-v8.svg",
-      "sha256": "949d70c7194c4c5a792265df3406434f80217bf46da4cfa6adbd94f8951de66f"
+      "sha256": "f5027b1570214a04955c9833191d17663f360f9442e6b9457d566524129285b2"
     },
     "aero-r": {
       "src": "assets/garage/aero-r.svg",
-      "sha256": "9ad5f7998365778b33442c848f6622181bd60364095a3f21d36bf939ae8f01c4"
+      "sha256": "a3768da056f0053deba6488451ad717957e9f34b9d1114d48a839759853e0cbf"
     }
   }
 }
