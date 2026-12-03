@@ -79,6 +79,13 @@
           <div class="career-head"><strong>🏁 DYRAK GARAGE / CAREER</strong><b id="career-credits">1 200 CR</b></div>
           <div class="career-stats" id="career-stats">0 победи · 0 старта · 0 XP</div>
           <figure class="garage-preview"><img id="garage-art" class="garage-art" alt="Изглед на избрания автомобил" width="840" height="360" hidden><figcaption>DYRAK DESIGN LAB · СТАТИЧЕН SVG ПРЕГЛЕД</figcaption></figure>
+          <div class="garage-3d-controls">
+            <button type="button" id="garage-3d-toggle" aria-pressed="false" aria-controls="garage-3d-stage">◈ ОТВОРИ 3D ПРЕГЛЕД</button>
+            <small id="garage-3d-status" role="status">3D моделът се зарежда само при поискване. SVG е достъпен постоянно.</small>
+          </div>
+          <div id="garage-3d-stage" class="garage-3d-stage" hidden>
+            <canvas id="garage-3d-canvas" tabindex="0" aria-label="Интерактивен 3D автомобил. Завърти чрез влачене или стрелките." width="480" height="260"></canvas>
+          </div>
           <label for="vehicle">ОРИГИНАЛНИ АВТОМОБИЛИ</label>
           <select id="vehicle"><option value="street-fox">STREET FOX / TUNER</option></select>
           <div class="career-purchase"><small id="vehicle-status">TUNER · В ГАРАЖА</small><button id="vehicle-buy" disabled>✓ ПРИТЕЖАВАШ</button></div>
@@ -99,10 +106,15 @@
           <small>Графиките се генерират предварително локално и преминават XML/SHA-256 проверка. Няма AI модел, външни заявки или качване на изображения при игра.</small>
         </div>
         <div class="polyfork-preview" aria-label="Допълнителни 3D визуални автомобили">
-          <div class="polyfork-title">🚘 DYRAK VISUAL LAB · POLYFORK + KHRONOS 3D</div>
+          <div class="polyfork-title">🚘 DYRAK VISUAL LAB · ORIGINAL 3D + POLYFORK + KHRONOS</div>
           <label for="polyfork-skin">ВИЗУАЛЕН СТИЛ НА ТВОЯ АВТОМОБИЛ</label>
           <select id="polyfork-skin">
             <option value="procedural">Стандартен DYRAK · Без външни файлове</option>
+            <optgroup label="DYRAK ORIGINAL · ОФЛАЙН GLB">
+              <option value="dyrak-street-fox-3d">Street Fox 3D · Tuner</option>
+              <option value="dyrak-iron-v8-3d">Iron V8 3D · Muscle</option>
+              <option value="dyrak-aero-r-3d">Aero R 3D · Sport</option>
+            </optgroup>
             <option value="hatchback-80s-e95554">Polyfork · Retro Hatchback</option>
             <option value="muscle-car-60s-524d46">Polyfork · Retro Muscle</option>
             <option value="boxy-sedan-70s-7d55f7">Polyfork · Retro Sedan</option>

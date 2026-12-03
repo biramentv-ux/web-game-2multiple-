@@ -1,6 +1,7 @@
 import {cp,copyFile,mkdir,readFile,readdir,rm,stat,writeFile} from 'node:fs/promises';
 import {resolve,join,dirname,relative,sep} from 'node:path';
 import {verifyGarageAssets} from './garage_svg.mjs';
+import {verifyGarage3D} from './verify_garage_3d.mjs';
 import {createRequire} from 'node:module';
 const require=createRequire(import.meta.url);
 const {validateManifest:verifyVectorBadges}=require('./vector_badges.cjs');
@@ -55,6 +56,7 @@ export async function buildPages({output=app}={}){
  if(resolve(output)===resolve(source))throw Error('Refusing to overwrite source assets');
  // AI SVGs must pass the same pre-publish gate as local previews.
  await verifyGarageAssets();
+await verifyGarage3D();
  verifyVectorBadges(); // independently verify optional Baidu vector emblems
  await rm(output,{recursive:true,force:true});
  await mkdir(output,{recursive:true});

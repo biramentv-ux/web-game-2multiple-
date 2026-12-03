@@ -1,0 +1,111 @@
+/* On-demand 3D garage viewer. Never creates a WebGL context before user click. */
+import * as THREE from '/vendor/three.module.js';
+import {loadNativeGarageCar,choose3DQuality} from '/garage_3d.js';
+export function createGarage3DPreview({
+ button=document.getElementById('garage-3d-toggle'),
+ canvas=document.getElementById('garage-3d-canvas'),
+ stage=document.getElementById('garage-3d-stage'),
+ vehicle=document.getElementById('vehicle'),
+ status=document.getElementById('garage-3d-status')
+}={}){
+ if(!button||!canvas||!stage||!vehicle||!status)return {dispose(){}};
+ let renderer,scene,camera,rotor,root,active=false,frame=0,previousFrame=0,lastX=0,dragging=false,token=0;
+ function cleanupMesh(group){
+  group?.traverse(obj=>{
+   if(obj.isMesh){
+    obj.geometry?.dispose();
+    if(Array.isArray(obj.material))obj.material.forEach(x=>x.dispose());
+    else obj.material?.dispose();
+   }
+  });
+  group?.removeFromParent();
+ }
+ function loop(now){
+  if(!active)return;
+  frame=requestAnimationFrame(loop);
+  if(document.hidden||now-previousFrame<32)return;previousFrame=now;
+  const w=Math.min(640,Math.max(1,stage.clientWidth||320));
+  const h=Math.round(Math.max(180,w*.54));
+  if(canvas.width!==Math.round(w*renderer.getPixelRatio())||
+     canvas.height!==Math.round(h*renderer.getPixelRatio())){
+    renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
+  }
+  if(!dragging&&rotor)rotor.rotation.y+=.0035;
+  renderer.render(scene,camera);
+ }
+ function prepare(){
+  renderer=new THREE.WebGLRenderer({canvas,alpha:true,antialias:false,powerPreference:'low-power'});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.5));
+  renderer.outputColorSpace=THREE.SRGBColorSpace;
+  renderer.toneMapping=THREE.ACESFilmicToneMapping;
+  scene=new THREE.Scene();
+  scene.add(new THREE.HemisphereLight(0xbde9ff,0x243245,2.4));
+  const sun=new THREE.DirectionalLight(0xffffff,3.3);sun.position.set(-5,9,7);scene.add(sun);
+  const back=new THREE.DirectionalLight(0x56aaff,1.5);back.position.set(6,5,-4);scene.add(back);
+  camera=new THREE.PerspectiveCamera(42,1,.1,100);
+  camera.position.set(5.5,3.1,6.4);camera.lookAt(0,.85,0);
+  rotor=new THREE.Group();rotor.rotation.y=.35;scene.add(rotor);
+  const shadow=new THREE.Mesh(new THREE.CircleGeometry(2.6,32),
+    new THREE.MeshBasicMaterial({color:0x0b1720,transparent:true,opacity:.66}));
+  shadow.rotation.x=-Math.PI/2;shadow.position.y=.07;
+  rotor.add(shadow);
+ }
+ async function refresh(){
+  if(!active)return;
+  const now=++token;
+  status.textContent='Проверка и зареждане на 3D модел…';
+  const id=vehicle.value;
+  try{
+   const mobile=matchMedia('(pointer:coarse)').matches;
+   const quality=document.getElementById('graphics')?.value||'auto';
+   const model=await loadNativeGarageCar(id,{mobile,quality});
+   if(!active||now!==token){cleanupMesh(model);return;}
+   cleanupMesh(root);root=model;rotor.add(root);
+   status.textContent='3D '+id.toUpperCase()+' · '+choose3DQuality({mobile,quality}).toUpperCase()+
+     ' LOD · локален SHA-256 проверен GLB · завърти с пръст или мишка';
+  }catch(error){
+   if(now!==token||!active)return;
+   cleanupMesh(root);root=null;
+   status.textContent='3D прегледът не е достъпен. SVG изображението остава активно.';
+   console.warn('DYRAK 3D garage preview fallback',String(error?.message||error));
+  }
+ }
+ function close(){
+  active=false;token++;
+  cancelAnimationFrame(frame);
+  cleanupMesh(root);root=null;
+  stage.hidden=true;button.textContent='◈ ОТВОРИ 3D ПРЕГЛЕД';
+  button.setAttribute('aria-pressed','false');
+  if(renderer){renderer.dispose();renderer.forceContextLoss();renderer=null;scene=null;camera=null;rotor=null;}
+  status.textContent='3D прегледът е изключен. SVG остава достъпен.';
+ }
+ function open(){
+  if(active){close();return;}
+  active=true;stage.hidden=false;button.textContent='✕ ЗАТВОРИ 3D ПРЕГЛЕД';
+  button.setAttribute('aria-pressed','true');
+  try{prepare();frame=requestAnimationFrame(loop);void refresh();}
+  catch(error){
+   close();status.textContent='WebGL не е наличен. Продължаваме със SVG.';
+   console.warn('3D preview unavailable',error);
+  }
+ }
+ function pointerStart(e){if(!active)return;dragging=true;lastX=e.clientX;canvas.setPointerCapture?.(e.pointerId);}
+ function pointerMove(e){if(!dragging||!rotor)return;rotor.rotation.y+=(e.clientX-lastX)*.009;lastX=e.clientX;}
+ function pointerEnd(){dragging=false;}
+ function key(e){
+  if(!active||!rotor)return;
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+   rotor.rotation.y+=(e.key==='ArrowLeft'?.17:-.17);e.preventDefault();
+  }
+ }
+ button.addEventListener('click',open);
+ vehicle.addEventListener('change',()=>{if(active)void refresh();});
+ document.getElementById('graphics')?.addEventListener('change',()=>{if(active)void refresh();});
+ canvas.addEventListener('pointerdown',pointerStart);
+ canvas.addEventListener('pointermove',pointerMove);
+ canvas.addEventListener('pointerup',pointerEnd);
+ canvas.addEventListener('pointercancel',pointerEnd);
+ canvas.addEventListener('keydown',key);
+ window.addEventListener('pagehide',close);
+ return {dispose:close};
+}

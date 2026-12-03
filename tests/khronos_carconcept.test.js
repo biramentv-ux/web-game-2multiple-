@@ -69,6 +69,6 @@ test('CarConcept added to manual-select visual garage without altering car colli
   assert.ok(html.includes('value="'+id+'"'));
  assert.match(html,/Creative|CC BY 4\.0/);
  assert.match(read('public/polyfork.js'),/import\('\/khronos_car\.js'\)/);
- assert.match(read('public/game.js'),/if\(car\.id===myId\)polyforkSkins\.apply\(node\)/);
+ assert.match(read('public/game.js'),/if\(car\.id===myId\)\s*\{\s*polyforkSkins\.apply\(node\);\s*polyforkSkins\.animate\(node,car,dt\);/);
  assert.doesNotMatch(read('src/osm/physics6dof.js'),/khronos_car|CarConcept/);
 });
