@@ -47,3 +47,7 @@
 - Никакви автоматични DNS промени, промени по Render хостинг или отключване на физиката в публичната услуга без отделно контролирано приемане.
 
 Референции за принципите: https://api.projectchrono.org/development/wheeled_tire.html , https://nvidiagameworks.github.io/PhysX/4.1/documentation/physxguide/Manual/Vehicles.html , https://www.gafferongames.com/post/snapshot_interpolation/ . Няма копиран външен PhysX/Jolt/Chrono engine код.
+
+## Резултат от автоматизираната интеграция
+
+На DyrakARMYS са изпълнени `npm.cmd run check`, пълният `npm.cmd test` с **242 успешни от 242 теста**, `npm.cmd run pages:verify` и `npm.cmd run pages:build`, всичките успешно. Допълнителният тест `drive2_multiplayer_stress.test.js` изпълнява 10 независими автомобила за 600 фиксирани 60 Hz стъпки, валидира точни детерминирани повторения и симулира загубени/закъснели snapshot-и. Това е синтетичен тест, а не физически 10-телефонен тест.
