@@ -114,7 +114,7 @@ test('real two-player WebSocket lobby synchronizes weather; only host may edit, 
 test('client weather reading and accelerated hour preserve determinism without Three.js runtime',async()=>{
   const fs=require('node:fs');
   const src=fs.readFileSync(require('node:path').join(__dirname,'..','public','atmosphere.js'),'utf8');
-  const stripped=src.replace(/^import .*?;\s*/,'');
+  const stripped=src.replace(/^import .*?;\s*/gm,'');
   const m=await import('data:text/javascript;base64,'+Buffer.from(stripped).toString('base64'));
   assert.equal(m.readAtmosphere({weather:'snow',timeOfDay:'night'}).hour,23);
   assert.equal(m.readAtmosphere({weather:'x',hour:NaN}).weather,'clear');

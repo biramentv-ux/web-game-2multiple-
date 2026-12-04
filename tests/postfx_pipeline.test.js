@@ -34,15 +34,15 @@ test('actual composer lifecycle, render fallback and stale async scene cancellat
  class FakeBloom{constructor(settings){this.intensity=settings.intensity;
    this.luminanceMaterial={threshold:settings.luminanceThreshold};}}
  const fake={EffectComposer:FakeComposer,RenderPass:class{},
-   EffectPass:class{},BloomEffect:FakeBloom};
+   EffectPass:class{},BloomEffect:FakeBloom,FXAAEffect:class{}};
  globalThis.__POSTFX_TEST_LIB=fake;
  globalThis.__POSTFX_TEST_POLICY=p;
  globalThis.__POSTFX_TEST_THREE={HalfFloatType:1};
  const js=code('postfx.js')
   .replace("import * as THREE from '/vendor/three.module.js';",
     'const THREE=globalThis.__POSTFX_TEST_THREE;')
-  .replace("import {postfxAllowed,bloomSettings,createPostfxBudget} from '/postfx_policy.js';",
-    'const {postfxAllowed,bloomSettings,createPostfxBudget}=globalThis.__POSTFX_TEST_POLICY;')
+  .replace("import {postfxAllowed,bloomSettings,edgeSmoothingPolicy,createPostfxBudget} from '/postfx_policy.js';",
+    'const {postfxAllowed,bloomSettings,edgeSmoothingPolicy,createPostfxBudget}=globalThis.__POSTFX_TEST_POLICY;')
   .replace("import('/vendor/postprocessing.module.js')",
     'Promise.resolve(globalThis.__POSTFX_TEST_LIB)');
  const {createAdaptivePostfx}=await import('data:text/javascript;base64,'+

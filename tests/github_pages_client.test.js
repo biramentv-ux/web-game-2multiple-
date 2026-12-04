@@ -63,6 +63,15 @@ test('Pages export rebases JS imports, HTML links, PWA shell, source-pinned GLB 
   assert.doesNotMatch(game,/from '\/vendor\/three\.module\.js'/);
   const fx=await fs.readFile(path.join(out,'postfx.js'),'utf8');
   assert.match(fx,/import\('\/web-game-2multiple-\/vendor\/postprocessing\.module\.js'\)/);
+  assert.match(fx,/FXAAEffect/);
+  const sky=await fs.readFile(path.join(out,'celestial_sky.js'),'utf8');
+  const skyApi=await fs.readFile(path.join(out,'atmosphere.js'),'utf8');
+  const roadMicro=await fs.readFile(path.join(out,'road_microdetail.js'),'utf8');
+  const roadPbr=await fs.readFile(path.join(out,'sofia_materials.js'),'utf8');
+  assert.match(sky,/from '\/web-game-2multiple-\/vendor\/three\.module\.js'/);
+  assert.match(skyApi,/from '\/web-game-2multiple-\/celestial_sky\.js'/);
+  assert.match(roadMicro,/from '\/web-game-2multiple-\/vendor\/three\.module\.js'/);
+  assert.match(roadPbr,/from '\/web-game-2multiple-\/road_microdetail\.js'/);
   const sw=await fs.readFile(path.join(out,'sw.js'),'utf8');
   assert.match(sw,/\/web-game-2multiple-\/vendor\/three\.module\.js/);
   assert.match(sw,/\/web-game-2multiple-\/gta-collection\.html/);
@@ -113,6 +122,8 @@ test('Pages export rebases JS imports, HTML links, PWA shell, source-pinned GLB 
     /sofia-live-osm/);
   assert.match(sw,/\/web-game-2multiple-\/garage_reflections\.js/);
   assert.match(sw,/\/web-game-2multiple-\/vehicle_city_reflections\.js/);
+  assert.match(sw,/\/web-game-2multiple-\/celestial_sky\.js/);
+  assert.match(sw,/\/web-game-2multiple-\/road_microdetail\.js/);
   const concept=JSON.parse(await fs.readFile(path.join(out,'assets','cars','carconcept-manifest.json'),'utf8'));
   assert.equal(concept.path,PAGES_BASE+'assets/cars/CarConcept.glb');
   assert.equal(concept.sha256,'c272098089d78c5cd9fd9f24ff50ee8acf8d932c55f2d55fc10adb6c8998966b');

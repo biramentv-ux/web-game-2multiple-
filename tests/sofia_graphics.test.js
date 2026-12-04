@@ -4,7 +4,9 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path');
 async function profile(){
  const source=fs.readFileSync(path.join(__dirname,'..','public','sofia_materials.js'),'utf8')
-  .replace(/import \* as THREE from '\/vendor\/three\.module\.js';/,'');
+  .replace(/import \* as THREE from '\/vendor\/three\.module\.js';/,'')
+  .replace(/import \{sharedRoadMicroTextures\} from '\/road_microdetail\.js';/,
+    'const sharedRoadMicroTextures=()=>null;');
  return import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
 }
 test('desktop high and ultra enable bounded real-time shadows; mobile auto stays battery-friendly',async()=>{

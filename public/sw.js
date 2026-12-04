@@ -1,13 +1,13 @@
 /* Dyrak Racing PWA app-shell only. Live multiplayer always requires online WSS.
  * Network-first to avoid silently running an obsolete client against the server.
  */
-const CACHE='dyrak-racing-shell-v0.32.0-ccd-replay-calibration';
+const CACHE='dyrak-racing-shell-v0.33.0-celestial-road-fxaa';
 const SHELL=[
   '/','/immersive3d.html','/immersive3d.css','/immersive3d.js','/immersive3d_presets.js','/gta-collection.html','/gta-collection.css','/gta-collection.mjs','/gta-arcade-engine.mjs','/styles.css','/game.js','/graphics.js','/car_lod_policy.js','/graphics_qa_report.js','/city_world.js',
   '/career.js','/garage_art.js','/garage_3d.js','/garage_3d_preview.js','/garage_reflections.js','/vehicle_city_reflections.js','/drive2_network.js','/drive2_replay.js',
   '/assets/garage/manifest.json','/assets/vehicles3d/manifest.json',
   '/vector_garage.js','/assets/vector-badges/manifest.json','/assets/vector-badges/racing-crest.svg',
-  '/assets/garage/street-fox.svg','/assets/garage/iron-v8.svg','/assets/garage/aero-r.svg','/polyfork.js','/khronos_car.js','/atmosphere.js','/mobile.js','/keyboard_controls.js','/touch_controls.js','/audio.js','/settings.js','/runtime.js',
+  '/assets/garage/street-fox.svg','/assets/garage/iron-v8.svg','/assets/garage/aero-r.svg','/polyfork.js','/khronos_car.js','/atmosphere.js','/celestial_sky.js','/road_microdetail.js','/mobile.js','/keyboard_controls.js','/touch_controls.js','/audio.js','/settings.js','/runtime.js',
   '/osm_world.js','/city_osm_features.js','/sofia_streetscape.js','/sofia_materials.js','/sofia_radar.js',
   '/sofia_facade_pbr.js','/sofia_pedestrians.js','/graphics_pacing.js',
   '/sofia_roof_shapes.js','/sofia_lighting.js',
