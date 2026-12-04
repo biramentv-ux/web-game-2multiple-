@@ -5,6 +5,7 @@ import {createPedestrianVisuals} from '/sofia_pedestrians.js';
 import {lightingState} from '/sofia_lighting.js';
 import {populateUrbanTile} from '/sofia_city_assets.js';
 import {cityDetailPolicy} from '/sofia_urban_policy.js';
+import {cityFourTierLod} from '/graphics4_policy.js';
 import {createCityBvh} from '/sofia_bvh.js';
 import {generateCityOsmFeatures} from '/city_osm_features.js';
 
@@ -26,6 +27,9 @@ function applyTileLighting(group,state){
  if(windows)windows.emissiveIntensity=state.facadeWindowEmissive;
  const lamps=group.userData.osmStreetLamp?.material;
  if(lamps)lamps.emissiveIntensity=state.streetlampEmissive;
+ const halo=group.userData.osmLampHalo;
+ if(halo){halo.visible=state.night>.24;
+  halo.material.opacity=Math.min(.17,Math.max(0,state.night*.17));}
 }
 export function updateOsmLighting(hour,weather){
  lastLightingState=lightingState(hour,weather,activeQuality);
@@ -152,7 +156,7 @@ function makeTile(data){
   const road=new THREE.Mesh(roadGeometry(data,surface.height),asphaltMaterial(activeQuality));
   road.receiveShadow=true;group.userData.osmRoadSurface=road;group.add(road);
   const paint=roadPaint(data,surface.height);
-  if(paint)group.add(paint);
+  if(paint){group.add(paint);group.userData.osmRoadPaint=paint;}
   // Only provenance-verified OSM nodes/ways. Never draw unknown bridge decks.
   const cityFeatures=generateCityOsmFeatures(data,surface.height,{quality:activeQuality,
     mobile:typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches});
@@ -166,6 +170,7 @@ function makeTile(data){
   group.add(streets);
   group.userData.osmWindowGlass=streets.children.find(n=>n.userData.osmWindowGlass)||null;
   group.userData.osmStreetLamp=streets.children.find(n=>n.userData.osmStreetLamp)||null;
+  group.userData.osmLampHalo=streets.children.find(n=>n.userData.dyrakLampHalo)||null;
   group.userData.osmLampSites=streets.userData.osmLampSites||[];
   group.userData.osmFacadeWindows=streets.children.find(n=>n.name==='OSM wall approximate window panes')||null;
   group.userData.osmArchitecturalTrim=streets.children.find(n=>n.name==='Approximate architectural lintels and window sills')||null;
@@ -252,10 +257,15 @@ export function updateOsmStreetLife(position,timeSeconds,p95=null){
     const dx=Math.max(ix*512-position.x,0,position.x-(ix+1)*512);
     const dz=Math.max(iz*512-position.z,0,position.z-(iz+1)*512);
     const distance=Math.hypot(dx,dz);
-    const policy=cityDetailPolicy(activeQuality,distance,p95);
-    if(group.userData.osmFacadeWindows)group.userData.osmFacadeWindows.visible=policy.windows;
-    if(group.userData.osmArchitecturalTrim)group.userData.osmArchitecturalTrim.visible=policy.trim;
-    if(group.userData.osmUrbanOverlays)group.userData.osmUrbanOverlays.visible=policy.urban;
+    const legacy=cityDetailPolicy(activeQuality,distance,p95);
+    const policy=cityFourTierLod(distance,{quality:activeQuality,
+      mobile:typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches,p95});
+    // Never hide true OSM road, terrain or building collision geometry.
+    if(group.userData.osmFacadeWindows)group.userData.osmFacadeWindows.visible=legacy.windows&&policy.windows;
+    if(group.userData.osmArchitecturalTrim)group.userData.osmArchitecturalTrim.visible=legacy.trim&&policy.trim;
+    if(group.userData.osmUrbanOverlays)group.userData.osmUrbanOverlays.visible=legacy.urban&&policy.urban;
+    if(group.userData.osmRoadPaint)group.userData.osmRoadPaint.visible=policy.roadPaint;
+    group.userData.dyrakVisualLod=policy.level;
   }
 }
 export function attachOsmScene(scene,{quality='medium',city='sofia'}={}){

@@ -15,15 +15,19 @@ export function createAdaptivePostfx(){
   const generation=++token;
   if(!postfxAllowed({quality,mobile})||!r||!s||!c)return false;
   try{
-   const {EffectComposer,RenderPass,EffectPass,BloomEffect,FXAAEffect}=await library();
+   const {EffectComposer,RenderPass,EffectPass,BloomEffect,FXAAEffect,VignetteEffect}=await library();
    if(generation!==token||disposed||renderer!==r||scene!==s)return false;
    const fx=new EffectComposer(r,{frameBufferType:THREE.HalfFloatType});
    fx.addPass(new RenderPass(s,c));
    const b=new BloomEffect(bloomSettings(12,'clear',q));
    const aa=edgeSmoothingPolicy({quality:q,mobile:m}).enabled?new FXAAEffect():null;
-   // FXAA and Bloom share ONE existing postprocessing EffectPass.
+   // Graphics 5.2: FXAA / subtle vignette and Bloom share ONE EffectPass.
    // The fallback renderer retains native MSAA on desktop.
-   fx.addPass(aa?new EffectPass(c,b,aa):new EffectPass(c,b));
+   const vignette=q==='ultra'&&!m&&VignetteEffect?
+     new VignetteEffect({offset:.42,darkness:.25}):null;
+   // Film color treatment shares the same existing pass. Low/phone = zero.
+   fx.addPass(vignette?new EffectPass(c,b,aa,vignette):
+     aa?new EffectPass(c,b,aa):new EffectPass(c,b));
    composer=fx;bloom=b;fxaa=aa;
    return true;
   }catch(error){

@@ -1,11 +1,11 @@
 /* Dyrak Racing PWA app-shell only. Live multiplayer always requires online WSS.
  * Network-first to avoid silently running an obsolete client against the server.
  */
-const CACHE='dyrak-racing-shell-v0.33.0-celestial-road-fxaa';
+const CACHE='dyrak-racing-shell-v0.34.0-four-tier-cinematic';
 const SHELL=[
-  '/','/immersive3d.html','/immersive3d.css','/immersive3d.js','/immersive3d_presets.js','/gta-collection.html','/gta-collection.css','/gta-collection.mjs','/gta-arcade-engine.mjs','/styles.css','/game.js','/graphics.js','/car_lod_policy.js','/graphics_qa_report.js','/city_world.js',
+  '/','/immersive3d.html','/immersive3d.css','/immersive3d.js','/immersive3d_presets.js','/gta-collection.html','/gta-collection.css','/gta-collection.mjs','/gta-arcade-engine.mjs','/styles.css','/game.js','/graphics.js','/car_lod_policy.js','/graphics4_policy.js','/graphics4_shadows.js','/graphics4_meshopt.js','/graphics5_cars.js','/graphics5_weather.js','/graphics6_webgpu.js','/graphics_qa_report.js','/city_world.js',
   '/career.js','/garage_art.js','/garage_3d.js','/garage_3d_preview.js','/garage_reflections.js','/vehicle_city_reflections.js','/drive2_network.js','/drive2_replay.js',
-  '/assets/garage/manifest.json','/assets/vehicles3d/manifest.json',
+  '/assets/garage/manifest.json','/assets/vehicles3d/manifest.json','/assets/vehicles3d-meshopt/manifest.json',
   '/vector_garage.js','/assets/vector-badges/manifest.json','/assets/vector-badges/racing-crest.svg',
   '/assets/garage/street-fox.svg','/assets/garage/iron-v8.svg','/assets/garage/aero-r.svg','/polyfork.js','/khronos_car.js','/atmosphere.js','/celestial_sky.js','/road_microdetail.js','/mobile.js','/keyboard_controls.js','/touch_controls.js','/audio.js','/settings.js','/runtime.js',
   '/osm_world.js','/city_osm_features.js','/sofia_streetscape.js','/sofia_materials.js','/sofia_radar.js',
@@ -14,7 +14,7 @@ const SHELL=[
   '/sofia_spatial_reflections.js','/sofia_building_colors.js',
   '/postfx.js','/postfx_policy.js','/vendor/postprocessing.module.js',
   '/sofia_urban_policy.js','/sofia_city_assets.js','/assets/urban/manifest.json',
-  '/vendor/three.module.js','/vendor/three.core.js','/vendor/addons/loaders/GLTFLoader.js',
+  '/vendor/three.module.js','/vendor/three.core.js','/vendor/addons/loaders/GLTFLoader.js','/vendor/addons/libs/meshopt_decoder.module.js',
   '/vendor/addons/utils/BufferGeometryUtils.js','/manifest.webmanifest','/icon.svg'
 ];
 self.addEventListener('install',event=>{

@@ -2,6 +2,7 @@ import { cp, copyFile, mkdir, readFile, rm, stat, writeFile } from 'node:fs/prom
 import { resolve, join } from 'node:path';
 import {verifyGarageAssets} from './garage_svg.mjs';
 import {verifyGarage3D} from './verify_garage_3d.mjs';
+import './verify_graphics_meshopt.mjs';
 import {createRequire} from 'node:module';
 const require=createRequire(import.meta.url);
 const {validateManifest:verifyVectorBadges}=require('./vector_badges.cjs');
@@ -35,7 +36,8 @@ for(const renderer of ['three.module.js','three.core.js']){
 }
 // The optional Polyfork visual layer must use the exact same Three.js version
 // in both browser and Capacitor packages; keep addons first-party / local.
-for(const addon of ['loaders/GLTFLoader.js','utils/BufferGeometryUtils.js']){
+for(const addon of ['loaders/GLTFLoader.js','utils/BufferGeometryUtils.js',
+ 'libs/meshopt_decoder.module.js']){
   const target=join(output,'vendor','addons',addon);
   await mkdir(join(target,'..'),{recursive:true});
   await copyFile(join(root,'node_modules','three','examples','jsm',addon),target);

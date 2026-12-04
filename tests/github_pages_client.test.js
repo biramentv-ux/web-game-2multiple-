@@ -90,6 +90,21 @@ test('Pages export rebases JS imports, HTML links, PWA shell, source-pinned GLB 
     /from '\/web-game-2multiple-\/garage_art\.js'/);
   assert.match(await fs.readFile(path.join(out,'garage_art.js'),'utf8'),
     /assets\/garage\/manifest\.json/);
+  const optimized=JSON.parse(await fs.readFile(
+   path.join(out,'assets','vehicles3d-meshopt','manifest.json'),'utf8'));
+  assert.equal(optimized.assets.length,6);
+  assert.equal(optimized.productionDefault,false);
+  for(const entry of optimized.assets)
+   assert.equal((await fs.stat(path.join(out,entry.src))).size,entry.bytes);
+  const optional=await fs.readFile(path.join(out,'graphics4_meshopt.js'),'utf8');
+  assert.match(optional,/import\('\/web-game-2multiple-\/vendor\/addons\/libs\/meshopt_decoder\.module\.js'\)/);
+  assert.match(optional,/loadOptionalMeshoptCar/);
+  const decoder=await fs.readFile(path.join(out,'vendor','addons','libs','meshopt_decoder.module.js'),'utf8');
+  assert.match(decoder,/MeshoptDecoder/);
+  const rendererStages=await fs.readFile(path.join(out,'game.js'),'utf8');
+  assert.match(rendererStages,/from '\/web-game-2multiple-\/graphics4_policy\.js'/);
+  assert.match(rendererStages,/from '\/web-game-2multiple-\/graphics5_cars\.js'/);
+  assert.match(rendererStages,/from '\/web-game-2multiple-\/graphics5_weather\.js'/);
   const native3d=JSON.parse(await fs.readFile(path.join(out,'assets','vehicles3d','manifest.json'),'utf8'));
   for(const id of ['street-fox','iron-v8','aero-r'])for(const lod of ['low','high','ultra']){
    const entry=native3d.vehicles[id].lods[lod];

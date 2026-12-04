@@ -7,7 +7,7 @@ export function createGraphicsQaRecorder({maxSeconds=300}={}){
  const samples=[];
  const max=Math.min(900,Math.max(30,maxSeconds));
  const round=(n,dec=1)=>Number(n.toFixed(dec));
- function sample({pacing,rendererInfo=null,pixelRatio=1,quality='auto',map='unknown',
+ function sample({pacing,rendererInfo=null,rendererMemory=null,pixelRatio=1,quality='auto',map='unknown',
    opponentCount=0}={}){
   if(!pacing||pacing.count<30||!Number.isFinite(pacing.avgFps)||
      !Number.isFinite(pacing.p95))return false;
@@ -16,6 +16,8 @@ export function createGraphicsQaRecorder({maxSeconds=300}={}){
    p95Ms:Math.max(0,Math.min(1000,round(pacing.p95))),
    drawCalls:Math.max(0,Math.round(finite(rendererInfo?.calls,0))),
    triangles:Math.max(0,Math.round(finite(rendererInfo?.triangles,0))),
+   textureCount:Math.max(0,Math.round(finite(rendererMemory?.textures,0))),
+   geometryCount:Math.max(0,Math.round(finite(rendererMemory?.geometries,0))),
    pixelRatio:round(Math.max(.5,Math.min(4,finite(pixelRatio,1))),2),
    quality:String(quality).slice(0,30),
    map:String(map).slice(0,50),
@@ -45,6 +47,11 @@ export function createGraphicsQaRecorder({maxSeconds=300}={}){
    peakDrawCalls:n?sorted('drawCalls')[n-1]:null,
    averageTriangles:mean('triangles'),
    peakTriangles:n?sorted('triangles')[n-1]:null,
+   peakTextureCount:n?sorted('textureCount')[n-1]:null,
+   peakGeometryCount:n?sorted('geometryCount')[n-1]:null,
+   measuredGpuTimeMs:null,
+   measuredGpuMemoryBytes:null,
+   // Renderer.info.memory reports counts, not VRAM bytes.
    maps:[...new Set(samples.map(s=>s.map))].sort(),
    graphicsModes:[...new Set(samples.map(s=>s.quality))].sort(),
    samples:samples.map(x=>({...x}))
