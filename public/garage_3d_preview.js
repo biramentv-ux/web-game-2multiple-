@@ -91,7 +91,8 @@ export function createGarage3DPreview({
   try{
    const mobile=matchMedia('(pointer:coarse)').matches;
    const quality=document.getElementById('graphics')?.value||'auto';
-   const model=await loadNativeGarageCar(id,{mobile,quality});
+   const model=await loadNativeGarageCar(id,{mobile,quality,
+    preferMeshopt:!mobile&&['high','ultra'].includes(quality)});
    if(!active||now!==token){cleanupMesh(model);return;}
    cleanupMesh(root);root=model;rotor.add(root);
    const selectedLod=choose3DQuality({mobile,quality});

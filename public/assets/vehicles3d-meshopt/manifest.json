@@ -1,0 +1,62 @@
+{
+  "schemaVersion": 1,
+  "compression": "EXT_meshopt_compression",
+  "productionDefault": false,
+  "note": "Optional, first-party GLBs with meshopt geometry compression; embedded source PNG PBR textures remain unchanged.",
+  "assets": [
+    {
+      "id": "street-fox",
+      "lod": "high",
+      "src": "assets/vehicles3d-meshopt/street-fox-high.meshopt.glb",
+      "bytes": 352964,
+      "sha256": "8735b93805ef5a31799f4740597a6ee807a0dc0c9ef88a30d2e4123ab00d26be",
+      "uncompressedSha256": "c20e10ac974d8a49e3f103f40bab64de945a13c87f4191637084b0730160cc5b",
+      "geometryExtension": "EXT_meshopt_compression"
+    },
+    {
+      "id": "street-fox",
+      "lod": "ultra",
+      "src": "assets/vehicles3d-meshopt/street-fox-ultra.meshopt.glb",
+      "bytes": 963748,
+      "sha256": "460f917f0869d9be49eb91e17621d1f5ebdbdf860a50ada5fadf30b9068263b1",
+      "uncompressedSha256": "19cc99b796bedb64263a3fe320d2e69bf7eaaf23dbf643d415644dbc84418450",
+      "geometryExtension": "EXT_meshopt_compression"
+    },
+    {
+      "id": "iron-v8",
+      "lod": "high",
+      "src": "assets/vehicles3d-meshopt/iron-v8-high.meshopt.glb",
+      "bytes": 360940,
+      "sha256": "f7b368ed3c82d6099d77c307ddce06aa7c7b779ba7fc03183759af58f11f368e",
+      "uncompressedSha256": "8e455b7fbc79e14e791d77f1832c2307cec0055e3fcaaac0a79a8a43fd35a231",
+      "geometryExtension": "EXT_meshopt_compression"
+    },
+    {
+      "id": "iron-v8",
+      "lod": "ultra",
+      "src": "assets/vehicles3d-meshopt/iron-v8-ultra.meshopt.glb",
+      "bytes": 984224,
+      "sha256": "033819575aa298f166fc1595f0b394d7b712c26f1a64f9944f8a05038b20b1a6",
+      "uncompressedSha256": "df9c405d301882fef2a5ad3cb0cd14cdb7fe64437b5e32688eb3001ddd3e7792",
+      "geometryExtension": "EXT_meshopt_compression"
+    },
+    {
+      "id": "aero-r",
+      "lod": "high",
+      "src": "assets/vehicles3d-meshopt/aero-r-high.meshopt.glb",
+      "bytes": 364044,
+      "sha256": "28e83792cf84966b431a0b8128b669c9d936e15efa7fd8b504d13447eb564511",
+      "uncompressedSha256": "a361ba2f589dab5486cad16d79a55ada95f2c4681be00e61b9a18a3f1821513d",
+      "geometryExtension": "EXT_meshopt_compression"
+    },
+    {
+      "id": "aero-r",
+      "lod": "ultra",
+      "src": "assets/vehicles3d-meshopt/aero-r-ultra.meshopt.glb",
+      "bytes": 1003532,
+      "sha256": "d6705e7c11189e2d7e240adb46e1cbafb0f5f9122f03287a440ee436a8440cb4",
+      "uncompressedSha256": "ccf69e9ae6755f6454ab0365b2b2ccbe6be40787b70c79941b15746430091551",
+      "geometryExtension": "EXT_meshopt_compression"
+    }
+  ]
+}

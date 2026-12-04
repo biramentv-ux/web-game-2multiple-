@@ -2,6 +2,7 @@ import {cp,copyFile,mkdir,readFile,readdir,rm,stat,writeFile} from 'node:fs/prom
 import {resolve,join,dirname,relative,sep} from 'node:path';
 import {verifyGarageAssets} from './garage_svg.mjs';
 import {verifyGarage3D} from './verify_garage_3d.mjs';
+import './verify_graphics_meshopt.mjs';
 import {createRequire} from 'node:module';
 const require=createRequire(import.meta.url);
 const {validateManifest:verifyVectorBadges}=require('./vector_badges.cjs');
@@ -18,6 +19,7 @@ const vendorFiles=[
  ['three/build/three.module.js','vendor/three.module.js'],
  ['three/build/three.core.js','vendor/three.core.js'],
  ['three/examples/jsm/loaders/GLTFLoader.js','vendor/addons/loaders/GLTFLoader.js'],
+ ['three/examples/jsm/libs/meshopt_decoder.module.js','vendor/addons/libs/meshopt_decoder.module.js'],
  ['three/examples/jsm/utils/BufferGeometryUtils.js','vendor/addons/utils/BufferGeometryUtils.js']
 ];
 const pathSuffix=(name)=>name.slice(name.lastIndexOf('.')).toLowerCase();

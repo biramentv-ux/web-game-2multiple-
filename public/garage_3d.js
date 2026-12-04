@@ -120,10 +120,20 @@ export function inspectGarageGLB(arraybuffer,{id,lod}){
   throw Error('Липсват свързани PBR карти за боята.');
  return doc;
 }
-export async function loadNativeGarageCar(id,{quality='auto',mobile=false}={}){
+export async function loadNativeGarageCar(id,{quality='auto',mobile=false,preferMeshopt=false}={}){
  if(!validId(id))throw Error('Непознат DYRAK автомобил.');
  const lod=choose3DQuality({quality,mobile});
  const entry=(await catalog())[id][lod];
+ if(preferMeshopt&&!mobile&&lod!=='low'){
+  try{
+   const {loadOptionalMeshoptCar}=await import('/graphics4_meshopt.js');
+   return await loadOptionalMeshoptCar(id,lod,entry.sha256);
+  }catch(error){
+   // Fail closed to the established verified PNG source GLB, never a CDN.
+   console.warn('DYRAK Meshopt unavailable, using verified GLB:',
+     String(error?.message||error));
+  }
+ }
  const url=rootRelative(entry.src);
  url.searchParams.set('v',entry.sha256.slice(0,12));
  const response=await fetch(url,{cache:'force-cache',credentials:'omit',

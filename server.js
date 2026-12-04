@@ -116,6 +116,7 @@ function serveFile(req, res) {
     '/vendor/three.module.js': path.join(__dirname, 'node_modules','three','build','three.module.js'),
     '/vendor/three.core.js': path.join(__dirname, 'node_modules','three','build','three.core.js'),
     '/vendor/addons/loaders/GLTFLoader.js': path.join(__dirname,'node_modules','three','examples','jsm','loaders','GLTFLoader.js'),
+    '/vendor/addons/libs/meshopt_decoder.module.js': path.join(__dirname,'node_modules','three','examples','jsm','libs','meshopt_decoder.module.js'),
     '/vendor/addons/utils/BufferGeometryUtils.js': path.join(__dirname,'node_modules','three','examples','jsm','utils','BufferGeometryUtils.js')
   };
   const vendorPath = allowedVendor[requestPath];
