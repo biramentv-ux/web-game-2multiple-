@@ -3,6 +3,7 @@
  * All UVs are projected in the SAME world meters, so adjacent OSM tiles match.
  */
 import * as THREE from '/vendor/three.module.js';
+import {sharedRoadMicroTextures} from '/road_microdetail.js';
 
 const cache=new Map();
 function makeRng(seed){
@@ -11,7 +12,9 @@ function makeRng(seed){
 }
 function clamp(v){return Math.max(0,Math.min(255,Math.round(v)));}
 function createTexture(type,quality){
- const low=quality==='low',size=low?128:256;
+ const low=quality==='low';
+ const size=low?128:type==='grass'?256:
+   quality==='ultra'?1024:quality==='high'?512:256;
  const canvas=document.createElement('canvas');
  canvas.width=canvas.height=size;
  const ctx=canvas.getContext('2d',{alpha:false});
@@ -65,18 +68,25 @@ function createTexture(type,quality){
  return tex;
 }
 function sharedTexture(type,quality){
- const key=type+':'+(quality==='low'?'low':'normal');
+ const key=type+':'+quality;
  if(!cache.has(key))cache.set(key,createTexture(type,quality));
  return cache.get(key);
 }
 export function normalizeQuality(profile='medium'){
  return ['low','medium','high','ultra'].includes(profile)?profile:'medium';
 }
-export function asphaltMaterial(quality='medium'){
+export function asphaltMaterial(quality='medium',{mobile=false}={}){
  quality=normalizeQuality(quality);
- // Wet clearcoat is controlled by room weather, not by an invented puddle map.
+ const touch=mobile||(typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches);
+ const effectiveQuality=touch?(quality==='low'?'low':'medium'):quality;
+ const micro=sharedRoadMicroTextures({quality,mobile:touch});
+ // Wet clearcoat remains controlled by room weather, not invented puddle maps.
  return new THREE.MeshPhysicalMaterial({
-  map:sharedTexture('asphalt',quality),
+  map:sharedTexture('asphalt',effectiveQuality),
+  normalMap:micro?.normal||null,
+  roughnessMap:micro?.roughness||null,
+  normalScale:new THREE.Vector2(micro?quality==='ultra'?.22:.16:1,
+    micro?quality==='ultra'?.22:.16:1),
   color:0xffffff,
   roughness:.91,clearcoat:.06,clearcoatRoughness:.3,
   metalness:.015,
@@ -90,10 +100,11 @@ export function groundMaterial(quality='medium'){
   color:0xffffff,roughness:1,metalness:0,side:THREE.DoubleSide
  });
 }
-export function pavingMaterial(quality='medium'){
+export function pavingMaterial(quality='medium',{mobile=false}={}){
  quality=normalizeQuality(quality);
+ const touch=mobile||(typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches);
  return new THREE.MeshStandardMaterial({
-  map:sharedTexture('pavement',quality),
+  map:sharedTexture('pavement',touch?(quality==='low'?'low':'medium'):quality),
   color:0xe9e5d7,roughness:.99,metalness:0,side:THREE.DoubleSide
  });
 }
