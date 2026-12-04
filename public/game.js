@@ -1,6 +1,9 @@
 import * as THREE from '/vendor/three.module.js';
 import { buildDetailedCar, buildLiteCar, animateCarModel, makeRoadMaterial, drawRadar } from '/graphics.js';
 import {carDetailPolicy} from '/car_lod_policy.js';
+import {graphicsStagePolicy,vehicleFourTierLod,graphicCostTelemetry} from '/graphics4_policy.js';
+import {attachPremiumCarAppearance,updatePremiumCarAppearance} from '/graphics5_cars.js';
+import {attachWeatherVisual,updateWeatherVisual} from '/graphics5_weather.js';
 import { buildCityWorld, chooseGraphicsQuality } from '/city_world.js';
 import {attachOsmScene,acceptOsmTile,forgetOsmTiles,radarRoadSegments,updateOsmStreetLife,updateOsmLighting,nearbyOsmLampSites,osmCameraObstructionDistance,releaseOsmBvh} from '/osm_world.js';
 import {drawSofiaRadar} from '/sofia_radar.js';
@@ -24,6 +27,7 @@ import {lightingState} from '/sofia_lighting.js';
 import {createSpatialReflectionProbe} from '/sofia_spatial_reflections.js';
 import {updateNativeCarCityReflections} from '/vehicle_city_reflections.js';
 import {createAdaptivePostfx} from '/postfx.js';
+import {tuneStableShadow} from '/graphics4_shadows.js';
 
 const $ = id => document.getElementById(id);
 const TAU = Math.PI * 2;
@@ -738,6 +742,7 @@ function environment(mapId = 'neon-harbor') {
   scene.add(sun);scene.add(sun.target);
   sunLight=sun;
   setupSunShadow(renderer,sun,visualProfile);
+  tuneStableShadow({sun,renderer,quality:visualProfile.quality,mobile:isTouch});
   atmosphereFx=createAtmosphere(scene,hemi,sun,visualProfile.quality,{realCity:!!TRACK.realWorld,mobile:isTouch});
   if(TRACK.realWorld){
     showSofiaAttribution(true);
@@ -848,6 +853,14 @@ function renderCars(dt) {
   for (const car of latestCars.concat(latestNPCs)) {
     visible.add(car.id);
     let node = carMeshes.get(car.id);
+    const tier=vehicleFourTierLod({
+      mobile:matchMedia('(pointer:coarse)').matches,
+      quality:visualProfile?.quality||'medium',
+      distance:camera?camera.position.distanceTo(new THREE.Vector3(car.x,car.y||0,car.z)):0,
+      localPlayer:car.id===myId,
+      previous:node?.userData?.graphicsTier??3,
+      p95:lastFrameP95
+    });
     const detail=carDetailPolicy({
       mobile:matchMedia('(pointer:coarse)').matches,
       quality:visualProfile?.quality||'medium',
@@ -855,7 +868,8 @@ function renderCars(dt) {
       localPlayer:car.id===myId,
       previous:node?.userData?.lod||'full'
     });
-    const desired=car.kind==='roadblock'?'full':detail;
+    const desired=car.kind==='roadblock'||car.id===myId?'full':
+      ['high','ultra'].includes(visualProfile?.quality)?tier>=2?'full':'lite':detail;
     if(node&&node.userData.lod!==desired){
       releaseCarGraphics(node);
       carMeshes.delete(car.id);
@@ -865,6 +879,14 @@ function renderCars(dt) {
       node = buildCar(car.color, car.kind,desired);
       carMeshes.set(car.id, node);
       if(car.id===myId)installHeadlights(node);
+      if(desired==='full'&&!['roadblock','police'].includes(car.kind)&&
+          ['high','ultra'].includes(visualProfile?.quality)){
+        attachPremiumCarAppearance(node,{quality:visualProfile.quality,
+          mobile:matchMedia('(pointer:coarse)').matches,
+          localPlayer:car.id===myId,tier});
+        if(car.id===myId)attachWeatherVisual(node,{quality:visualProfile.quality,
+          mobile:matchMedia('(pointer:coarse)').matches});
+      }
       node.position.set(car.x, Number.isFinite(car.y)?car.y:0, car.z);
       node.rotation.y = car.yaw;
     }
@@ -882,6 +904,22 @@ function renderCars(dt) {
     const desiredYaw=remote?.yaw??car.yaw;
     const deltaAngle = Math.atan2(Math.sin(desiredYaw - node.rotation.y), Math.cos(desiredYaw - node.rotation.y));
     node.rotation.y += deltaAngle * blend;
+    node.userData.graphicsTier=tier;
+    // Four actual presentation levels: 0 silhouette (no rim meshes),
+    // 1 lite complete, 2 original full, 3 original full + premium.
+    if(desired==='lite')for(const wheel of node.userData.wheels||[])
+      if(wheel.rim)wheel.rim.visible=tier>=1;
+    if(desired==='full'&&!['roadblock','police'].includes(car.kind)&&
+       ['high','ultra'].includes(visualProfile?.quality)&&
+       !node.userData.premiumVisual&&tier>=3)
+      attachPremiumCarAppearance(node,{quality:visualProfile.quality,
+        mobile:matchMedia('(pointer:coarse)').matches,tier,
+        localPlayer:car.id===myId});
+    updatePremiumCarAppearance(node,car,{quality:visualProfile?.quality,
+      mobile:matchMedia('(pointer:coarse)').matches,tier});
+    if(car.id===myId)updateWeatherVisual(node,car,{quality:visualProfile?.quality,
+      mobile:matchMedia('(pointer:coarse)').matches,
+      weather:latestAtmosphere.weather,p95:lastFrameP95,time:roadClock});
     animateCarModel(node, car, dt, roadClock);
     // Only the local player's graphics change; authoritative server state,
     // vehicle dimensions and other clients remain untouched.
@@ -908,7 +946,13 @@ function frame(time) {
   framesCount++;framesElapsed+=actualMs/1000;
   if(framesElapsed>=1){
     const statistics=pacing.snapshot();
+    const cost=graphicCostTelemetry(renderer,statistics,
+      graphicsStagePolicy({quality:visualProfile?.quality,
+        mobile:matchMedia('(pointer:coarse)').matches,p95:statistics.p95,
+        drawCalls:renderer?.info?.render?.calls}));
+    if(location.hostname==='127.0.0.1')window.__dyrakGraphicsCost=cost;
     graphicsQa.sample({pacing:statistics,rendererInfo:renderer?.info?.render,
+      rendererMemory:renderer?.info?.memory,
       pixelRatio:renderer?.getPixelRatio()||1,
       quality:visualProfile?.quality||'auto',map:TRACK.id,
       opponentCount:latestCars.length+latestNPCs.length});

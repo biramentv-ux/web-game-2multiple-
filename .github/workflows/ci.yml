@@ -3,7 +3,7 @@ name: Multiplayer Game CI
 on:
   pull_request:
   push:
-    branches: [main, feature/dyrak-racing-polyfork-preview, feature/drive2-progressive-physics, feature/drive2-ccd-replay-calibration, feature/atmospheric-sky-road-fxaa-stage]
+    branches: [main, feature/dyrak-racing-polyfork-preview, feature/drive2-progressive-physics, feature/drive2-ccd-replay-calibration, feature/atmospheric-sky-road-fxaa-stage, feature/graphics4-6-staged-visuals]
 
 jobs:
   test:
