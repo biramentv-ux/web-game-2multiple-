@@ -6,6 +6,10 @@ const {WHEELS,STATIC_BODY_Y_M,WHEELBASE_M,TRACK_WIDTH_M}=require('../suspension'
 const SOFIA=require('./sofia_world');
 const {initializeTire,tireStep,combinedGrip}=require('../tire_dynamics');
 const S=require('./surface_world');
+const {brushTireForces}=require('../drive2/tire_forces');
+const {stepDrivetrain}=require('../drive2/drivetrain');
+const {progressiveWheelNormal,antiRollCornerLoads}=require('../drive2/suspension_model');
+const {roadContact}=require('../drive2/road_grip');
 const MASS=1400,G=9.81,I_PITCH=2400,I_ROLL=900,I_YAW=2800;
 const RADIUS=.48,REST=.34,K=26500,DAMP=2900;
 const MAX_STEP=1/60,TOP=64;
@@ -57,6 +61,11 @@ function integrate(p,input,dt,map,tune={},surface=S){
       boosting=input.nitro===true&&p.nitro>0&&throttle>.1;
     const sx=Math.sin(p.yaw),sz=Math.cos(p.yaw),rx=sz,rz=-sx;
     let forward=p.vx*sx+p.vz*sz,lateral=p.vx*rx+p.vz*rz;
+    const drive2=['arcade','sport','simulation'].includes(tune.drive2Mode)?
+      tune.drive2Mode:null; // opt-in from authoritative server only
+    const roadInfo=drive2?nearestRoadPoint(p.x,p.z):null;
+    const road=drive2?roadContact({...roadInfo,
+      offroad:roadInfo.distance>(roadInfo.width||6)*.49}):null;
     const normalLoads=[],heights=[];
     let forceY=0,pitchTorque=0,rollTorque=0,contacts=0;
     for(const w of WHEELS){
@@ -68,10 +77,12 @@ function integrate(p,input,dt,map,tune={},surface=S){
       const velocity=(compression-wheel.compression)/step;
       // Damping is calculated from wheel spring velocity; no future client
       // coordinates can influence authoritative force calculations.
-      const normal=compression<1e-6?0:clamp(K*compression+DAMP*velocity,0,35000);
+      const normal=compression<1e-6?0:(drive2?
+        progressiveWheelNormal({compression,compressionVelocity:velocity,spring:K,damper:DAMP}):
+        clamp(K*compression+DAMP*velocity,0,35000));
       wheel.contact=normal>1;wheel.compression=compression;
       wheel.normal=normal;wheel.load=normal;
-      wheel.spin+=forward*step/RADIUS;
+      if(!drive2)wheel.spin+=forward*step/RADIUS;
       wheel.slip=clamp(lateral/Math.max(3,Math.abs(forward)),-1,1);
       tireStep(wheel,{dt:step,normal,slip:wheel.slip,speed:forward});
       normalLoads.push(normal);heights.push(ground);
@@ -79,6 +90,17 @@ function integrate(p,input,dt,map,tune={},surface=S){
       forceY+=normal;
       pitchTorque+=normal*o.axle;
       rollTorque+=normal*o.side;
+    }
+    if(drive2){
+      const adjusted=antiRollCornerLoads(p.wheels);
+      forceY=0;pitchTorque=0;rollTorque=0;
+      for(const wheel of WHEELS){
+        const w=p.wheels[wheel.id],load=adjusted[wheel.id]||0;
+        w.normal=load;w.load=load;
+        forceY+=load;
+        pitchTorque+=load*(wheel.axle*WHEELBASE_M/2);
+        rollTorque+=load*(wheel.side*TRACK_WIDTH_M/2);
+      }
     }
     const contactGrip=clamp(forceY/(MASS*G),0,1.8);
     const tireFactor=combinedGrip(WHEELS.map(w=>p.wheels[w.id]));
@@ -88,6 +110,30 @@ function integrate(p,input,dt,map,tune={},surface=S){
       clamp(((heights[0]+heights[1])-(heights[2]+heights[3]))/(2*WHEELBASE_M),-.7,.7):0;
     const sideSlope=heights.every(Number.isFinite)?
       clamp(((heights[1]+heights[3])-(heights[0]+heights[2]))/(2*TRACK_WIDTH_M),-.7,.7):0;
+    let wheelFx=0,wheelFy=0,wheelMoment=0,driveState=null;
+    if(drive2){
+      const contactMu=clamp(grip*(road?.mu||1),.16,2.1);
+      driveState=stepDrivetrain(p,{dt:step,throttle,brake,reverse,handbrake,
+        forward,mode:drive2,differential:tune.differential||'lsd',mu:contactMu,
+        loads:Object.fromEntries(WHEELS.map(w=>[w.id,p.wheels[w.id].load]))});
+      const turnAngleNow=.51/(1+Math.max(0,Math.abs(forward)-8)/38);
+      for(const wheel of WHEELS){
+        const w=p.wheels[wheel.id],axle=wheel.axle*WHEELBASE_M/2;
+        const side=wheel.side*TRACK_WIDTH_M/2;
+        const contact=brushTireForces({
+          normal:w.load,vForward:forward,
+          vLateral:lateral+p.yawRate*axle,
+          yawRate:0,omega:w.omega,radius:RADIUS,
+          steer:wheel.axle>0?steer*turnAngleNow:0,
+          mu:contactMu,requestedFx:driveState.forces[wheel.id].requestedFx
+        });
+        w.slipRatio=contact.slipRatio;
+        w.slipAngle=contact.slipAngle;
+        w.forceX=contact.fx;w.forceY=contact.fy;
+        wheelFx+=contact.fx;wheelFy+=contact.fy;
+        wheelMoment+=contact.fy*axle-contact.fx*side;
+      }
+    }
     const speedLimit=TOP*finite(tune.speed,1)*(boosting?1.12:1);
     const torque=reverse?-8.5*finite(tune.accel,1):
       throttle*(13*finite(tune.accel,1)+(boosting?10:0));
@@ -97,6 +143,10 @@ function integrate(p,input,dt,map,tune={},surface=S){
     // No gearbox teleport: request to reverse while moving forward must brake
     // to zero before negative velocity is permitted.
     if(reverse&&forward>0)accel=-Math.max(14,8.5*finite(tune.accel,1));
+    if(drive2){
+      accel=clamp(wheelFx/MASS,-24,24)-drag-G*forwardSlope;
+      if(reverse&&forward>0)accel=-Math.max(3,Math.abs(accel));
+    }
     accel=clamp(accel,-traction*(brake?2.2:1.6),traction*(boosting?1.5:1.3));
     if(contacts===0)accel=clamp(accel,-1,1);
     const previousForward=forward;
@@ -111,10 +161,19 @@ function integrate(p,input,dt,map,tune={},surface=S){
       -1.55,1.55);
     const yawTarget=targetYaw*(handbrake?1.5:1);
     const yawTorque=I_YAW*(yawTarget-p.yawRate)*(contacts?6.6:0.3);
-    p.yawRate=clamp(p.yawRate+(yawTorque/I_YAW)*step,-1.7,1.7);
+    if(drive2){
+      const yawAccel=clamp(wheelMoment/I_YAW,-22,22)*
+        clamp(Math.abs(forward)/3,0,1);
+      const assist=drive2==='arcade'?.52:drive2==='sport'?.20:.04;
+      p.yawRate=clamp((p.yawRate+yawAccel*step+
+        (yawTarget-p.yawRate)*assist*step)*Math.exp(-.6*step),-1.7,1.7);
+    }else p.yawRate=clamp(p.yawRate+(yawTorque/I_YAW)*step,-1.7,1.7);
     p.yaw=(p.yaw+p.yawRate*step+Math.PI*4)%(2*Math.PI);
     const tireDrag=(handbrake?1.3:9)*grip*contactGrip;
-    lateral*=Math.exp(-tireDrag*step);
+    if(drive2){
+      lateral=clamp(lateral+clamp(wheelFy/MASS,-22,22)*step,-40,40);
+      lateral*=Math.exp(-.25*step);
+    }else lateral*=Math.exp(-tireDrag*step);
     lateral-=G*sideSlope*step;
     const fsx=Math.sin(p.yaw),fsz=Math.cos(p.yaw);
     p.vx=fsx*forward+fsz*lateral;
@@ -170,8 +229,14 @@ function integrate(p,input,dt,map,tune={},surface=S){
     p.nitro=clamp(p.nitro+(boosting?-27:8)*step,0,100);
     p.focus=clamp(p.focus+(input.focus===true?-21:8)*step,0,100);
     p.impact*=Math.exp(-4*step);
-    p.rpm=clamp(950+((Math.max(0,p.speed)/12)%1)*5800,950,7100);
-    p.gear=p.speed<-.15?-1:clamp(Math.floor(Math.max(0,p.speed)/12)+1,1,6);
+    if(drive2&&driveState){
+      p.rpm=driveState.rpm;p.gear=driveState.gear;
+      p.drive2Mode=drive2;
+      p.drive2TractionControl=driveState.tractionControl;
+    }else{
+      p.rpm=clamp(950+((Math.max(0,p.speed)/12)%1)*5800,950,7100);
+      p.gear=p.speed<-.15?-1:clamp(Math.floor(Math.max(0,p.speed)/12)+1,1,6);
+    }
   }
   return {steps:count,airborne:airborn(),y:p.y,pitch:p.pitch,roll:p.roll,
     deckBlocked:!!p.deckBlocked};

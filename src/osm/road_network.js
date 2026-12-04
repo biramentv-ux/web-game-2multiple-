@@ -4,6 +4,7 @@ const RE=require('./restriction_engine');
 const LANES=require('./lane_graph');
 const CONNECT=require('./connectivity');
 const {cityProfile}=require('./city_profiles');
+const {normalizedTag,SURFACE,SMOOTHNESS}=require('../drive2/road_grip');
 const R=6378137,DEG=Math.PI/180,TILE=512;
 const ORIGIN=cityProfile('sofia').origin,DISTRICTS=cityProfile('sofia').districts;
 function project(lat,lon,o=ORIGIN){return [
@@ -52,7 +53,9 @@ function buildGraph({nodes,ways,relations=[],connectivityRelations=[],bbox,sourc
           highway:tags.highway,bridge:tags.bridge==='yes'||tags.bridge==='viaduct',
           tunnel:tags.tunnel==='yes',layer:parseInt(tags.layer||'0',10)||0,
           width:roadWidth(tags.highway),lanes:Math.max(1,Math.min(12,parseInt(tags.lanes||'1',10)||1)),
-          laneInfo:LANES.directionalLane(tags,d==='forward'?'forward':'backward')});
+          laneInfo:LANES.directionalLane(tags,d==='forward'?'forward':'backward'),
+          ...(normalizedTag(tags.surface,SURFACE)?{surface:normalizedTag(tags.surface,SURFACE)}:{}),
+          ...(normalizedTag(tags.smoothness,SMOOTHNESS)?{smoothness:normalizedTag(tags.smoothness,SMOOTHNESS)}:{})});
         for(const cell of cover)(graph.tiles[cell]||=[]).push(id);
       };
       if(oneway>=0)add(a,b,'forward');

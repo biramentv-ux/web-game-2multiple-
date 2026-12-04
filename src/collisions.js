@@ -11,7 +11,7 @@ const RESTITUTION = .18;
 function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
 function resolveVehicleContacts(cars) {
   if(cars.length>0&&cars.every(c=>c.is6dof===true))
-    return RIGID.resolveFleet(cars,{iterations:3});
+    return RIGID.resolveFleet(cars,{iterations:cars.some(c=>c.drive2Mode)?4:3});
   let contacts = 0;
   for (let i = 0; i < cars.length; i++) {
     for (let j = i + 1; j < cars.length; j++) {

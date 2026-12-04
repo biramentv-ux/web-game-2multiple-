@@ -7,6 +7,7 @@ import {drawSofiaRadar} from '/sofia_radar.js';
 import { createCareerUI } from '/career.js';
 import { apiUrl, wsUrl, shareUrl, roomQrUrl, isNativeBuild } from '/runtime.js';
 import { createNetworkMeter, readGamepad, extrapolateCar, createAdaptiveQuality } from '/mobile.js';
+import {createRemoteSnapshotBuffer,reconcileVisualPosition} from '/drive2_network.js';
 import { createTouchControls,mergeDrivingInput } from '/touch_controls.js';
 import {createFramePacing} from '/graphics_pacing.js';
 import {createGraphicsQaRecorder} from '/graphics_qa_report.js';
@@ -148,6 +149,7 @@ void initializeVectorGarage({select:$('vector-badge'),preview:$('vector-badge-pr
 const netMeter=createNetworkMeter();
 let inputSequence=0,pingNonce=0,reconnectAttempts=0,lastSnapshotAt=0,framesCount=0,framesElapsed=0;
 let snapshotHistory=[];
+const remotePhysicsSnapshots=createRemoteSnapshotBuffer({delayMs:110,maxSamples:12});
 let radarTick=0,lastBusted=false,lastSofiaLightAt=-100,lastSofiaReflectionMode='';
 let lastNativeReflectionAt=-100;
 let streetLightPool=[];
@@ -322,7 +324,10 @@ function connect() {
       room=data;
       latestAtmosphere=readAtmosphere(data.atmosphere);
       lastAtmosphereAt=performance.now();
-      if(renderedMapId!==data.mapId)environment(data.mapId);
+      if(renderedMapId!==data.mapId){
+        remotePhysicsSnapshots.clear();
+        environment(data.mapId);
+      }
       showStage();
     }else if(data.type==='osm_tile'){
       acceptOsmTile(data);
@@ -338,6 +343,7 @@ function connect() {
       latestCars=data.cars||[];
       latestNPCs=data.npcs||[];
       lastSnapshotAt=performance.now();
+      remotePhysicsSnapshots.push(latestCars,lastSnapshotAt);
       refreshHud();
     }else if(data.type==='career_reward'){
       const earned=careerUI.reward(data);
@@ -352,7 +358,8 @@ function connect() {
       }
     }else if(data.type==='resume_failed'){
       clearSession();
-      room=null;latestCars=[];latestNPCs=[];myId=null;showStage();
+      room=null;latestCars=[];latestNPCs=[];myId=null;
+      remotePhysicsSnapshots.clear();showStage();
       toast(settings.t('failed')+' '+(data.message||''));
       const code=new URLSearchParams(location.search).get('room');
       if(!joinedFromUrl && /^[0-9]{6}$/.test(code||'')){
@@ -851,11 +858,16 @@ function renderCars(dt) {
       node.rotation.y = car.yaw;
     }
     const blend = Math.min(1, dt * 11);
-    const prediction=extrapolateCar(car,performance.now()-lastSnapshotAt);
-    node.position.x+=(prediction.x-node.position.x)*blend;
-    node.position.z+=(prediction.z-node.position.z)*blend;
-    if(Number.isFinite(car.y))node.position.y+=(car.y-node.position.y)*blend;
-    const deltaAngle = Math.atan2(Math.sin(car.yaw - node.rotation.y), Math.cos(car.yaw - node.rotation.y));
+    const remote=car.id!==myId&&!car.kind?
+      remotePhysicsSnapshots.sample(car.id,performance.now()):null;
+    const prediction=remote||extrapolateCar(car,performance.now()-lastSnapshotAt);
+    const corrected=reconcileVisualPosition(node.position,prediction,{dt,maxBlend:11});
+    node.position.x=corrected.x;
+    node.position.z=corrected.z;
+    const renderY=Number.isFinite(remote?.y)?remote.y:car.y;
+    if(Number.isFinite(renderY))node.position.y+=(renderY-node.position.y)*blend;
+    const desiredYaw=remote?.yaw??car.yaw;
+    const deltaAngle = Math.atan2(Math.sin(desiredYaw - node.rotation.y), Math.cos(desiredYaw - node.rotation.y));
     node.rotation.y += deltaAngle * blend;
     animateCarModel(node, car, dt, roadClock);
     // Only the local player's graphics change; authoritative server state,
