@@ -45,10 +45,15 @@ function wheelPosition(p,w){
 }
 function integrate(p,input,dt,map,tune={},surface=S){
   init(p,surface);
+  if(['arcade','sport','simulation'].includes(tune.drive2Mode))
+    p.sweptFrom={x:p.x,z:p.z,y:p.y,bodyY:p.bodyY,yaw:p.yaw,pitch:p.pitch,roll:p.roll};
+  else delete p.sweptFrom;
   dt=clamp(finite(dt),0,.1);
   const oldX=p.x,oldZ=p.z;
-  const nearestRoadPoint=(x,z)=>map.id==='plovdiv-osm'
-    ?require('./plovdiv_world').nearestRoadPoint(x,z):SOFIA.nearestRoadPoint(x,z);
+  const nearestRoadPoint=(x,z)=>typeof map.nearestRoadPoint==='function'
+    ?map.nearestRoadPoint(x,z) // trusted in-process fixture for calibration only
+    :map.id==='plovdiv-osm'
+      ?require('./plovdiv_world').nearestRoadPoint(x,z):SOFIA.nearestRoadPoint(x,z);
   const airborn=()=>WHEELS.every(w=>!p.wheels[w.id].contact);
   let count=0;
   while(dt>1e-8){
@@ -104,7 +109,10 @@ function integrate(p,input,dt,map,tune={},surface=S){
     }
     const contactGrip=clamp(forceY/(MASS*G),0,1.8);
     const tireFactor=combinedGrip(WHEELS.map(w=>p.wheels[w.id]));
-    const grip=clamp(finite(tune.tireGrip,1)*finite(tune.grip,1),.35,1.8)*tireFactor;
+    const combinedTune=finite(tune.tireGrip,1)*finite(tune.grip,1);
+    // Weather already modifies both legacy tuning fields. Drive2 uses a
+    // single contact coefficient to avoid squaring the rain penalty.
+    const grip=clamp(drive2?Math.sqrt(Math.max(0,combinedTune)):combinedTune,.35,1.8)*tireFactor;
     const traction=G*contactGrip*grip;
     const forwardSlope=heights.every(Number.isFinite)?
       clamp(((heights[0]+heights[1])-(heights[2]+heights[3]))/(2*WHEELBASE_M),-.7,.7):0;

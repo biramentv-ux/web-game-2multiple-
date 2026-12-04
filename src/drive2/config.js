@@ -6,4 +6,7 @@ function physicsMode(raw=process.env.DYRAK_DRIVE2_MODE){
  return typeof raw==='string'&&MODES.includes(raw.trim().toLowerCase())?
   raw.trim().toLowerCase():'legacy';
 }
-module.exports={MODES,physicsMode};
+function ccdEnabled(raw=process.env.DYRAK_DRIVE2_CCD){
+ return raw==='1'||raw==='true';
+}
+module.exports={MODES,physicsMode,ccdEnabled};
