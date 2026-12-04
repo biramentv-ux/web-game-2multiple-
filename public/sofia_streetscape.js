@@ -259,6 +259,28 @@ export function generateStreetFeatures(tile,surfaceHeight,{lowPower=false,qualit
     id:item.id,x,y:base+4.5+(featureId(item.id)%10)*.15,z
   }));
   group.add(pole,bulbs);
+  // Graphics 4.2 / 5.3: single instanced warm halo for OSM-verified lamps.
+  // Hardware-safe: no additional point lights or shadow maps. High/Ultra only.
+  if(!lowPower&&['high','ultra'].includes(quality)){
+   const count=Math.min(lampEntries.length,quality==='ultra'?96:48);
+   const halos=new THREE.InstancedMesh(
+     new THREE.IcosahedronGeometry(.53,0),
+     new THREE.MeshBasicMaterial({color:0xffd49b,transparent:true,
+       opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}),
+     count);
+   halos.name='OSM-mapped city night halos / approximate light spread';
+   halos.userData.dyrakLampHalo=true;
+   halos.visible=false;halos.frustumCulled=true;
+   for(let i=0;i<count;i++){
+    const {x,z,base,item}=lampEntries[i],h=4.5+(featureId(item.id)%10)*.15;
+    pivot.position.set(x,base+h,z);
+    pivot.scale.set(1,1,1);pivot.updateMatrix();
+    halos.setMatrixAt(i,pivot.matrix);
+   }
+   halos.instanceMatrix.needsUpdate=true;
+   halos.computeBoundingSphere();
+   group.add(halos);
+  }
  }
  return group;
 }
