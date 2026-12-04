@@ -1,0 +1,170 @@
+{
+  "schemaVersion": 1,
+  "description": "Synthetic flat track: 1400kg, 60Hz, 0-100 km/h, 100-0 km/h, 22 m/s steering.",
+  "disclaimer": "Tuning QA estimates only; no measured real-world vehicle validation.",
+  "modes": {
+    "legacy": {
+      "dry": {
+        "acceleration": {
+          "zeroTo100Seconds": 2.4,
+          "distanceM": 34.78,
+          "finalSpeedMps": 27.94,
+          "engineRPM": 2855
+        },
+        "braking": {
+          "brakingMeters": 18.47,
+          "brakingSeconds": 1.333,
+          "endSpeed": 0.3
+        }
+      },
+      "wet": {
+        "acceleration": {
+          "zeroTo100Seconds": 3.7,
+          "distanceM": 51.69,
+          "finalSpeedMps": 27.81,
+          "engineRPM": 2792
+        },
+        "braking": {
+          "brakingMeters": 30.24,
+          "brakingSeconds": 2.167,
+          "endSpeed": 0.35
+        }
+      },
+      "handling": {
+        "maxYawRateRadS": 0.1954,
+        "maxSlipDegrees": 0,
+        "distanceM": 119.23
+      }
+    },
+    "arcade": {
+      "dry": {
+        "acceleration": {
+          "zeroTo100Seconds": 13.483,
+          "distanceM": 216.99,
+          "finalSpeedMps": 27.79,
+          "engineRPM": 4604
+        },
+        "braking": {
+          "brakingMeters": 34.54,
+          "brakingSeconds": 2.55,
+          "endSpeed": 0.38
+        }
+      },
+      "wet": {
+        "acceleration": {
+          "zeroTo100Seconds": 17.467,
+          "distanceM": 243.66,
+          "finalSpeedMps": 27.79,
+          "engineRPM": 4602
+        },
+        "braking": {
+          "brakingMeters": 42.46,
+          "brakingSeconds": 3.15,
+          "endSpeed": 0.4
+        }
+      },
+      "handling": {
+        "maxYawRateRadS": 0.5211,
+        "maxSlipDegrees": 2.2,
+        "distanceM": 76.71
+      }
+    },
+    "sport": {
+      "dry": {
+        "acceleration": {
+          "zeroTo100Seconds": 12.65,
+          "distanceM": 202.92,
+          "finalSpeedMps": 27.79,
+          "engineRPM": 4603
+        },
+        "braking": {
+          "brakingMeters": 34.58,
+          "brakingSeconds": 2.55,
+          "endSpeed": 0.42
+        }
+      },
+      "wet": {
+        "acceleration": {
+          "zeroTo100Seconds": 16.167,
+          "distanceM": 238.86,
+          "finalSpeedMps": 27.78,
+          "engineRPM": 4602
+        },
+        "braking": {
+          "brakingMeters": 42.46,
+          "brakingSeconds": 3.15,
+          "endSpeed": 0.4
+        }
+      },
+      "handling": {
+        "maxYawRateRadS": 0.5341,
+        "maxSlipDegrees": 2.19,
+        "distanceM": 75.84
+      }
+    },
+    "simulation": {
+      "dry": {
+        "acceleration": {
+          "zeroTo100Seconds": 11.433,
+          "distanceM": 193.06,
+          "finalSpeedMps": 27.78,
+          "engineRPM": 4601
+        },
+        "braking": {
+          "brakingMeters": 35.01,
+          "brakingSeconds": 2.617,
+          "endSpeed": 0.4
+        }
+      },
+      "wet": {
+        "acceleration": {
+          "zeroTo100Seconds": 14.5,
+          "distanceM": 238.11,
+          "finalSpeedMps": 27.78,
+          "engineRPM": 4602
+        },
+        "braking": {
+          "brakingMeters": 42.46,
+          "brakingSeconds": 3.15,
+          "endSpeed": 0.4
+        }
+      },
+      "handling": {
+        "maxYawRateRadS": 0.5378,
+        "maxSlipDegrees": 2.18,
+        "distanceM": 75.92
+      }
+    }
+  },
+  "checks": [
+    {
+      "mode": "legacy",
+      "finite": true,
+      "brakingDistanceValid": true,
+      "noReverseBrakeOvershoot": true,
+      "wetNotBetterThanDry": true
+    },
+    {
+      "mode": "arcade",
+      "finite": true,
+      "brakingDistanceValid": true,
+      "noReverseBrakeOvershoot": true,
+      "wetNotBetterThanDry": true
+    },
+    {
+      "mode": "sport",
+      "finite": true,
+      "brakingDistanceValid": true,
+      "noReverseBrakeOvershoot": true,
+      "wetNotBetterThanDry": true
+    },
+    {
+      "mode": "simulation",
+      "finite": true,
+      "brakingDistanceValid": true,
+      "noReverseBrakeOvershoot": true,
+      "wetNotBetterThanDry": true
+    }
+  ],
+  "signatureSha256": "26f9ab3db85ff176405e485d8feb7b11ff664c0c0ea7f9106c9e6600ef40baae"
+}

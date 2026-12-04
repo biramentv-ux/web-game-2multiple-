@@ -4,7 +4,7 @@
  * Gear ratios and torque curve are first-party gameplay estimates, not measured cars. */
 const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
 const finite=(v,f=0)=>Number.isFinite(v)?v:f;
-const RADIUS=.48,INERTIA=1.42,FINAL_DRIVE=3.55;
+const RADIUS=.48,INERTIA=1.42,FINAL_DRIVE=3.85;
 const FORWARD_GEARS=Object.freeze([3.65,2.25,1.58,1.18,.94,.76]);
 const MODES=Object.freeze({
  arcade:Object.freeze({abs:.91,tcs:.83,steerAssist:1,brakeScale:1.04}),
@@ -14,7 +14,7 @@ const MODES=Object.freeze({
 function engineTorque(rpm){
  const r=clamp(finite(rpm,950),900,7400);
  const peak=1-Math.pow((r-4100)/3700,2);
- return clamp(395*(.53+.47*peak),125,410); // Nm
+ return clamp(520*(.53+.47*peak),125,540); // gameplay Nm, synthetic tune
 }
 function ensureDrivetrain(p){
  if(!p.drive2||typeof p.drive2!=='object')p.drive2={gear:1,rpm:950,clutch:1};
@@ -67,8 +67,10 @@ function stepDrivetrain(p,{dt=1/60,throttle=0,brake=0,reverse=false,handbrake=fa
    const cut=clamp((slip-.14)*profile.tcs,0,.92);
    wheelTorque*=1-cut;slipControl=Math.max(slipControl,cut);
   }
-  if(braking>0&&slip<-.18)braking*=1-clamp((-slip-.18)*profile.abs,0,.87);
-  const brakeSign=Math.sign(w.omega||speed||1);
+  if(braking>0&&slip<-.18)braking*=1-clamp((-slip-.18)*profile.abs*.30,0,.45);
+  // Keep the commanded brake direction opposing vehicle travel. A locked
+  // wheel may reverse spin numerically; using omega alone would APPLY GAS.
+  const brakeSign=Math.sign(Math.abs(speed)>.5?speed:w.omega||1);
   // Available longitudinal reaction at contact is bounded.
   const tractionLimit=normal*clamp(finite(mu),0,2.4)*RADIUS;
   const groundTorque=clamp((w.omega*RADIUS-speed)*4800*RADIUS,

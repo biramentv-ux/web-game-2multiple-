@@ -21,7 +21,7 @@ test('10 server-owned Sport vehicles remain finite under 60Hz input stress; repl
    SIX.init(p,flat);return p;
   });
   const tune={drive2Mode:'sport',tireGrip:1,grip:1,accel:1,speed:1,differential:'lsd'};
-  let contacts=0;
+  let contacts=0,peakSpeed=0;
   for(let tick=0;tick<600;tick++){
    for(let i=0;i<cars.length;i++){
     const p=cars[i],input={throttle:tick<260?.85:tick<410?.48:0,
@@ -31,16 +31,17 @@ test('10 server-owned Sport vehicles remain finite under 60Hz input stress; repl
     assert.ok(Number.isFinite(p.x)&&Number.isFinite(p.z)&&Number.isFinite(p.yaw));
     assert.ok(Number.isFinite(p.vx)&&Number.isFinite(p.vz)&&Number.isFinite(p.pitch));
     assert.ok(Number.isFinite(p.rpm)&&p.rpm<=7400);
+    peakSpeed=Math.max(peakSpeed,Math.abs(p.speed));
    }
    contacts+=resolveVehicleContacts(cars);
   }
-  return {cars,contacts};
+  return {cars,contacts,peakSpeed};
  }
  const a=run(),b=run();
  assert.deepEqual(a,b);
  assert.ok(a.cars.every(p=>p.drive2Mode==='sport'));
  assert.equal(a.cars.length,10);
- assert.ok(a.cars.some(p=>Math.abs(p.speed)>.5));
+ assert.ok(a.peakSpeed>5); // at least one car accelerated before the final braking phase
  assert.equal(publicPlayer(a.cars[0]).physics,'drive2-sport');
 });
 test('adversarial client cannot inject a physics mode, slip or wheel forces through input packets',()=>{
