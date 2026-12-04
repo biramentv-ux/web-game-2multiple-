@@ -284,6 +284,7 @@ wss.on('connection', (ws, req) => {
       const me=ws.room.players.get(ws.id);
       if(me?.ws===ws){
         me.car.input=safeInput(data.input);
+        me.car.inputAck=data.seq; // last accepted input only, never input-supplied pose
         ws.room.lastActive=now;
       }
       return;
@@ -303,6 +304,7 @@ wss.on('connection', (ws, req) => {
       const previous=match.ws;
       if(previous)previous.room=null;
       match.car.input=safeInput();
+      match.car.inputAck=-1; // reset input history on rotated session
       ws.id=match.car.id;
       ws.room=room;
       ws.lastInputSeq=-1;
@@ -532,7 +534,7 @@ const timer = setInterval(() => {
         const city=worldForMap(room.mapId);
         if(city)for(const entry of room.players.values())
           city.sendInterest(entry.ws,entry.car.x,entry.car.z,send);
-        broadcast(room, {
+        const state={
           type: 'state', at: now, serverTick: tick, status: room.status, mapId: room.mapId,
           atmosphere: publicAtmosphere(room,now),
           cars: Array.from(room.players.values(), entry => publicPlayer(entry.car)),
@@ -540,7 +542,14 @@ const timer = setInterval(() => {
             id: npc.id, kind: npc.kind, x: npc.x, z: npc.z,
             y: npc.y, yaw: npc.yaw, speed: npc.speed, color: npc.color
           }))
-        });
+        };
+        // Input acknowledgements are player-specific. Never broadcast one
+        // player's accepted input sequence to the other nine clients.
+        for(const entry of room.players.values()){
+          if(entry.ws?.readyState===WebSocket.OPEN)
+            send(entry.ws,{...state,inputAck:Number.isSafeInteger(entry.car.inputAck)?
+              entry.car.inputAck:-1});
+        }
       }
     }
   }
