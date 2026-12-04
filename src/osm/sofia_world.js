@@ -157,7 +157,9 @@ function nearestRoadPoint(x,z,world=currentWorld()){
   }
   return {distance:Math.sqrt(bestSq),x:bx,z:bz,
     width:selected?.width||6,kind:'osm',osmId:selected?.osmId,
-    bridge:!!selected?.bridge,layer:selected?.layer||0};
+    bridge:!!selected?.bridge,layer:selected?.layer||0,
+    ...(selected?.surface?{surface:selected.surface}:{}),
+    ...(selected?.smoothness?{smoothness:selected.smoothness}:{})};
 }
 function spawnPosition(slot,world=currentWorld(),district='Center'){
   if(!world?.spawnPoints?.length)throw Error('No verified Sofia road spawns');
