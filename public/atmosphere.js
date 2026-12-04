@@ -1,4 +1,5 @@
 import * as THREE from '/vendor/three.module.js';
+import {createCelestialSky} from '/celestial_sky.js';
 
 /**
  * Dyrak Atmosphere / original lightweight Three.js renderer.
@@ -32,7 +33,8 @@ export function skyPalette(hour,weather){
   sky.lerp(new THREE.Color(0x263344),overcast);
   return {sky,solar,day,twilight,overcast};
 }
-export function createAtmosphere(scene,hemisphere,sun,quality='medium',{realCity=false}={}){
+export function createAtmosphere(scene,hemisphere,sun,quality='medium',{realCity=false,mobile=false}={}){
+  const celestial=createCelestialSky(scene,{quality,mobile});
   const count=quality==='low'?80:quality==='medium'?180:320;
   const positions=new Float32Array(count*3);
   for(let i=0;i<count;i++){
@@ -58,6 +60,7 @@ export function createAtmosphere(scene,hemisphere,sun,quality='medium',{realCity
     const env=readAtmosphere(raw);
     const palette=skyPalette(env.hour,env.weather);
     scene.background.copy(palette.sky);
+    celestial.update({hour:env.hour,weather:env.weather,camera,palette});
     if(scene.fog){
       scene.fog.color.copy(palette.sky);
       // Sofia is measured in world meters: avoid 100 m arcade visibility cutoff.
@@ -100,7 +103,11 @@ export function createAtmosphere(scene,hemisphere,sun,quality='medium',{realCity
     lastHour=env.hour;
     return env;
   }
-  return {update, get weather(){return current;},get hour(){return lastHour;}};
+  return {update,
+    syncCamera:camera=>celestial.syncCamera(camera),
+    celestialStats:()=>celestial.stats(),
+    dispose(){celestial.dispose();drops.removeFromParent();geometry.dispose();material.dispose();},
+    get weather(){return current;},get hour(){return lastHour;}};
 }
 export function progressedHour(atmosphere,elapsedMs){
   const state=readAtmosphere(atmosphere);

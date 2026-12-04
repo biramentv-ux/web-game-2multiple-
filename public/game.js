@@ -681,6 +681,7 @@ function addTerrainFeature(i, angle, radius) {
 }
 function clearOldScene() {
   postfx.dispose();
+  atmosphereFx?.dispose();atmosphereFx=null;
   releaseOsmBvh();
   spatialProbe?.dispose();spatialProbe=null;
   if (!scene) return;
@@ -737,7 +738,7 @@ function environment(mapId = 'neon-harbor') {
   scene.add(sun);scene.add(sun.target);
   sunLight=sun;
   setupSunShadow(renderer,sun,visualProfile);
-  atmosphereFx=createAtmosphere(scene,hemi,sun,visualProfile.quality,{realCity:!!TRACK.realWorld});
+  atmosphereFx=createAtmosphere(scene,hemi,sun,visualProfile.quality,{realCity:!!TRACK.realWorld,mobile:isTouch});
   if(TRACK.realWorld){
     showSofiaAttribution(true);
     scene.fog=new THREE.FogExp2(TRACK.sky,.00025);
@@ -1037,6 +1038,8 @@ function frame(time) {
     });
     if(location.hostname==='127.0.0.1')window.__dyrakNativeCarPbrQA=result;
   }
+  atmosphereFx?.syncCamera(camera);
+  if(location.hostname==='127.0.0.1')window.__dyrakCelestialQA=atmosphereFx?.celestialStats();
   postfx.render(dt,lastFrameP95,{
     hour:progressedHour(latestAtmosphere,performance.now()-lastAtmosphereAt),
     weather:latestAtmosphere.weather
