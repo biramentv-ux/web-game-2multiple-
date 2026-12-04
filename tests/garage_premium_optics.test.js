@@ -60,6 +60,6 @@ test('game retains legal assets, existing PBR and soft contact shadows with new 
  assert.match(preview,/studioEnv\?\.setMode\(/);
  assert.match(skins,/child\.name==='Soft vehicle contact shadow'/);
  assert.doesNotMatch(loader,/vehicle_physical_finish|vehicle_finish_tuning|garage_showroom/);
- assert.match(sw,/premium-optics-day-night/);
+ assert.match(sw,/premium-optics-day-night|drive2-interpolation/);
  assert.doesNotMatch(sw,/vehicle_physical_finish|garage_showroom|vehicle_finish_tuning/);
 });

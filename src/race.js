@@ -17,6 +17,7 @@ const RIGID=require('./osm/rigid_contacts3d');
 const { safeLoadout, handlingFor } = require('./garage');
 const { updatePursuit } = require('./pursuit');
 const { tireWeatherModifiers } = require('./atmosphere');
+const {physicsMode}=require('./drive2/config');
 
 const TAU = 2 * Math.PI;
 const MAX_NAME = 18;
@@ -60,6 +61,7 @@ function resetPlayer(player, mapId = player.mapId,district=player.districtId||'C
 }
 function stepPlayer(p, dt, map = resolveMap(p.mapId), atmosphere = null) {
   const tune=handlingFor(TUNINGS[p.tune] || TUNINGS.balanced, p.vehicle, p.upgrades);
+  if(map.realWorld)tune.drive2Mode=physicsMode(); // server-only configuration
   if(atmosphere){
     const conditions=tireWeatherModifiers(atmosphere.weather);
     tune.grip*=conditions.grip;
@@ -83,7 +85,7 @@ function publicPlayer(p) {
     id: p.id, name: p.name, slot: p.slot, color: p.color, paint: p.paint, tune: p.tune,
     vehicle: p.vehicle, upgrades: p.upgrades,
     x: p.x, z: p.z, y: p.is6dof ? p.y : undefined,
-    physics: p.is6dof ? 'server-6dof-preview' : 'arcade-4corner',
+    physics: p.is6dof ? (p.drive2Mode?'drive2-'+p.drive2Mode:'server-6dof-preview') : 'arcade-4corner',
     deckBlocked: !!p.deckBlocked,
     yaw: p.yaw, speed: p.speed, damage: Math.round(p.damage),
     nitro: Math.round(p.nitro), focus: Math.round(p.focus), heat: Number(p.heat.toFixed(1)),
