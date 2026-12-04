@@ -105,6 +105,10 @@ test('Pages export rebases JS imports, HTML links, PWA shell, source-pinned GLB 
     /id="garage-light-mode"/);
   assert.match(await fs.readFile(path.join(out,'game.js'),'utf8'),
     /from '\/web-game-2multiple-\/vehicle_city_reflections\.js'/);
+  assert.match(await fs.readFile(path.join(out,'game.js'),'utf8'),
+    /from '\/web-game-2multiple-\/drive2_replay\.js'/);
+  assert.match(await fs.readFile(path.join(out,'drive2_replay.js'),'utf8'),
+    /createLocalInputReplayer/);
   assert.match(await fs.readFile(path.join(out,'vehicle_city_reflections.js'),'utf8'),
     /sofia-live-osm/);
   assert.match(sw,/\/web-game-2multiple-\/garage_reflections\.js/);

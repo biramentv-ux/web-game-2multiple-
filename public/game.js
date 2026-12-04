@@ -8,6 +8,7 @@ import { createCareerUI } from '/career.js';
 import { apiUrl, wsUrl, shareUrl, roomQrUrl, isNativeBuild } from '/runtime.js';
 import { createNetworkMeter, readGamepad, extrapolateCar, createAdaptiveQuality } from '/mobile.js';
 import {createRemoteSnapshotBuffer,reconcileVisualPosition} from '/drive2_network.js';
+import {createLocalInputReplayer} from '/drive2_replay.js';
 import { createTouchControls,mergeDrivingInput } from '/touch_controls.js';
 import {createFramePacing} from '/graphics_pacing.js';
 import {createGraphicsQaRecorder} from '/graphics_qa_report.js';
@@ -150,6 +151,7 @@ const netMeter=createNetworkMeter();
 let inputSequence=0,pingNonce=0,reconnectAttempts=0,lastSnapshotAt=0,framesCount=0,framesElapsed=0;
 let snapshotHistory=[];
 const remotePhysicsSnapshots=createRemoteSnapshotBuffer({delayMs:110,maxSamples:12});
+const localInputReplay=createLocalInputReplayer({maxPending:20,maxReplaySeconds:.35});
 let radarTick=0,lastBusted=false,lastSofiaLightAt=-100,lastSofiaReflectionMode='';
 let lastNativeReflectionAt=-100;
 let streetLightPool=[];
@@ -319,6 +321,7 @@ function connect() {
       $('connection-overlay').classList.add('hidden');
       setRoomCode(data.code);
       history.replaceState(null,'','?room='+encodeURIComponent(data.code));
+      localInputReplay.clear();
       if(data.resumed)toast(settings.t('resumed'));
     }else if(data.type==='room'){
       room=data;
@@ -326,6 +329,7 @@ function connect() {
       lastAtmosphereAt=performance.now();
       if(renderedMapId!==data.mapId){
         remotePhysicsSnapshots.clear();
+        localInputReplay.clear();
         environment(data.mapId);
       }
       showStage();
@@ -344,6 +348,9 @@ function connect() {
       latestNPCs=data.npcs||[];
       lastSnapshotAt=performance.now();
       remotePhysicsSnapshots.push(latestCars,lastSnapshotAt);
+      const own=latestCars.find(car=>car.id===myId);
+      if(own&&String(own.physics).startsWith('drive2-'))
+        localInputReplay.acknowledge(own,{inputAck:data.inputAck, tick:data.serverTick});
       refreshHud();
     }else if(data.type==='career_reward'){
       const earned=careerUI.reward(data);
@@ -359,7 +366,7 @@ function connect() {
     }else if(data.type==='resume_failed'){
       clearSession();
       room=null;latestCars=[];latestNPCs=[];myId=null;
-      remotePhysicsSnapshots.clear();showStage();
+      remotePhysicsSnapshots.clear();localInputReplay.clear();showStage();
       toast(settings.t('failed')+' '+(data.message||''));
       const code=new URLSearchParams(location.search).get('room');
       if(!joinedFromUrl && /^[0-9]{6}$/.test(code||'')){
@@ -462,6 +469,7 @@ function leave() {
   clearSession();
   send({ type: 'leave' });
   room = null; latestCars = []; latestNPCs = []; lastBusted = false; joinedFromUrl = true;
+  localInputReplay.clear();remotePhysicsSnapshots.clear();
   history.replaceState(null, '', location.pathname);
   showStage();
 }
@@ -555,10 +563,12 @@ setInterval(() => {
   if (!room || !socket || socket.readyState!==WebSocket.OPEN) return;
   const pad=readGamepad();
   $('gamepad-status').textContent=pad?'GAMEPAD: ON':'GAMEPAD: --';
-  send({
-    type: 'input', seq:++inputSequence,
-    input: mergeDrivingInput({keys:keyboardInput.read(),touch:touchControls.read(),pad,tiltEnabled,tiltSteer})
+  const input=mergeDrivingInput({
+    keys:keyboardInput.read(),touch:touchControls.read(),pad,tiltEnabled,tiltSteer
   });
+  const seq=++inputSequence;
+  send({type:'input',seq,input});
+  localInputReplay.record({seq,input,at:performance.now()});
   if (room.status === 'countdown') {
     const sec = Math.max(0, Math.ceil((room.countdownUntil - Date.now()) / 1000));
     $('countdown').textContent = sec || 'GO!';
@@ -860,7 +870,9 @@ function renderCars(dt) {
     const blend = Math.min(1, dt * 11);
     const remote=car.id!==myId&&!car.kind?
       remotePhysicsSnapshots.sample(car.id,performance.now()):null;
-    const prediction=remote||extrapolateCar(car,performance.now()-lastSnapshotAt);
+    const local=car.id===myId&&String(car.physics).startsWith('drive2-')?
+      localInputReplay.visual():null;
+    const prediction=local||remote||extrapolateCar(car,performance.now()-lastSnapshotAt);
     const corrected=reconcileVisualPosition(node.position,prediction,{dt,maxBlend:11});
     node.position.x=corrected.x;
     node.position.z=corrected.z;
