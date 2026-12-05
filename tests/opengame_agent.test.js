@@ -3,6 +3,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { pathToFileURL } = require('node:url');
 const path = require('node:path');
+const fs = require('node:fs');
 
 const load = () => import(pathToFileURL(path.resolve(__dirname, '../scripts/opengame_agent.mjs')));
 
@@ -35,4 +36,10 @@ test('agent prompt encodes rendering-only invariants', async () => {
   assert.match(prompt, /authoritative snapshots/);
   assert.match(prompt, /TASK: Add procedural fog/);
   assert.match(OPENGAME_SHA, /^[a-f0-9]{40}$/);
+});
+
+test('agent invokes a supported OpenGame approval mode', () => {
+  const source = fs.readFileSync(path.resolve(__dirname, '../scripts/opengame_agent.mjs'), 'utf8');
+  assert.match(source, /'--approval-mode', 'auto-edit'/);
+  assert.doesNotMatch(source, /'--approval-mode', 'auto_edit'/);
 });

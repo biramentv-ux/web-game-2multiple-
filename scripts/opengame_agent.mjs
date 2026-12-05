@@ -128,7 +128,7 @@ function run(argv) {
   git(['worktree', 'add', '-b', branch, worktree, 'HEAD']);
   console.log('Isolated agent branch: ' + branch + '\nWorktree: ' + worktree);
   const result = spawnSync(process.execPath, [path.join(opengameRoot, 'scripts', 'start.js'),
-    '--prompt', prompt, '--approval-mode', 'auto_edit'], {
+    '--prompt', prompt, '--approval-mode', 'auto-edit'], {
     cwd: worktree, env: minimalEnv(), stdio: 'inherit', maxBuffer: 8 * 1024 * 1024,
   });
   const changed = parseGitStatus(git(['status', '--porcelain=v1', '-z', '--untracked-files=all'], worktree));
