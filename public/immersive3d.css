@@ -8,6 +8,11 @@ a:hover,a:focus-visible{text-decoration:underline}
 .view-header{display:flex;justify-content:space-between;align-items:center;gap:12px;
  padding:17px clamp(16px,4vw,48px);border-bottom:1px solid #23475c;background:#071420da}
 .back{font-size:12px;font-weight:800;letter-spacing:.065em}
+.back:focus-visible {
+  outline: 2px solid #84eafa;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
 .brand{text-align:right;line-height:1.2}
 .brand strong{font-size:17px;letter-spacing:.05em}
 .brand strong span{color:var(--cyan)}
