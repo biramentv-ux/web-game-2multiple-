@@ -80,3 +80,8 @@ footer p{margin:7px 0}
  .viewport{min-height:400px}
  .viewer-host,.google-3d-map{min-height:390px}
 }
+@media (prefers-reduced-motion: reduce){
+ .panel button,.back,.viewport{
+   transition:none!important;animation:none!important;
+ }
+}
