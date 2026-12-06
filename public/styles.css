@@ -471,3 +471,46 @@
  filter:drop-shadow(0 0 6px rgba(0,229,255,.35));pointer-events:none}
 .vector-hud-icon[hidden]{display:none}
 @media (max-width:640px){.vector-hud-icon{width:30px;height:30px;min-width:30px}}
+
+/* ============================================================
+ * Visual Interface Enhancement (v0.15.1) — presentation only.
+ * Animations, hover/press states, HUD polish, loading indicators
+ * and accessibility. No changes to physics, map geometry or
+ * multiplayer networking.
+ * ============================================================ */
+:root{--glow-cyan:0 0 18px rgba(0,229,255,.45);--glow-amber:0 0 18px rgba(255,196,77,.42);
+ --ease-out:cubic-bezier(.16,1,.3,1);--ease-bounce:cubic-bezier(.34,1.56,.64,1);--rise:.5s var(--ease-out)}
+
+@keyframes dyrak-rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+@keyframes dyrak-fade{from{opacity:0}to{opacity:1}}
+@keyframes dyrak-shimmer{0%{background-position:-220% 0}100%{background-position:220% 0}}
+@keyframes dyrak-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+@keyframes dyrak-sweep{0%{left:-78%;opacity:0}14%,100%{opacity:1;left:128%}}
+@keyframes dyrak-blink{0%,58%{opacity:1}68%{opacity:.22}100%{opacity:1}}
+
+.lobby-heading{animation:dyrak-fade .55s var(--ease-out) both}
+.lobby-card{animation:dyrak-rise var(--rise) both}
+.lobby-card::after{content:'';position:absolute;top:0;left:-140%;width:60%;height:100%;
+  pointer-events:none;background:linear-gradient(115deg,transparent,rgba(255,255,255,.065),transparent);
+  background-size:240% 100%;animation:dyrak-shimmer 3.2s linear infinite}
+.lobby-card:hover{box-shadow:0 26px 70px rgba(0,0,0,.42),var(--glow-cyan)}
+.map-card{transition:border-color .2s var(--ease-out),background .2s var(--ease-out),
+  transform .18s var(--ease-out),box-shadow .2s var(--ease-out)}
+.map-card:not(.selected):not([aria-pressed=true]):hover{border-color:rgba(0,229,255,.55);
+  transform:translateY(-2px);box-shadow:0 10px 24px rgba(0,0,0,.35)}
+.map-card.selected,.map-card[aria-pressed=true]{animation:dyrak-pulse .45s var(--ease-bounce)}
+
+.primary:not(:disabled):hover,.secondary:hover{filter:brightness(1.18);box-shadow:var(--glow-cyan)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--cyan);outline-offset:3px;box-shadow:0 0 12px rgba(0,229,255,.4)}
+.qa-export:hover,.qa-export:focus-visible{box-shadow:0 8px 20px rgba(0,0,0,.3)}
+.toast{animation:dyrak-fade .35s var(--ease-out) both;overflow:hidden}
+.toast::before{content:'';position:absolute;top:0;left:0;height:3px;width:100%;pointer-events:none;
+  background:linear-gradient(90deg,var(--amber),var(--cyan),var(--amber));background-size:200% 100%;
+  animation:dyrak-sweep 2.4s linear infinite}
+.keyboard-card{animation:dyrak-rise .4s var(--ease-out) both}
+.hud-top>div{transition:transform .2s var(--ease-out),background .2s}
+.hud-top>div:hover{transform:translateX(3px)}
+.speed-ring strong{transition:color .2s,text-shadow .2s}
+
+@media(prefers-reduced-motion:reduce){.lobby-card,.map-card,.primary:not(:disabled):hover,.secondary:hover,
+  .toast,.net-dot,.keyboard-card,.hud-top>div,.speed-ring strong{animation:none;transition:none}}
