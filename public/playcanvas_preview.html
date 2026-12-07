@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="bg">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#070e18">
+  <meta name="description" content="PlayCanvas технически преглед на графичното качество на Dyrak Racing, без промяна на физика, OSM карти или мултиплейър.">
+  <title>PlayCanvas Lab | Dyrak Racing</title>
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <style>
+    :root{font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;color:#ecf4ff;background:#070e18}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100svh;overflow:hidden}
+    canvas{display:block;position:fixed;inset:0;width:100%;height:100%;outline:0}
+    .shade{position:fixed;inset:0;pointer-events:none;background:linear-gradient(90deg,rgba(5,11,21,.94) 0%,rgba(5,11,21,.75) 27%,transparent 73%),linear-gradient(0deg,rgba(5,11,21,.91),transparent 30%)}
+    header{position:relative;z-index:2;display:flex;align-items:center;justify-content:space-between;padding:24px clamp(22px,4vw,70px);gap:14px}
+    .brand{font-weight:900;letter-spacing:.14em;font-size:clamp(16px,2vw,24px)}
+    .brand span,.accent{color:#ffad66}
+    a{color:inherit;text-decoration:none}
+    .back{border:1px solid #53667c;padding:10px 16px;border-radius:999px;font-weight:650;font-size:13px;background:#0a1c30aa}
+    .back:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #ffd69e;outline-offset:3px}
+    .content{position:relative;z-index:2;margin:clamp(40px,7vh,100px) clamp(22px,4vw,70px);max-width:460px;pointer-events:none}
+    .eyebrow{letter-spacing:.21em;font-size:11px;font-weight:800;color:#ffb779}
+    h1{font-size:clamp(35px,5.5vw,69px);line-height:1.04;letter-spacing:-.05em;margin:19px 0}
+    .lead{max-width:405px;color:#c3d0df;font-size:15px;line-height:1.7}
+    .panel{background:#071420da;box-shadow:0 12px 50px #010811a8;border:1px solid #486077;border-radius:20px;padding:20px 21px;margin-top:27px;pointer-events:auto;backdrop-filter:blur(16px)}
+    .panel h2{margin:0 0 16px;font-size:13px;letter-spacing:.11em}
+    .row{display:flex;justify-content:space-between;align-items:center;gap:14px;margin:12px 0;color:#dce7f1;font-size:14px}
+    select{min-width:145px;border:1px solid #657a8f;border-radius:10px;padding:9px 10px;background:#142b40;color:#fff;font-size:14px}
+    input[type=checkbox]{width:20px;height:20px;accent-color:#ffa65a}
+    .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:16px}
+    .stat{background:#122b40a8;border:1px solid #28465c;border-radius:12px;padding:10px;min-width:0}
+    .stat small{display:block;color:#9eb8cb;font-size:10px;letter-spacing:.06em}
+    .stat strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:4px;font-size:16px}
+    .note{font-size:12px;line-height:1.55;color:#a6bad0;margin:16px 0 0}
+    #pc-status{color:#e1c49c}
+    .foot{position:fixed;z-index:2;bottom:18px;right:26px;font-size:11px;color:#e3eaf0a3;max-width:45%;text-align:right}
+    @media(max-width:700px){body{overflow:auto}header{padding:18px;align-items:flex-start}.content{margin:48px 18px 90px}.shade{background:linear-gradient(90deg,rgba(5,11,21,.92),rgba(5,11,21,.5)),linear-gradient(0deg,#050b15,transparent 65%)}.panel{max-width:370px}.foot{position:relative;margin:0 18px 18px;max-width:none;text-align:left}}
+    @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+  </style>
+</head>
+<body>
+  <canvas id="pc-canvas" aria-label="Демонстрационна 3D градска сцена с автомобил и осветление"></canvas>
+  <div class="shade" aria-hidden="true"></div>
+  <header>
+    <div class="brand">DYRAK <span>RACING</span> <span aria-hidden="true">/</span> LAB</div>
+    <a class="back" href="./">← КЪМ ИГРАТА</a>
+  </header>
+  <main class="content">
+    <div class="eyebrow">PLAYCANVAS · ЕТАП 1 · САМО ВИЗУАЛИЗАЦИЯ</div>
+    <h1>Градът.<br><span class="accent">Следващият кадър.</span></h1>
+    <p class="lead">Самостоятелен тест на WebGPU/WebGL 2.0, материалите, осветлението и графичните настройки. Това е синтетична сцена, <strong>не е реална улица на София или Пловдив</strong>.</p>
+    <section class="panel" aria-label="Настройки за графичен преглед">
+      <h2>ГРАФИЧНА ЛАБОРАТОРИЯ</h2>
+      <label class="row" for="pc-quality"><span>Качество</span>
+        <select id="pc-quality">
+          <option value="low">Low</option><option value="medium">Medium</option>
+          <option value="high">High</option><option value="ultra">Ultra</option>
+        </select>
+      </label>
+      <label class="row" for="pc-motion"><span>Автоматична камера</span><input id="pc-motion" type="checkbox"></label>
+      <div class="stats" role="group" aria-label="Метрики за прегледа">
+        <div class="stat"><small>RENDERER</small><strong id="pc-backend">…</strong></div>
+        <div class="stat"><small>FPS, приблиз.</small><strong id="pc-fps">…</strong></div>
+        <div class="stat"><small>ПРОФИЛ</small><strong id="pc-active-quality">…</strong></div>
+      </div>
+      <p class="note" role="status" aria-live="polite" id="pc-status">Инициализация на графичното устройство…</p>
+      <p class="note">Low/Medium/High/Ultra засягат само визуализацията. Не се зареждат карти, мултиплейър, мрежови идентификатори или игрови контроли.</p>
+    </section>
+  </main>
+  <div class="foot">PlayCanvas Engine 2.24.3 · MIT · Изолиран експеримент · Без Google Maps и външни 3D активи</div>
+  <script type="module" src="./vendor/playcanvas-preview.js"></script>
+</body>
+</html>
