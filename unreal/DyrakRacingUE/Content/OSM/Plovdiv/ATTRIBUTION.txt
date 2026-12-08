@@ -1,0 +1,17 @@
+Plovdiv OSM visual-only Unreal tile snapshot (2026-12-01).
+Road segments, building footprints, tree/lamp locations and street features:
+© OpenStreetMap contributors. License: Open Database License (ODbL) 1.0.
+https://www.openstreetmap.org/copyright
+
+Derived from Geofabrik Bulgaria PBF; original source SHA-256:
+ae189e1667890e2810134f163488ac820ef61067863303243ee72ce5d327b059
+Road graph SHA-256:
+daa5ca75621997e344ebfe434193008591bc07bf5061b46070a5da5489a9ca14
+
+Terrain elevations: Copernicus DEM GLO-30 2021 DSM, N42 E024
+Source/detailed license and attribution: data/terrain/plovdiv_copdem_qa.json
+The DSM does NOT establish surveyed bridge/tunnel road decks.
+Some OSM building heights are estimates from levels or visual defaults.
+No licensed photogrammetric building facades are included.
+This is ONLY the verified city BBOX and not an administrative boundary.
+The tile files are NOT authoritative road physics or multiplayer snapshots.

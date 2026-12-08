@@ -107,3 +107,27 @@ node --test tests/unreal_car_stage4_lod_contract.test.js
 ```
 
 Checkpoint: `../docs/UNREAL_59_STAGE4_PERFORMANCE_BG.md`.
+
+## Stage 5: Пловдив, 470 OSM клетки за Unreal (08.12.2026)
+
+Провереният независим Plovdiv road graph вече е експортиран в
+`DyrakRacingUE/Content/OSM/Plovdiv/Tiles/` като **470 SHA-256 клетки**
+(10.2 MB) със `manifest.json`, © OpenStreetMap contributors ODbL 1.0,
+Copernicus GLO-30 DSM и оригиналните координати на пътища, сгради,
+дървета и градски features.
+
+`ADyrakPlovdivVisualStreamer` е **опционален** QA actor за отделно
+тестово Unreal ниво. Създава максимум **9 близки визуални road/terrain
+tile actors**, без колизии или physics. Не е добавен по подразбиране в
+публичния GameMode и не е валидиран с реален нов PIE кадър, докато
+Unsloth и старият UE Editor заемат почти цялата RTX 3090 VRAM.
+Сградите са OSM footprints, а не реални фототекстурирани фасади.
+
+```powershell
+node unreal/tools/export_verified_plovdiv_city.cjs --check
+node --test tests/unreal_plovdiv_city_export.test.js tests/unreal_plovdiv_streamer_contract.test.js
+```
+
+**Граница:** наличният импорт е за правоъгълника 42.095–42.185 N и
+24.670–24.865 E, не за цялата административна община.
+Подробно: `../docs/UNREAL_59_PLOVDIV_STAGE5_BG.md`.

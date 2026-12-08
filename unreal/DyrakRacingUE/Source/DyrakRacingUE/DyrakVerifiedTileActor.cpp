@@ -87,14 +87,38 @@ ADyrakVerifiedTileActor::ADyrakVerifiedTileActor()
     VisualMesh->bUseAsyncCooking = false;
 }
 
+void ADyrakVerifiedTileActor::ConfigureVerifiedPlovdivTile(
+    const FString& FileName, const FString& CellId,
+    const FString& RoadSourceSha, const FString& AuditedGraphSha)
+{
+    // Fail-closed on untrusted file paths; never allow arbitrary disk reads.
+    if (!FileName.StartsWith(TEXT("tile_")) ||
+        !FileName.EndsWith(TEXT(".json")) || FileName.Len() > 64 ||
+        FileName.Contains(TEXT("..")) || FileName.Contains(TEXT("/")) ||
+        FileName.Contains(TEXT("\\")) ||
+        CellId.IsEmpty() || RoadSourceSha.Len() != 64 ||
+        AuditedGraphSha.Len() != 64) return;
+    VisualRelativePath = TEXT("OSM/Plovdiv/Tiles/") + FileName;
+    RequiredCity = TEXT("Plovdiv");
+    RequiredCellId = CellId;
+    RequiredSourceSha = RoadSourceSha;
+    RequiredGraphSha = AuditedGraphSha;
+}
+
 void ADyrakVerifiedTileActor::OnConstruction(const FTransform& Transform)
 {
     Super::OnConstruction(Transform);
     VisualMesh->ClearAllMeshSections();
     PreviewAnchor = FVector::ZeroVector;
 
-    const FString File = FPaths::Combine(
-        FPaths::ProjectContentDir(), TEXT("OSM"), TEXT("sofia_verified_center_tile.json"));
+    if (RequiredCity != TEXT("Sofia") && RequiredCity != TEXT("Plovdiv")) return;
+    if (RequiredCity == TEXT("Plovdiv") &&
+        !VisualRelativePath.StartsWith(TEXT("OSM/Plovdiv/Tiles/tile_"))) return;
+    // Preserve the original Sofia preview path as an explicit fail-closed default.
+    const FString File = RequiredCity == TEXT("Sofia") ?
+        FPaths::Combine(FPaths::ProjectContentDir(),
+            TEXT("OSM"), TEXT("sofia_verified_center_tile.json")) :
+        FPaths::Combine(FPaths::ProjectContentDir(), VisualRelativePath);
     FString Body;
     if (!FFileHelper::LoadFileToString(Body, *File)) return;
 
@@ -105,8 +129,19 @@ void ADyrakVerifiedTileActor::OnConstruction(const FTransform& Transform)
     FString City, Cell;
     bool bIsRealOsm = false;
     if (!Root->TryGetBoolField(TEXT("realOsm"), bIsRealOsm) || !bIsRealOsm ||
-        !Root->TryGetStringField(TEXT("city"), City) || City != TEXT("Sofia") ||
+        !Root->TryGetStringField(TEXT("city"), City) || City != RequiredCity ||
         !Root->TryGetStringField(TEXT("cell"), Cell)) return;
+    if (RequiredCity == TEXT("Plovdiv"))
+    {
+        if (Cell != RequiredCellId || RequiredGraphSha.IsEmpty() ||
+            RequiredSourceSha.IsEmpty()) return;
+        const TSharedPtr<FJsonObject>* Prov = nullptr;
+        if (!Root->TryGetObjectField(TEXT("provenance"), Prov) ||
+            !Prov || !Prov->IsValid() ||
+            (*Prov)->GetStringField(TEXT("auditedGraphSha256")) != RequiredGraphSha ||
+            (*Prov)->GetStringField(TEXT("roadSourceSha256")) != RequiredSourceSha ||
+            (*Prov)->GetStringField(TEXT("license")) != TEXT("ODbL-1.0")) return;
+    }
 
     FString XPart, ZPart;
     int32 CellX = 0, CellZ = 0;
