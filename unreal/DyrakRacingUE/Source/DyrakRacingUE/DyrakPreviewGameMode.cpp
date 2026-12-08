@@ -1,6 +1,7 @@
 #include "DyrakPreviewGameMode.h"
 
 #include "DyrakVerifiedTileActor.h"
+#include "DyrakCarConceptAssemblyActor.h"
 #include "Camera/CameraActor.h"
 #include "Engine/DirectionalLight.h"
 #include "Engine/SkyLight.h"
@@ -28,9 +29,29 @@ void ADyrakPreviewGameMode::StartPlay()
 
     const FVector Anchor = Tile->GetPreviewAnchor();
 
-    // Static reference object, not a driveable or network-synchronized car.
-    // Replace only after CarConcept GLB import and a separate visual QA gate.
-    AStaticMeshActor* CarPlaceholder = World->SpawnActor<AStaticMeshActor>();
+    // Real Play-In-Editor screenshot QA passed: use the assembled native
+    // CarConcept by default, still purely visual, with a fail-closed cube.
+    bool bAssembledVisual = false;
+    {
+        ADyrakCarConceptAssemblyActor* Car =
+            World->SpawnActor<ADyrakCarConceptAssemblyActor>();
+        if (Car && Car->BuildFromPinnedHierarchy())
+        {
+            Car->SetActorLocation(Anchor + FVector(0, 0, 5));
+            bAssembledVisual = true;
+            UE_LOG(LogTemp, Display, TEXT(
+                "Dyrak CarConcept native visual: 97 assembled parts, no controls or physics"));
+        }
+        else
+        {
+            if (Car) Car->Destroy();
+            UE_LOG(LogTemp, Error, TEXT("Dyrak CarConcept QA failed closed to placeholder"));
+        }
+    }
+
+    // Static cube remains a safe fallback only, never a networked vehicle.
+    AStaticMeshActor* CarPlaceholder = bAssembledVisual ?
+        nullptr : World->SpawnActor<AStaticMeshActor>();
     if (CarPlaceholder)
     {
         UStaticMeshComponent* MeshComponent = CarPlaceholder->GetStaticMeshComponent();
@@ -79,9 +100,11 @@ void ADyrakPreviewGameMode::StartPlay()
     ACameraActor* Camera = World->SpawnActor<ACameraActor>();
     if (Camera)
     {
-        const FVector CameraPosition = Anchor + FVector(20000, -23000, 11500);
+        const FVector CameraPosition = bAssembledVisual ?
+            Anchor + FVector(1200, -1400, 500) :
+            Anchor + FVector(20000, -23000, 11500);
         Camera->SetActorLocation(CameraPosition);
-        Camera->SetActorRotation((Anchor - CameraPosition).Rotation());
+        Camera->SetActorRotation((Anchor + FVector(0, 0, 120) - CameraPosition).Rotation());
         if (APlayerController* PC = World->GetFirstPlayerController())
         {
             PC->SetViewTarget(Camera);

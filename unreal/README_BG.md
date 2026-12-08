@@ -68,3 +68,21 @@ npm run pages:build
 Актуализация за Stage 2: `../docs/UNREAL_59_STAGE2_PBR_BG.md`
 
 Реален PBR PIE кадър: `../docs/evidence/unreal-stage2-pbr-qa.png`.
+
+## Stage 3 · CarConcept Native Assembly (08.12.2026)
+
+- Пин-натият CarConcept LOD1 GLB се конвертира детерминистично с
+  `node unreal/tools/build_carconcept_hierarchy.cjs` в manifest от
+  **101 glTF възела, 100 parent връзки и 97 mesh assets**.
+- Native актьор `ADyrakCarConceptAssemblyActor` зарежда точно
+  оригиналната йерархия; импортните mesh-и са вече world-space baked
+  от Unreal Interchange, затова визуалните mesh transforms се
+  компенсират с обратната натрупана node transform, без да се губят pivots.
+- След реален PIE screenshot test автомобилът е включен **по подразбиране**
+  в **офлайн Unreal QA прототипа** вместо куб. При липсващ mesh, лиценз,
+  SHA или йерархия се използва безопасният куб.
+- Реален PNG: `../docs/evidence/unreal-stage3-carassembly-qa.png`.
+  Доказателства и блокери: `../docs/UNREAL_59_STAGE3_CARASSEMBLY_BG.md`.
+- Това НЕ е управляем или мрежов автомобил. Всички OSM/GPS, физика,
+  WASD/Space, mobile controls, WebSocket, multiplayer и anti-cheat
+  остават непроменени.
