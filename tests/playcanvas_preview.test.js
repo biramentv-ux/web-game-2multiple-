@@ -22,6 +22,7 @@ test('PlayCanvas preview is isolated and does not alter authoritative gameplay',
   assert.match(html, /id="pc-status"/);
   assert.match(html, /\.\/vendor\/playcanvas-preview\.js/);
   assert.match(html, /href="\.\/"/);
+  assert.match(await read('public/index.html'), /href="\/playcanvas_preview\.html"/);
 });
 
 test('Engine version is pinned and PlayCanvas preview bundle is created reproducibly', async () => {
@@ -42,6 +43,8 @@ test('PlayCanvas preview is in Pages artifact under scoped relative paths', asyn
     const html = await fs.readFile(path.join(output, 'playcanvas_preview.html'), 'utf8');
     assert.match(html, /src="\.\/vendor\/playcanvas-preview\.js"/);
     assert.ok(html.includes('href="./"'));
+    const index = await fs.readFile(path.join(output, 'index.html'), 'utf8');
+    assert.match(index, new RegExp('href="' + PAGES_BASE + 'playcanvas_preview\\.html"'));
     const outputBundle = await fs.stat(path.join(output, 'vendor/playcanvas-preview.js'));
     assert.ok(outputBundle.size > 20000);
     const license = await fs.readFile(path.join(output, 'vendor/PLAYCANVAS_LICENSE.txt'), 'utf8');
