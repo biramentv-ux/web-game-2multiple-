@@ -1,10 +1,12 @@
-// Isolated rendering experiment: synthetic geometry only. No OSM, vehicle physics or sockets.
+// Isolated rendering experiment: synthetic geometry and optional OSM-format fixture only.
+// No live OSM stream, vehicle physics, input handling, or WebSocket transport.
 import {
   AppBase, AppOptions, CameraComponentSystem, Color, ContainerHandler,
   createGraphicsDevice, DEVICETYPE_WEBGPU, Entity, FILLMODE_FILL_WINDOW,
   LightComponentSystem, RenderComponentSystem, RESOLUTION_AUTO, StandardMaterial,
   TextureHandler
 } from 'playcanvas';
+import { mountOsmVisualTile } from './playcanvas_osm_layer.mjs';
 
 const $ = (id) => document.getElementById(id);
 const QUALITY = Object.freeze({
@@ -155,10 +157,26 @@ async function start() {
     }
   });
   window.addEventListener('resize', () => app.resizeCanvas(), { passive: true });
+  // Controlled fixture smoke only. Never fetches live OSM, GPS, or WebSocket data.
+  // The token is explicitly synthetic despite matching the server tile shape.
+  const bridgeFixture = new URLSearchParams(window.location.search).get('bridge-fixture') === '1';
+  if (bridgeFixture) {
+    const fixture = {
+      type: 'osm_tile', realOsm: true, city: 'Sofia', cell: '0:0',
+      terrain: { n: 2, values: [0, 0, 0, 0] },
+      edges: [[2, 40, 44, 40, 7, 0, 0, 'synthetic-fixture:0:forward']]
+    };
+    const mounted = mountOsmVisualTile(app, fixture, { city: 'sofia' });
+    window.__dyrakReadOnlyBridgeQA = {
+      fixtureOnly: true, acceptedRoads: mounted.descriptor.acceptedRoads,
+      terrainVertices: mounted.descriptor.terrainPositions.length / 3
+    };
+  }
   app.start();
   $('pc-backend').textContent = device.isWebGPU ? 'WebGPU' : 'WebGL 2.0';
   window.__dyrakPlayCanvasPreview = { ready: true, backend: device.isWebGPU ? 'webgpu' : 'webgl2' };
-  setStatus('Готово · Самостоятелна графична демонстрация');
+  setStatus(bridgeFixture ? 'Готово · Синтетичен OSM-формат: GPU адаптер' :
+    'Готово · Самостоятелна графична демонстрация');
 }
 start().catch((error) => {
   console.error('PlayCanvas preview failed:', error);
