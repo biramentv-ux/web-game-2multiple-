@@ -12,10 +12,26 @@
 
 namespace
 {
+// Exact names from the SHA-256-pinned 101-node CarConcept LOD1 hierarchy.
+// Never include doors, wheels, steering-wheel segments, body, glass or lights.
+// All eight are retained, and render normally within 50m of the camera.
+bool IsTinyInteriorOrWiperDetail(const FString& Name)
+{
+    return Name == TEXT("BodyWindshieldWipers") ||
+           Name == TEXT("BodyWindshieldWipersBase") ||
+           Name == TEXT("InteriorFloormats") ||
+           Name == TEXT("InteriorPedalAccel") ||
+           Name == TEXT("InteriorPedalAccelArm") ||
+           Name == TEXT("InteriorPedalBrake") ||
+           Name == TEXT("InteriorPedalBrakeArm") ||
+           Name == TEXT("InteriorSteeringEmblem");
+}
+
 struct FCarVisualNode
 {
     int32 Parent = INDEX_NONE;
     FTransform LocalTransform;
+    FString Name;
     UStaticMesh* Mesh = nullptr;
 };
 
@@ -95,6 +111,7 @@ bool ADyrakCarConceptAssemblyActor::BuildFromPinnedHierarchy()
     TArray<FCarVisualNode> Specs;
     Specs.Reserve(Nodes.Num());
     int32 ValidMeshCount = 0;
+    int32 ApprovedCosmeticCount = 0;
     for (int32 Index = 0; Index < Nodes.Num(); ++Index)
     {
         const TSharedPtr<FJsonObject> N = Nodes[Index]->AsObject();
@@ -102,6 +119,7 @@ bool ADyrakCarConceptAssemblyActor::BuildFromPinnedHierarchy()
             return false;
 
         FCarVisualNode Spec;
+        if (!N->TryGetStringField(TEXT("name"), Spec.Name)) return false;
         Spec.Parent = N->GetIntegerField(TEXT("parent"));
         if ((Index == 0 && Spec.Parent != INDEX_NONE) ||
             (Index > 0 && (Spec.Parent < 0 || Spec.Parent >= Index)))
@@ -128,10 +146,14 @@ bool ADyrakCarConceptAssemblyActor::BuildFromPinnedHierarchy()
                 return false;
             }
             ++ValidMeshCount;
+            if (IsTinyInteriorOrWiperDetail(Spec.Name)) ++ApprovedCosmeticCount;
         }
         Specs.Add(Spec);
     }
-    if (ValidMeshCount != 97) return false;
+    // Prevent silent visual degradation if the pinned source hierarchy changes.
+    if (ValidMeshCount != 97 || ApprovedCosmeticCount != 8) return false;
+    const float SafeCullDistance = FMath::Clamp(
+        DistantCosmeticCullDistanceCm, 1000.0f, 100000.0f);
 
     TArray<FTransform> WorldRelativeTransforms;
     WorldRelativeTransforms.SetNum(Specs.Num());
@@ -173,13 +195,22 @@ bool ADyrakCarConceptAssemblyActor::BuildFromPinnedHierarchy()
             Visual->SetRelativeTransform(NodeWorld.Inverse());
             AddInstanceComponent(Visual);
             Visual->RegisterComponent();
+            // Engine-native per-component view-distance culling, in UE centimeters.
+            // No runtime tick or network updates, mesh transforms/materials intact.
+            if (bEnableDistantCosmeticCull && IsTinyInteriorOrWiperDetail(Spec.Name))
+            {
+                Visual->SetCullDistance(SafeCullDistance);
+                ++DistantDetailComponentCount;
+            }
             ++LoadedMeshCount;
         }
     }
 
     HierarchyNodeCount = SceneNodes.Num();
     UE_LOG(LogTemp, Display, TEXT(
-        "Dyrak CarConcept visual assembly: nodes=%d meshes=%d collisions=off networking=off"),
-        HierarchyNodeCount, LoadedMeshCount);
+        "Dyrak CarConcept visual assembly: nodes=%d meshes=%d distant_detail_cull=%d "
+        "distance_cm=%.0f collisions=off networking=off"),
+        HierarchyNodeCount, LoadedMeshCount, DistantDetailComponentCount,
+        bEnableDistantCosmeticCull ? SafeCullDistance : 0.0f);
     return HierarchyNodeCount == 101 && LoadedMeshCount == 97;
 }

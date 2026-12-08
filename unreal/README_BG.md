@@ -86,3 +86,24 @@ npm run pages:build
 - Това НЕ е управляем или мрежов автомобил. Всички OSM/GPS, физика,
   WASD/Space, mobile controls, WebSocket, multiplayer и anti-cheat
   остават непроменени.
+
+## Stage 4: CarConcept distant decorative culling (08.12.2026)
+
+Безопасен експериментален визуален LOD: 8 микро детайла на CarConcept
+(чистачки, стелки, педали, емблема) могат да бъдат скривани след 50 метра
+с native `SetCullDistance`. Всички 97 StaticMesh компонента и
+101 glTF възела се запазват, включително врати, колела и волан.
+Изключва се с `bEnableDistantCosmeticCull=false` за 100% reference view.
+
+Това е **потенциално намаление на видимите компоненти 97→89 на 60 м**,
+не измерен брой draw calls или доказана FPS печалба. На DyrakARMYS
+Unsloth и предишният Unreal Editor заемат почти целия RTX3090 VRAM.
+Пълният независим benchmark остава блокиран, не спирайте модела.
+
+Възпроизводима проверка:
+```powershell
+node unreal/tools/profile_carconcept_visibility.cjs
+node --test tests/unreal_car_stage4_lod_contract.test.js
+```
+
+Checkpoint: `../docs/UNREAL_59_STAGE4_PERFORMANCE_BG.md`.
