@@ -27,7 +27,7 @@
     "geo:shards": "node scripts/generate_osm_shards.cjs",
     "geo:streetscape": "node scripts/import_osm_streetscape.cjs",
     "assets:qa": "node scripts/validate_urban_manifest.mjs",
-    "postinstall": "node scripts/build_bvh_vendor.mjs && node scripts/build_postfx_vendor.mjs",
+    "postinstall": "node scripts/build_bvh_vendor.mjs && node scripts/build_postfx_vendor.mjs && node scripts/build_playcanvas_preview.mjs",
     "vendor:bvh": "node scripts/build_bvh_vendor.mjs",
     "assets:optimize": "node scripts/optimize_urban_glb.mjs",
     "vendor:postfx": "node scripts/build_postfx_vendor.mjs",
@@ -57,11 +57,13 @@
     "assets:graphics:meshopt:verify": "node scripts/verify_graphics_meshopt.mjs",
     "assets:garage:check": "node scripts/garage_svg.mjs --check",
     "assets:garage:publish": "node scripts/garage_svg.mjs",
-    "assets:garage:unsloth": "node scripts/generate_garage_unsloth.mjs"
+    "assets:garage:unsloth": "node scripts/generate_garage_unsloth.mjs",
+    "assets:playcanvas:build": "node scripts/build_playcanvas_preview.mjs"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "0.21.0",
     "esbuild": "0.25.12",
+    "playcanvas": "2.24.3",
     "postprocessing": "6.39.6",
     "qrcode": "1.5.4",
     "three": "0.180.0",
