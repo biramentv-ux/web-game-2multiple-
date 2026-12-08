@@ -1,0 +1,8 @@
+Real road tile: © OpenStreetMap contributors (ODbL 1.0).
+https://www.openstreetmap.org/copyright
+
+Road source SHA and QA graph SHA are stored in the JSON file's provenance.
+Terrain: Copernicus GLO-30 DSM-derived approximate elevations, not surveyed
+road-deck heights. Bridges, tunnels and unverified layer transitions must
+remain fail-closed in the visual prototype.
+Not a physics, navigation or multiplayer source.

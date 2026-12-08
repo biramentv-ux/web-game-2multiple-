@@ -1,0 +1,205 @@
+#include "DyrakVerifiedTileActor.h"
+
+#include "ProceduralMeshComponent.h"
+#include "Dom/JsonObject.h"
+#include "Serialization/JsonSerializer.h"
+#include "Serialization/JsonReader.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+#include "Misc/LexFromString.h"
+
+namespace
+{
+constexpr double MetersToCentimeters = 100.0;
+constexpr double TileSizeMeters = 512.0;
+
+bool NumberAt(const TArray<TSharedPtr<FJsonValue>>& Array, int32 Index, double& Out)
+{
+    if (!Array.IsValidIndex(Index) || !Array[Index].IsValid() ||
+        Array[Index]->Type != EJson::Number)
+        return false;
+    Out = Array[Index]->AsNumber();
+    return FMath::IsFinite(Out);
+}
+
+void EmitTriangle(const FVector& A, const FVector& B, const FVector& C,
+                  TArray<FVector>& Vertices, TArray<int32>& Indices)
+{
+    const int32 Base = Vertices.Num();
+    Vertices.Add(A);
+    Vertices.Add(B);
+    Vertices.Add(C);
+    Indices.Append({ Base, Base + 1, Base + 2 });
+}
+
+FVector LocalVertex(double X, double Z, double Height, double X0, double Z0)
+{
+    // Geometry-only origin subtraction for float precision. The authoritative
+    // OSM/GPS/world coordinates are never changed or transmitted.
+    return FVector((X - X0) * MetersToCentimeters,
+                   (Z - Z0) * MetersToCentimeters,
+                   Height * MetersToCentimeters);
+}
+
+void RenderSection(UProceduralMeshComponent* Component, int32 Section,
+                   const TArray<FVector>& Vertices, const TArray<int32>& Indices)
+{
+    if (Vertices.IsEmpty()) return;
+    TArray<FVector> Normals;
+    TArray<FVector2D> UV0;
+    Normals.Init(FVector::UpVector, Vertices.Num());
+    UV0.Init(FVector2D::ZeroVector, Vertices.Num());
+    const TArray<FLinearColor> Colors;
+    const TArray<FProcMeshTangent> Tangents;
+    Component->CreateMeshSection_LinearColor(
+        Section, Vertices, Indices, Normals, UV0, Colors, Tangents, false);
+}
+}
+
+ADyrakVerifiedTileActor::ADyrakVerifiedTileActor()
+{
+    PrimaryActorTick.bCanEverTick = false;
+    VisualMesh = CreateDefaultSubobject<UProceduralMeshComponent>(TEXT("VerifiedOSMVisual"));
+    SetRootComponent(VisualMesh);
+    VisualMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    VisualMesh->SetGenerateOverlapEvents(false);
+    VisualMesh->bUseAsyncCooking = false;
+}
+
+void ADyrakVerifiedTileActor::OnConstruction(const FTransform& Transform)
+{
+    Super::OnConstruction(Transform);
+    VisualMesh->ClearAllMeshSections();
+    PreviewAnchor = FVector::ZeroVector;
+
+    const FString File = FPaths::Combine(
+        FPaths::ProjectContentDir(), TEXT("OSM"), TEXT("sofia_verified_center_tile.json"));
+    FString Body;
+    if (!FFileHelper::LoadFileToString(Body, *File)) return;
+
+    TSharedPtr<FJsonObject> Root;
+    const TSharedRef<TJsonReader<>> Reader = TJsonReaderFactory<>::Create(Body);
+    if (!FJsonSerializer::Deserialize(Reader, Root) || !Root.IsValid()) return;
+
+    FString City, Cell;
+    bool bIsRealOsm = false;
+    if (!Root->TryGetBoolField(TEXT("realOsm"), bIsRealOsm) || !bIsRealOsm ||
+        !Root->TryGetStringField(TEXT("city"), City) || City != TEXT("Sofia") ||
+        !Root->TryGetStringField(TEXT("cell"), Cell)) return;
+
+    FString XPart, ZPart;
+    int32 CellX = 0, CellZ = 0;
+    if (!Cell.Split(TEXT(":"), &XPart, &ZPart) ||
+        !LexTryParseString(CellX, *XPart) || !LexTryParseString(CellZ, *ZPart))
+        return;
+
+    const double X0 = double(CellX) * TileSizeMeters;
+    const double Z0 = double(CellZ) * TileSizeMeters;
+
+    const TSharedPtr<FJsonObject>* Terrain = nullptr;
+    if (!Root->TryGetObjectField(TEXT("terrain"), Terrain) ||
+        !Terrain || !Terrain->IsValid()) return;
+
+    double NDouble = 0;
+    const TArray<TSharedPtr<FJsonValue>>* Values = nullptr;
+    if (!(*Terrain)->TryGetNumberField(TEXT("n"), NDouble) ||
+        !(*Terrain)->TryGetArrayField(TEXT("values"), Values) ||
+        NDouble < 2 || NDouble > 128 ||
+        FMath::FloorToDouble(NDouble) != NDouble) return;
+
+    const int32 N = int32(NDouble);
+    if (!Values || Values->Num() != N * N) return;
+    const double Step = TileSizeMeters / double(N - 1);
+
+    // All four DSM samples must be valid; do not generate fake elevation.
+    const auto Sample = [&](double X, double Z, double& Out) -> bool
+    {
+        const double U = FMath::Clamp((X - X0) / Step, 0.0, double(N - 1));
+        const double V = FMath::Clamp((Z - Z0) / Step, 0.0, double(N - 1));
+        const int32 I = FMath::Min(N - 2, FMath::FloorToInt(U));
+        const int32 J = FMath::Min(N - 2, FMath::FloorToInt(V));
+        const double TX = U - I;
+        const double TZ = V - J;
+        double A, B, C, D;
+        if (!NumberAt(*Values, J*N + I, A) ||
+            !NumberAt(*Values, J*N + I + 1, B) ||
+            !NumberAt(*Values, (J + 1)*N + I, C) ||
+            !NumberAt(*Values, (J + 1)*N + I + 1, D))
+            return false;
+        Out = A*(1-TX)*(1-TZ) + B*TX*(1-TZ) + C*(1-TX)*TZ + D*TX*TZ;
+        return FMath::IsFinite(Out);
+    };
+
+    TArray<FVector> TerrainVertices;
+    TArray<int32> TerrainIndices;
+    for (int32 J = 0; J < N - 1; ++J)
+    for (int32 I = 0; I < N - 1; ++I)
+    {
+        const double X = X0 + I*Step, Z = Z0 + J*Step;
+        double A, B, C, D;
+        if (!Sample(X,Z,A) || !Sample(X+Step,Z,B) ||
+            !Sample(X+Step,Z+Step,C) || !Sample(X,Z+Step,D))
+            continue;
+
+        const FVector PA = LocalVertex(X,Z,A,X0,Z0);
+        const FVector PB = LocalVertex(X+Step,Z,B,X0,Z0);
+        const FVector PC = LocalVertex(X+Step,Z+Step,C,X0,Z0);
+        const FVector PD = LocalVertex(X,Z+Step,D,X0,Z0);
+        EmitTriangle(PA,PC,PD,TerrainVertices,TerrainIndices);
+        EmitTriangle(PA,PB,PC,TerrainVertices,TerrainIndices);
+    }
+
+    const TArray<TSharedPtr<FJsonValue>>* Edges = nullptr;
+    if (!Root->TryGetArrayField(TEXT("edges"), Edges) ||
+        !Edges || Edges->Num() > 20000) return;
+
+    TArray<FVector> RoadVertices;
+    TArray<int32> RoadIndices;
+    TSet<FString> Seen;
+    for (const TSharedPtr<FJsonValue>& Item : *Edges)
+    {
+        if (!Item.IsValid() || Item->Type != EJson::Array) continue;
+        const TArray<TSharedPtr<FJsonValue>>& Edge = Item->AsArray();
+        if (Edge.Num() < 8 || !Edge[7].IsValid() || Edge[7]->Type != EJson::String)
+            continue;
+        double X,Z,BX,BZ,Width,Layer,Flag;
+        if (!NumberAt(Edge,0,X)||!NumberAt(Edge,1,Z)||
+            !NumberAt(Edge,2,BX)||!NumberAt(Edge,3,BZ)||
+            !NumberAt(Edge,4,Width)||!NumberAt(Edge,5,Layer)||
+            !NumberAt(Edge,6,Flag))
+            continue;
+        const FString Id = Edge[7]->AsString();
+        if (Id.IsEmpty() || Id.Len() > 160) continue;
+        FString UniqueId = Id;
+        UniqueId.RemoveFromEnd(TEXT(":forward"));
+        UniqueId.RemoveFromEnd(TEXT(":reverse"));
+        if (Seen.Contains(UniqueId)) continue;
+        Seen.Add(UniqueId);
+
+        if (Layer != 0 || Flag != 0 || Width <= 0 || Width > 100 ||
+            X < X0 - 0.0001 || X > X0 + TileSizeMeters + 0.0001 ||
+            BX < X0 - 0.0001 || BX > X0 + TileSizeMeters + 0.0001 ||
+            Z < Z0 - 0.0001 || Z > Z0 + TileSizeMeters + 0.0001 ||
+            BZ < Z0 - 0.0001 || BZ > Z0 + TileSizeMeters + 0.0001)
+            continue;
+
+        double HeightA, HeightB;
+        if (!Sample(X,Z,HeightA) || !Sample(BX,BZ,HeightB)) continue;
+        const double DX = BX-X, DZ = BZ-Z, Len = FMath::Sqrt(DX*DX+DZ*DZ);
+        if (Len < .02) continue;
+        const double HalfWidth = FMath::Min(Width/2.0, 8.0);
+        const double PX = DZ/Len*HalfWidth, PZ = -DX/Len*HalfWidth;
+        const FVector A = LocalVertex(X+PX,Z+PZ,HeightA+.063,X0,Z0);
+        const FVector B = LocalVertex(X-PX,Z-PZ,HeightA+.063,X0,Z0);
+        const FVector C = LocalVertex(BX+PX,BZ+PZ,HeightB+.063,X0,Z0);
+        const FVector D = LocalVertex(BX-PX,BZ-PZ,HeightB+.063,X0,Z0);
+        EmitTriangle(A,C,B,RoadVertices,RoadIndices);
+        EmitTriangle(B,C,D,RoadVertices,RoadIndices);
+        if (RoadVertices.Num() == 6) PreviewAnchor = (A+B+C+D)*0.25;
+    }
+
+    RenderSection(VisualMesh,0,TerrainVertices,TerrainIndices);
+    RenderSection(VisualMesh,1,RoadVertices,RoadIndices);
+    UE_LOG(LogTemp, Display, TEXT("Dyrak OSM QA visual: %d terrain triangles, %d road triangles; collisions disabled"),
+           TerrainIndices.Num()/3, RoadIndices.Num()/3);
+}

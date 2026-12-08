@@ -1,0 +1,5 @@
+tools/__pycache__/
+tools/*.pyc
+DyrakRacingUE/.mcp.json
+DyrakRacingUE/.codex/
+DyrakRacingUE/Content/Developers/
