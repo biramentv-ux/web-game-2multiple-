@@ -26,6 +26,19 @@ public:
 
     int32 GetLoadedMeshCount() const { return LoadedMeshCount; }
     int32 GetHierarchyNodeCount() const { return HierarchyNodeCount; }
+    int32 GetDistantDetailComponentCount() const { return DistantDetailComponentCount; }
+
+    /** Visual-only far-distance culling of eight exact, tiny cosmetic meshes.
+     *  Never deletes meshes, moves pivots, changes collision, or touches gameplay.
+     *  At short distance ALL 97 original meshes are rendered unchanged.
+     *  Set false for strict visual/reference comparison and future Ultra preset.
+     */
+    UPROPERTY(EditAnywhere, Category="Dyrak|Visual QA|LOD")
+    bool bEnableDistantCosmeticCull = true;
+
+    UPROPERTY(EditAnywhere, Category="Dyrak|Visual QA|LOD",
+        meta=(ClampMin="1000.0", ClampMax="100000.0", Units="cm"))
+    float DistantCosmeticCullDistanceCm = 5000.0f;
 
 private:
     UPROPERTY(VisibleAnywhere, Category="Dyrak|Visual QA")
@@ -36,4 +49,5 @@ private:
 
     int32 LoadedMeshCount = 0;
     int32 HierarchyNodeCount = 0;
+    int32 DistantDetailComponentCount = 0;
 };
