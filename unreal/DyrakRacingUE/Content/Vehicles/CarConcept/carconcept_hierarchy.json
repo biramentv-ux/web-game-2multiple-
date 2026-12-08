@@ -1,0 +1,2234 @@
+{
+  "format": "DyrakCarConceptVisualHierarchy/v1",
+  "source": "public/assets/cars/CarConcept_LOD1.glb",
+  "source_sha256": "05cefa873c9ae55caffc8f114e472508eece5341dea00fd1788948c1eff67f81",
+  "license": "CC-BY-4.0",
+  "original_mesh_nodes": 97,
+  "node_count": 101,
+  "root_index": 0,
+  "conversion": "gltf(X right,Y up,Z back)->Unreal Interchange UE(X=X,Y=Z,Z=Y), metres-to-cm, quaternion [-X,-Z,-Y,W]. Importer meshes have baked global positions; mesh components receive inverse accumulated node transforms.",
+  "nodes": [
+    {
+      "index": 0,
+      "parent": -1,
+      "name": "BodyUnderside",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/BodyUnderside.BodyUnderside",
+      "translation_cm": [
+        0,
+        0,
+        0
+      ],
+      "rotation_ue_xyzw": [
+        0.7071067811865475,
+        0,
+        0,
+        0.7071067811865476
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 1,
+      "parent": 0,
+      "name": "BodyWindshield",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/BodyWindshield.BodyWindshield",
+      "translation_cm": [
+        0,
+        0,
+        0
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 2,
+      "parent": 0,
+      "name": "BodyWindshieldGasket",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/BodyWindshieldGasket.BodyWindshieldGasket",
+      "translation_cm": [
+        0,
+        0,
+        0
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 3,
+      "parent": 0,
+      "name": "BodyWindshieldWipers",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/BodyWindshieldWipers.BodyWindshieldWipers",
+      "translation_cm": [
+        68.1539535522461,
+        84.94512438774109,
+        -142.7220721244812
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 4,
+      "parent": 0,
+      "name": "BodyWindshieldWipersBase",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/BodyWindshieldWipersBase.BodyWindshieldWipersBase",
+      "translation_cm": [
+        0,
+        0,
+        0
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 5,
+      "parent": 0,
+      "name": "Engine",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/Engine.Engine",
+      "translation_cm": [
+        0,
+        13.999998569488522,
+        -207.56940841674805
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 6,
+      "parent": 0,
+      "name": "InteriorCage",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/InteriorCage.InteriorCage",
+      "translation_cm": [
+        0,
+        0,
+        0
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 7,
+      "parent": 0,
+      "name": "InteriorDashMid",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/InteriorDashMid.InteriorDashMid",
+      "translation_cm": [
+        0,
+        0,
+        0
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 8,
+      "parent": 0,
+      "name": "InteriorDashSides",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/InteriorDashSides.InteriorDashSides",
+      "translation_cm": [
+        0,
+        0,
+        0
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 9,
+      "parent": 0,
+      "name": "InteriorFloor",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/InteriorFloor.InteriorFloor",
+      "translation_cm": [
+        0,
+        0,
+        0
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 10,
+      "parent": 0,
+      "name": "InteriorFloormats",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/InteriorFloormats.InteriorFloormats",
+      "translation_cm": [
+        0,
+        0,
+        0
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 11,
+      "parent": 0,
+      "name": "InteriorMid",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/InteriorMid.InteriorMid",
+      "translation_cm": [
+        0,
+        0,
+        0
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 12,
+      "parent": 0,
+      "name": "InteriorPedalAccel",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/InteriorPedalAccel.InteriorPedalAccel",
+      "translation_cm": [
+        -7.489284873008728,
+        12.920790910720825,
+        -145.8834409713745
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 13,
+      "parent": 0,
+      "name": "InteriorPedalAccelArm",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/InteriorPedalAccelArm.InteriorPedalAccelArm",
+      "translation_cm": [
+        -7.625855505466461,
+        12.920790910720825,
+        -145.8834409713745
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 14,
+      "parent": 0,
+      "name": "InteriorPedalBrake",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/InteriorPedalBrake.InteriorPedalBrake",
+      "translation_cm": [
+        7.622051239013672,
+        20.979906618595123,
+        -152.25803852081302
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 15,
+      "parent": 0,
+      "name": "InteriorPedalBrakeArm",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/InteriorPedalBrakeArm.InteriorPedalBrakeArm",
+      "translation_cm": [
+        7.625856995582581,
+        12.869864702224731,
+        -142.7202582359314
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 16,
+      "parent": 0,
+      "name": "InteriorPillar",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/InteriorPillar.InteriorPillar",
+      "translation_cm": [
+        0,
+        0,
+        0
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 17,
+      "parent": 0,
+      "name": "InteriorSeatsColor1",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/InteriorSeatsColor1.InteriorSeatsColor1",
+      "translation_cm": [
+        50.86424946784973,
+        -15.975713729858398,
+        -13.3467435836792
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 18,
+      "parent": 0,
+      "name": "InteriorSeatsColor2",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/InteriorSeatsColor2.InteriorSeatsColor2",
+      "translation_cm": [
+        0,
+        -19.285500049591064,
+        -80.46443462371826
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 19,
+      "parent": 0,
+      "name": "InteriorSeatsFrame1",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/InteriorSeatsFrame1.InteriorSeatsFrame1",
+      "translation_cm": [
+        -4.521004249095274e-23,
+        -18.04433166980743,
+        60.64264178276062
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 20,
+      "parent": 0,
+      "name": "InteriorSeatsFrame2",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/InteriorSeatsFrame2.InteriorSeatsFrame2",
+      "translation_cm": [
+        0,
+        -19.285500049591064,
+        -80.46443462371826
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 21,
+      "parent": 0,
+      "name": "InteriorSteeringBase",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/InteriorSteeringBase.InteriorSteeringBase",
+      "translation_cm": [
+        9.313225746154783e-8,
+        64.15594220161438,
+        -92.91374683380128
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 22,
+      "parent": 0,
+      "name": "InteriorSteeringCylinder",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/InteriorSteeringCylinder.InteriorSteeringCylinder",
+      "translation_cm": [
+        0.09215059690177439,
+        55.12652397155762,
+        -116.25407934188846
+      ],
+      "rotation_ue_xyzw": [
+        -0.1864407535961211,
+        0.024545383205174014,
+        0.12819742285930794,
+        0.9737570489265036
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 23,
+      "parent": 22,
+      "name": "InteriorSteeringEmblem",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/InteriorSteeringEmblem.InteriorSteeringEmblem",
+      "translation_cm": [
+        0,
+        -0.21872520446777344,
+        25.024902820587158
+      ],
+      "rotation_ue_xyzw": [
+        0.18804951629239622,
+        3.4373685933464566e-9,
+        -3.792957935079349e-9,
+        0.9821595488627068
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 24,
+      "parent": 22,
+      "name": "InteriorSteeringWheel04",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/InteriorSteeringWheel04.InteriorSteeringWheel04",
+      "translation_cm": [
+        0,
+        -0.06372928619384766,
+        19.733786582946777
+      ],
+      "rotation_ue_xyzw": [
+        0.18804951629239622,
+        3.4373685933464566e-9,
+        -3.792957935079349e-9,
+        0.9821595488627068
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 25,
+      "parent": 22,
+      "name": "InteriorSteeringWheel01",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/InteriorSteeringWheel01.InteriorSteeringWheel01",
+      "translation_cm": [
+        0,
+        -0.21872520446777344,
+        25.024902820587158
+      ],
+      "rotation_ue_xyzw": [
+        0.18804951629239622,
+        3.4373685933464566e-9,
+        -3.792957935079349e-9,
+        0.9821595488627068
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 26,
+      "parent": 22,
+      "name": "InteriorSteeringWheel02",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/InteriorSteeringWheel02.InteriorSteeringWheel02",
+      "translation_cm": [
+        0,
+        -0.21872520446777344,
+        25.024902820587158
+      ],
+      "rotation_ue_xyzw": [
+        0.18804951629239622,
+        3.4373685933464566e-9,
+        -3.792957935079349e-9,
+        0.9821595488627068
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 27,
+      "parent": 22,
+      "name": "InteriorSteeringWheel03",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/InteriorSteeringWheel03.InteriorSteeringWheel03",
+      "translation_cm": [
+        0,
+        -0.21872520446777344,
+        25.024902820587158
+      ],
+      "rotation_ue_xyzw": [
+        0.18804951629239622,
+        3.4373685933464566e-9,
+        -3.792957935079349e-9,
+        0.9821595488627068
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 28,
+      "parent": 0,
+      "name": "InteriorSteeringDash",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/InteriorSteeringDash.InteriorSteeringDash",
+      "translation_cm": [
+        -0.5831281654536724,
+        61.308157444000244,
+        -102.21848487854004
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 29,
+      "parent": 0,
+      "name": "InteriorSteeringDashColumn",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/InteriorSteeringDashColumn.InteriorSteeringDashColumn",
+      "translation_cm": [
+        -0.5831281654536724,
+        61.308157444000244,
+        -102.21848487854004
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 30,
+      "parent": 0,
+      "name": "InteriorSteeringHandleL",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/InteriorSteeringHandleL.InteriorSteeringHandleL",
+      "translation_cm": [
+        7.221660017967224,
+        52.95243263244629,
+        -119.95973587036133
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 31,
+      "parent": 0,
+      "name": "InteriorSteeringHandleR",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/InteriorSteeringHandleR.InteriorSteeringHandleR",
+      "translation_cm": [
+        -7.0254310965538025,
+        52.95243263244629,
+        -119.95973587036133
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 32,
+      "parent": 0,
+      "name": "License Plate",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/License_Plate.License_Plate",
+      "translation_cm": [
+        0,
+        25.537848472595215,
+        188.54050636291504
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 33,
+      "parent": 0,
+      "name": "BodyRoofPanel",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/BodyRoofPanel.BodyRoofPanel",
+      "translation_cm": [
+        0,
+        0,
+        0
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 34,
+      "parent": 0,
+      "name": "BodyRearPanelsColor1",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/BodyRearPanelsColor1.BodyRearPanelsColor1",
+      "translation_cm": [
+        0,
+        42.30137765407562,
+        192.85271167755127
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        -1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 35,
+      "parent": 34,
+      "name": "InteriorRearHatch",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/InteriorRearHatch.InteriorRearHatch",
+      "translation_cm": [
+        0,
+        -42.974305152893066,
+        -192.70389080047607
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 36,
+      "parent": 34,
+      "name": "InteriorRearPanels",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/InteriorRearPanels.InteriorRearPanels",
+      "translation_cm": [
+        0,
+        -42.974305152893066,
+        -192.70389080047607
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 37,
+      "parent": 34,
+      "name": "BodyWindowsRearSides",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/BodyWindowsRearSides.BodyWindowsRearSides",
+      "translation_cm": [
+        0,
+        -42.974305152893066,
+        -192.70389080047607
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 38,
+      "parent": 34,
+      "name": "BodyTurnsignalsRear",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/BodyTurnsignalsRear.BodyTurnsignalsRear",
+      "translation_cm": [
+        0,
+        -42.97434091567993,
+        -192.7039623260498
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 39,
+      "parent": 34,
+      "name": "BodyTaillightsPanels",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/BodyTaillightsPanels.BodyTaillightsPanels",
+      "translation_cm": [
+        0,
+        -42.97434091567993,
+        -192.7039623260498
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 40,
+      "parent": 34,
+      "name": "BodyTaillights",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/BodyTaillights.BodyTaillights",
+      "translation_cm": [
+        0,
+        -42.97434091567993,
+        -192.7039623260498
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 41,
+      "parent": 34,
+      "name": "BodyRearwindow",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/BodyRearwindow.BodyRearwindow",
+      "translation_cm": [
+        0,
+        -42.974305152893066,
+        -192.70389080047607
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 42,
+      "parent": 0,
+      "name": "BodyPillars",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/BodyPillars.BodyPillars",
+      "translation_cm": [
+        0,
+        0,
+        0
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 43,
+      "parent": 0,
+      "name": "BodyPanelsColor2",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/BodyPanelsColor2.BodyPanelsColor2",
+      "translation_cm": [
+        0,
+        0,
+        0
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 44,
+      "parent": 0,
+      "name": "BodyHood",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/BodyHood.BodyHood",
+      "translation_cm": [
+        -1.0882532652800592e-7,
+        17.601461708545685,
+        -237.93885707855225
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        -1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 45,
+      "parent": 44,
+      "name": "BodyHoodInterior01",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/BodyHoodInterior01.BodyHoodInterior01",
+      "translation_cm": [
+        1.0882532652800592e-7,
+        -18.84706020355225,
+        237.8434181213379
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 46,
+      "parent": 44,
+      "name": "BodyHoodInterior02",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/BodyHoodInterior02.BodyHoodInterior02",
+      "translation_cm": [
+        1.0882532652800592e-7,
+        -18.84706020355225,
+        237.8434181213379
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 47,
+      "parent": 44,
+      "name": "BodyHoodTopgrill",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/BodyHoodTopgrill.BodyHoodTopgrill",
+      "translation_cm": [
+        1.0882532652800592e-7,
+        -18.84706020355225,
+        237.8434181213379
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 48,
+      "parent": 44,
+      "name": "BodyHoodUnder",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/BodyHoodUnder.BodyHoodUnder",
+      "translation_cm": [
+        1.0882532652800592e-7,
+        -18.84706020355225,
+        237.8434181213379
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 49,
+      "parent": 44,
+      "name": "BodyHeadlights",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/BodyHeadlights.BodyHeadlights",
+      "translation_cm": [
+        1.0882532652800592e-7,
+        -18.84706020355225,
+        237.8434181213379
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 50,
+      "parent": 0,
+      "name": "BodyDoorRColor1",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/BodyDoorRColor1.BodyDoorRColor1",
+      "translation_cm": [
+        -108.71999263763428,
+        64.29661512374878,
+        -99.7542679309845
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        -1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 51,
+      "parent": 50,
+      "name": "BodyDoorRColor2",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/BodyDoorRColor2.BodyDoorRColor2",
+      "translation_cm": [
+        109.06753540039065,
+        -64.29661512374878,
+        99.37422871589659
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 52,
+      "parent": 50,
+      "name": "BodyDoorRHandle01",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/BodyDoorRHandle01.BodyDoorRHandle01",
+      "translation_cm": [
+        109.06753540039065,
+        -64.29661512374878,
+        99.37422871589659
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 53,
+      "parent": 50,
+      "name": "BodyDoorRHandle02",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/BodyDoorRHandle02.BodyDoorRHandle02",
+      "translation_cm": [
+        109.06753540039065,
+        -64.29661512374878,
+        99.37422871589659
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 54,
+      "parent": 50,
+      "name": "BodyDoorRMirror",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/BodyDoorRMirror.BodyDoorRMirror",
+      "translation_cm": [
+        109.06753540039065,
+        -64.29661512374878,
+        99.37422871589659
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 55,
+      "parent": 50,
+      "name": "BodyDoorRMirrorColor1",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/BodyDoorRMirrorColor1.BodyDoorRMirrorColor1",
+      "translation_cm": [
+        109.06753540039065,
+        -64.29661512374878,
+        99.37422871589659
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 56,
+      "parent": 50,
+      "name": "BodyDoorRMirrorColor2",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/BodyDoorRMirrorColor2.BodyDoorRMirrorColor2",
+      "translation_cm": [
+        109.06753540039065,
+        -64.29661512374878,
+        99.37422871589659
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 57,
+      "parent": 50,
+      "name": "BodyDoorRWindow",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/BodyDoorRWindow.BodyDoorRWindow",
+      "translation_cm": [
+        109.06753540039065,
+        -64.29661512374878,
+        99.37422871589659
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 58,
+      "parent": 50,
+      "name": "BodyDoorRWindowGasket",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/BodyDoorRWindowGasket.BodyDoorRWindowGasket",
+      "translation_cm": [
+        109.06753540039065,
+        -64.29661512374878,
+        99.37422871589659
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 59,
+      "parent": 50,
+      "name": "InteriorDoorR01",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/InteriorDoorR01.InteriorDoorR01",
+      "translation_cm": [
+        109.06753540039065,
+        -64.29661512374878,
+        99.37422871589659
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 60,
+      "parent": 50,
+      "name": "InteriorDoorR02",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/InteriorDoorR02.InteriorDoorR02",
+      "translation_cm": [
+        109.06753540039065,
+        -64.29661512374878,
+        99.37422871589659
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 61,
+      "parent": 50,
+      "name": "InteriorDoorR03",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/InteriorDoorR03.InteriorDoorR03",
+      "translation_cm": [
+        109.06753540039065,
+        -64.29661512374878,
+        99.37422871589659
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 62,
+      "parent": 50,
+      "name": "InteriorDoorR04",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/InteriorDoorR04.InteriorDoorR04",
+      "translation_cm": [
+        109.06753540039065,
+        -64.29661512374878,
+        99.37422871589659
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 63,
+      "parent": 50,
+      "name": "InteriorDoorR05",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/InteriorDoorR05.InteriorDoorR05",
+      "translation_cm": [
+        109.06753540039065,
+        -64.29661512374878,
+        99.37422871589659
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 64,
+      "parent": 50,
+      "name": "InteriorDoorR06",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/InteriorDoorR06.InteriorDoorR06",
+      "translation_cm": [
+        109.06753540039065,
+        -64.29661512374878,
+        99.37422871589659
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 65,
+      "parent": 0,
+      "name": "BodyDoorLColor1",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/BodyDoorLColor1.BodyDoorLColor1",
+      "translation_cm": [
+        108.86822938919067,
+        64.30185437202454,
+        -99.75706934928894
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        -1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 66,
+      "parent": 65,
+      "name": "InteriorDoorL04",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/InteriorDoorL04.InteriorDoorL04",
+      "translation_cm": [
+        -109.21578407287598,
+        -64.30185437202454,
+        99.37649965286256
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 67,
+      "parent": 65,
+      "name": "InteriorDoorL01",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/InteriorDoorL01.InteriorDoorL01",
+      "translation_cm": [
+        -109.21578407287598,
+        -64.30185437202454,
+        99.37649965286256
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 68,
+      "parent": 65,
+      "name": "InteriorDoorL02",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/InteriorDoorL02.InteriorDoorL02",
+      "translation_cm": [
+        -109.21578407287598,
+        -64.30185437202454,
+        99.37649965286256
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 69,
+      "parent": 65,
+      "name": "InteriorDoorL03",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/InteriorDoorL03.InteriorDoorL03",
+      "translation_cm": [
+        -109.21578407287598,
+        -64.30185437202454,
+        99.37649965286256
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 70,
+      "parent": 65,
+      "name": "InteriorDoorL05",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/InteriorDoorL05.InteriorDoorL05",
+      "translation_cm": [
+        -109.21578407287598,
+        -64.30185437202454,
+        99.37649965286256
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 71,
+      "parent": 65,
+      "name": "InteriorDoorL06",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/InteriorDoorL06.InteriorDoorL06",
+      "translation_cm": [
+        -109.21578407287598,
+        -64.30185437202454,
+        99.37649965286256
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 72,
+      "parent": 65,
+      "name": "BodyDoorLColor2",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/BodyDoorLColor2.BodyDoorLColor2",
+      "translation_cm": [
+        -109.21578407287598,
+        -64.30185437202454,
+        99.37649965286256
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 73,
+      "parent": 65,
+      "name": "BodyDoorLHandle01",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/BodyDoorLHandle01.BodyDoorLHandle01",
+      "translation_cm": [
+        -109.21578407287598,
+        -64.30185437202454,
+        99.37649965286256
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 74,
+      "parent": 65,
+      "name": "BodyDoorLHandle02",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/BodyDoorLHandle02.BodyDoorLHandle02",
+      "translation_cm": [
+        -109.21578407287598,
+        -64.30185437202454,
+        99.37649965286256
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 75,
+      "parent": 65,
+      "name": "BodyDoorLMirror",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/BodyDoorLMirror.BodyDoorLMirror",
+      "translation_cm": [
+        -109.21578407287598,
+        -64.30185437202454,
+        99.37649965286256
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 76,
+      "parent": 65,
+      "name": "BodyDoorLMirrorColor1",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/BodyDoorLMirrorColor1.BodyDoorLMirrorColor1",
+      "translation_cm": [
+        -109.21578407287598,
+        -64.30185437202454,
+        99.37649965286256
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 77,
+      "parent": 65,
+      "name": "BodyDoorLWindowGasket",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/BodyDoorLWindowGasket.BodyDoorLWindowGasket",
+      "translation_cm": [
+        -109.21578407287598,
+        -64.30185437202454,
+        99.37649965286256
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 78,
+      "parent": 65,
+      "name": "BodyDoorLWindow",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/BodyDoorLWindow.BodyDoorLWindow",
+      "translation_cm": [
+        -109.21578407287598,
+        -64.30185437202454,
+        99.37649965286256
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 79,
+      "parent": 65,
+      "name": "BodyDoorLMirrorColor2",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/BodyDoorLMirrorColor2.BodyDoorLMirrorColor2",
+      "translation_cm": [
+        -109.21578407287598,
+        -64.30185437202454,
+        99.37649965286256
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 80,
+      "parent": 0,
+      "name": "WheelFrontL",
+      "asset": null,
+      "translation_cm": [
+        97.54931926727296,
+        38.37590217590332,
+        -148.56805801391602
+      ],
+      "rotation_ue_xyzw": [
+        -0.8365163163577471,
+        0.1294095147273405,
+        0.22414387412960388,
+        0.48296289055731
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 81,
+      "parent": 80,
+      "name": "WheelFrontLRim",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/WheelFrontLRim.WheelFrontLRim",
+      "translation_cm": [
+        -0.1214742660522461,
+        -0.0037401914596557617,
+        0
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 82,
+      "parent": 80,
+      "name": "WheelFrontLBrakePad",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/WheelFrontLBrakePad.WheelFrontLBrakePad",
+      "translation_cm": [
+        -0.1214742660522461,
+        -0.0037044286727905273,
+        0
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 83,
+      "parent": 80,
+      "name": "WheelFrontLBrakeDisc",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/WheelFrontLBrakeDisc.WheelFrontLBrakeDisc",
+      "translation_cm": [
+        -0.1214742660522461,
+        -0.0037044286727905273,
+        0
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 84,
+      "parent": 80,
+      "name": "GLTF_Node_84",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/CarConcept_LOD1_node_84.CarConcept_LOD1_node_84",
+      "translation_cm": [
+        0,
+        0,
+        0
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 85,
+      "parent": 0,
+      "name": "WheelFrontR",
+      "asset": null,
+      "translation_cm": [
+        -97.66749143600464,
+        38.37589621543884,
+        -148.39684963226318
+      ],
+      "rotation_ue_xyzw": [
+        -0.3696438098332404,
+        0.23911762233620568,
+        0.09904576234663223,
+        0.8923990998994908
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 86,
+      "parent": 85,
+      "name": "WheelFrontRRim",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/WheelFrontRRim.WheelFrontRRim",
+      "translation_cm": [
+        -0.029081106185913086,
+        0.000011920928955078125,
+        -0.1422584056854248
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 87,
+      "parent": 85,
+      "name": "WheelFrontRBrakePad",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/WheelFrontRBrakePad.WheelFrontRBrakePad",
+      "translation_cm": [
+        -0.029087066650390625,
+        0,
+        -0.14224648475646973
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 88,
+      "parent": 85,
+      "name": "WheelFrontRBrakeDisc",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/WheelFrontRBrakeDisc.WheelFrontRBrakeDisc",
+      "translation_cm": [
+        -0.029087066650390625,
+        0,
+        -0.14224648475646973
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 89,
+      "parent": 85,
+      "name": "GLTF_Node_89",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/CarConcept_LOD1_node_89.CarConcept_LOD1_node_89",
+      "translation_cm": [
+        0,
+        0,
+        0
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 90,
+      "parent": 0,
+      "name": "WheelRearL",
+      "asset": null,
+      "translation_cm": [
+        98.2513666152954,
+        38.37589621543884,
+        131.40623569488523
+      ],
+      "rotation_ue_xyzw": [
+        0.8191520395580066,
+        0,
+        0,
+        0.5735764431075928
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 91,
+      "parent": 90,
+      "name": "WheelRearLBrakeDisc",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/WheelRearLBrakeDisc.WheelRearLBrakeDisc",
+      "translation_cm": [
+        -0.00003576278686523438,
+        0,
+        -0.005602836608886719
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 92,
+      "parent": 90,
+      "name": "WheelRearLBrakePad",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/WheelRearLBrakePad.WheelRearLBrakePad",
+      "translation_cm": [
+        -0.00003576278686523438,
+        0,
+        -0.005602836608886719
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 93,
+      "parent": 90,
+      "name": "WheelRearLRim",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/WheelRearLRim.WheelRearLRim",
+      "translation_cm": [
+        -0.00003576278686523438,
+        0,
+        -0.005602836608886719
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 94,
+      "parent": 90,
+      "name": "GLTF_Node_94",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/CarConcept_LOD1_node_94.CarConcept_LOD1_node_94",
+      "translation_cm": [
+        0,
+        0,
+        0
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 95,
+      "parent": 0,
+      "name": "WheelRearR",
+      "asset": null,
+      "translation_cm": [
+        -98.1704831123352,
+        38.37589621543884,
+        131.40623569488523
+      ],
+      "rotation_ue_xyzw": [
+        0.46174861142694607,
+        0,
+        0,
+        0.8870108341194527
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 96,
+      "parent": 95,
+      "name": "WheelRearRBrakeDisc",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/WheelRearRBrakeDisc.WheelRearRBrakeDisc",
+      "translation_cm": [
+        -0.08093118667602539,
+        0,
+        -0.005263090133666992
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 97,
+      "parent": 95,
+      "name": "WheelRearRBrakePad",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/WheelRearRBrakePad.WheelRearRBrakePad",
+      "translation_cm": [
+        -0.08093118667602539,
+        0,
+        -0.005263090133666992
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 98,
+      "parent": 95,
+      "name": "WheelRearRRim",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/WheelRearRRim.WheelRearRRim",
+      "translation_cm": [
+        -0.08093118667602539,
+        0.000011920928955078125,
+        -0.005218386650085449
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 99,
+      "parent": 95,
+      "name": "GLTF_Node_99",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/CarConcept_LOD1_node_99.CarConcept_LOD1_node_99",
+      "translation_cm": [
+        0,
+        0,
+        0
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "index": 100,
+      "parent": 0,
+      "name": "Axles",
+      "asset": "/Game/Vehicles/CarConcept/CarConcept_LOD1/StaticMeshes/Axles.Axles",
+      "translation_cm": [
+        -0.016111135482788086,
+        38.386812806129456,
+        -9.066951274871826
+      ],
+      "rotation_ue_xyzw": [
+        0,
+        0,
+        0,
+        1
+      ],
+      "scale_ue": [
+        1,
+        1,
+        1
+      ]
+    }
+  ]
+}
