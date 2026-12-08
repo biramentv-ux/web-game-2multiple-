@@ -1,12 +1,13 @@
 #include "DyrakVerifiedTileActor.h"
 
 #include "ProceduralMeshComponent.h"
+#include "Materials/Material.h"
 #include "Dom/JsonObject.h"
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonReader.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
-#include "Misc/LexFromString.h"
+#include "String/LexFromString.h"
 
 namespace
 {
@@ -29,7 +30,10 @@ void EmitTriangle(const FVector& A, const FVector& B, const FVector& C,
     Vertices.Add(A);
     Vertices.Add(B);
     Vertices.Add(C);
+    // Preview diagnostic: render both sides until live GIS view parity proves winding.
+    // This does not create physical collision or modify the source OSM triangles.
     Indices.Append({ Base, Base + 1, Base + 2 });
+    Indices.Append({ Base, Base + 2, Base + 1 });
 }
 
 FVector LocalVertex(double X, double Z, double Height, double X0, double Z0)
@@ -53,6 +57,8 @@ void RenderSection(UProceduralMeshComponent* Component, int32 Section,
     const TArray<FProcMeshTangent> Tangents;
     Component->CreateMeshSection_LinearColor(
         Section, Vertices, Indices, Normals, UV0, Colors, Tangents, false);
+    // The preview uses a known built-in surface material, not licensed assets.
+    Component->SetMaterial(Section, UMaterial::GetDefaultMaterial(MD_Surface));
 }
 }
 

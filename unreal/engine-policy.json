@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "primaryDevelopmentEngine": "Unreal Engine 5.9 Preview 2",
   "target": "native-windows-visual-prototype",
-  "phase": "installation-gated-qa-pilot",
+  "phase": "compiled-native-pie-osm-geometry-smoke",
   "unrealProductionReady": false,
   "liveGameRenderer": "Three.js",
   "secondaryWebResearchRenderer": "PlayCanvas",

@@ -3,6 +3,10 @@
 #include "DyrakVerifiedTileActor.h"
 #include "Camera/CameraActor.h"
 #include "Engine/DirectionalLight.h"
+#include "Engine/SkyLight.h"
+#include "Components/SkyLightComponent.h"
+#include "Components/DirectionalLightComponent.h"
+#include "Components/SkyAtmosphereComponent.h"
 #include "Engine/StaticMeshActor.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/LightComponent.h"
@@ -46,11 +50,30 @@ void ADyrakPreviewGameMode::StartPlay()
         CarPlaceholder->Tags.Add(TEXT("VisualPlaceholderNotDriveable"));
     }
 
+    // Fully dynamic daylight; the camera and tile never affect OSM or physics.
+    World->SpawnActor<ASkyAtmosphere>();
     ADirectionalLight* Sun = World->SpawnActor<ADirectionalLight>();
     if (Sun)
     {
+        if (UDirectionalLightComponent* SunComponent =
+                Cast<UDirectionalLightComponent>(Sun->GetLightComponent()))
+        {
+            SunComponent->SetMobility(EComponentMobility::Movable);
+            SunComponent->SetAtmosphereSunLight(true);
+            SunComponent->SetIntensity(10.0f);
+        }
         Sun->SetActorRotation(FRotator(-50.0f, 35.0f, 0));
-        if (Sun->GetLightComponent()) Sun->GetLightComponent()->SetIntensity(9.0f);
+    }
+
+    ASkyLight* AmbientSky = World->SpawnActor<ASkyLight>();
+    if (AmbientSky)
+    {
+        if (USkyLightComponent* SkyComponent = AmbientSky->GetLightComponent())
+        {
+            SkyComponent->SetMobility(EComponentMobility::Movable);
+            SkyComponent->SetRealTimeCapture(true);
+            SkyComponent->SetIntensity(0.65f);
+        }
     }
 
     ACameraActor* Camera = World->SpawnActor<ACameraActor>();

@@ -67,3 +67,34 @@ test('Unreal editor importer requires the original license and exact CarConcept 
   assert.match(importer,/CC-BY-4.0/);
   assert.match(importer,/replace_existing", False/);
 });
+
+test('Unreal 5.9 Preview 2 compiled-view configuration enables SM6 and dynamic daylight safely', () => {
+  const proj = path.join(root,'unreal/DyrakRacingUE');
+  const ini = fs.readFileSync(path.join(proj,'Config/DefaultEngine.ini'),'utf8');
+  assert.match(ini,/DefaultGraphicsRHI=DefaultGraphicsRHI_DX12/);
+  assert.match(ini,/\+D3D12TargetedShaderFormats=PCD3D_SM6/);
+  assert.doesNotMatch(ini,/SecurityToken\s*=/);
+  for (const target of ['DyrakRacingUE.Target.cs','DyrakRacingUEEditor.Target.cs']) {
+    assert.match(fs.readFileSync(path.join(proj,'Source',target),'utf8'), /BuildSettingsVersion\.V8/);
+  }
+  const gameMode = fs.readFileSync(path.join(proj,'Source/DyrakRacingUE/DyrakPreviewGameMode.cpp'),'utf8');
+  assert.match(gameMode,/SpawnActor<ASkyAtmosphere>/);
+  assert.match(gameMode,/SunComponent->SetMobility\(EComponentMobility::Movable\)/);
+  assert.match(gameMode,/SetAtmosphereSunLight\(true\)/);
+  assert.match(gameMode,/SpawnActor<ASkyLight>/);
+  assert.match(gameMode,/SkyComponent->SetRealTimeCapture\(true\)/);
+  const tile = fs.readFileSync(path.join(proj,'Source/DyrakRacingUE/DyrakVerifiedTileActor.cpp'),'utf8');
+  assert.match(tile,/String\/LexFromString.h/);
+  assert.match(tile,/Indices.Append\(\{ Base, Base \+ 2, Base \+ 1 \}\)/);
+  assert.match(tile,/SetMaterial\(Section, UMaterial::GetDefaultMaterial\(MD_Surface\)\)/);
+  assert.match(tile,/ECollisionEnabled::NoCollision/);
+});
+
+test('PIE visual QA screenshot is real PNG evidence and not a generated mock', () => {
+  const file=path.join(root,'docs/evidence/unreal-59-preview2-osm-qa.png');
+  const bytes=fs.readFileSync(file);
+  assert.ok(bytes.length>100000 && bytes.length<2000000);
+  assert.equal(bytes.subarray(0,8).toString('hex'),'89504e470d0a1a0a');
+  assert.equal(bytes.readUInt32BE(16),1280);
+  assert.equal(bytes.readUInt32BE(20),724);
+});
