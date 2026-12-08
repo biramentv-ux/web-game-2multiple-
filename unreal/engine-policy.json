@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "primaryDevelopmentEngine": "Unreal Engine 5.9 Preview 2",
+  "target": "native-windows-visual-prototype",
+  "phase": "compiled-native-pie-osm-geometry-smoke",
+  "unrealProductionReady": false,
+  "liveGameRenderer": "Three.js",
+  "secondaryWebResearchRenderer": "PlayCanvas",
+  "allowReplacingWebClientWithoutParity": false,
+  "requiresEpicSignIn": true,
+  "requiredGates": [
+    "official Epic Games Launcher verifies exact Preview 2 build",
+    "Unreal Editor starts and the native project compiles without errors",
+    "real QA-approved Sofia OSM tile renders without modifications",
+    "licensed CarConcept vehicle asset imported and verified",
+    "Lumen Nanite PBR lighting test with Windows RTX 3090 screenshots",
+    "Unreal MCP toolsets authorized in editor and isolated localhost test succeeds",
+    "60 FPS/frame time/GPU/CPU/VRAM benchmarks compared with live web renderer",
+    "server authoritative 10-player controls physics and topology are unchanged",
+    "physical Android iOS browser and device parity gates",
+    "security license CI peer review before replacing live renderer"
+  ]
+}

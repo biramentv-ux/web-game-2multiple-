@@ -1,0 +1,14 @@
+{
+  "FileVersion": 3,
+  "EngineAssociation": "5.9",
+  "Category": "Games",
+  "Description": "Dyrak Racing: Unreal Engine 5.9 Preview 2 native AAA visual pilot (not the published web client).",
+  "Modules": [
+    { "Name": "DyrakRacingUE", "Type": "Runtime", "LoadingPhase": "Default" }
+  ],
+  "Plugins": [
+    { "Name": "ProceduralMeshComponent", "Enabled": true },
+    { "Name": "PythonScriptPlugin", "Enabled": true },
+    { "Name": "ModelContextProtocol", "Enabled": true }
+  ]
+}

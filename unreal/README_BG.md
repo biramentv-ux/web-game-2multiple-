@@ -1,0 +1,61 @@
+# Dyrak Racing Ultra · Unreal Engine 5.9 Preview 2
+
+**Статус от 08.12.2026: инсталиран, успешно компилиран, стартиран
+в реалния Unreal Editor и визуализиращ един QA-проверен Sofia OSM tile.**
+Не е пълна състезателна игра и не е годен за production release.
+
+- Engine: `C:\Users\User\Epic Games\UE_5.9`, changelist 60738873.
+- Проект: `DyrakRacingUE/DyrakRacingUE.uproject` (native Windows/C++,
+  Experimental/Preview 2).
+- Графика: DirectX 12 / Shader Model 6, Lumen GI + reflections,
+  Virtual Shadow Maps, Nanite (само настройка, не автоматично за
+  ProceduralMesh).
+- Рендер: `DyrakVerifiedTileActor` изобразява един реален server-sourced
+  OSM tile от София, без колизии, с локален origin offset само за
+  графична точност и без промени в координатите на играта.
+  Двустранното рендериране на път/терен е само временна диагностика.
+- Среда: `DyrakPreviewGameMode` добавя SkyAtmosphere, динамично
+  слънце, SkyLight, камера и неподвижен куб вместо автомобил.
+- Записан истински PIE кадър: `../docs/evidence/unreal-59-preview2-osm-qa.png`.
+- CarConcept LOD importer: `tools/import_carconcept_unreal.py` (още
+  **не е изпълняван**, следи CC-BY-4.0 и pin-нат SHA256).
+- Unreal MCP е проверен локално на `127.0.0.1:8000/mcp`; не е
+  доказана автоматизирана Unsloth/OpenGame интеграция.
+- Оригиналната публична игра още е Three.js, Web PlayCanvas е експеримент.
+  Цялата физика, OSM/GPS, lane graph, WASD/Space/mobile, WebSocket
+  авторитет, мултиплейър и anti-cheat остават непокътнати.
+
+## Native build
+
+```powershell
+$engine = 'C:\Users\User\Epic Games\UE_5.9'
+$project = (Resolve-Path .\unreal\DyrakRacingUE\DyrakRacingUE.uproject).Path
+& "$engine\Engine\Build\BatchFiles\Build.bat" DyrakRacingUEEditor Win64 Development "-Project=$project" -WaitMutex -NoHotReloadFromIDE
+```
+
+От корена на Git worktree:
+
+```powershell
+node unreal/tools/export_verified_osm_preview.cjs
+node --test tests/unreal_preview_contract.test.js
+npm run check
+npm test -- --test-concurrency=2
+npm audit --audit-level=moderate
+npm run pages:build
+```
+
+Изисква се коректна `EngineAssociation = 5.9`, инсталиран C++ toolchain
+и Unreal 5.9 Preview 2. Предупреждението за MSVC 14.52 (предпочитан
+14.50) не спира компилацията, но трябва да се наблюдава.
+
+**OSM license:** © OpenStreetMap contributors, ODbL 1.0;
+`Content/OSM/ATTRIBUTION.txt` и `Content/OSM/sofia_verified_center_tile.json`
+съдържат source/graph SHA. Copernicus DSM е приблизителен и непотвърдените
+височини на мостове/тунели се пропускат.
+
+**Забрани:** без автоматично вливане в `main`, без подмяна на
+производствения браузърен renderer, без DNS/Pages настройки,
+без публикуване на MCP към интернет и без излагане на секрети.
+
+Подробни факти, доказателства и следващи gates:
+`../docs/UNREAL_59_STATUS_BG.md`.
