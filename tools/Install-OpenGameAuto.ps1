@@ -1,0 +1,31 @@
+<#
+  Install hourly OpenGame visual-only development stages for the signed-in user.
+  Unreal Editor and the live racing process are never controlled by this task.
+  Requires GitHub CLI (gh) signed in, local Unsloth API, OpenGame and existing
+  %USERPROFILE%\bin\dyrak-opengame.ps1. No credentials are embedded in the task.
+#>
+param([switch]$Remove)
+$ErrorActionPreference = 'Stop'
+$taskName = 'Dyrak-OpenGame-Guarded-Publish'
+if ($Remove) {
+    Unregister-ScheduledTask -TaskName $taskName -Confirm:$false -ErrorAction SilentlyContinue
+    Write-Output "Removed task $taskName"
+    return
+}
+$script = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot 'Run-OpenGameCycle.ps1'))
+$launcher = Join-Path $env:USERPROFILE 'bin\dyrak-opengame.ps1'
+if (-not (Test-Path -LiteralPath $script)) { throw "Cycle script missing." }
+if (-not (Test-Path -LiteralPath $launcher)) { throw "Local OpenGame launcher is not installed." }
+$gh = Get-Command gh -ErrorAction SilentlyContinue
+if (-not $gh) { throw "GitHub CLI (gh) is missing." }
+& gh auth status --hostname github.com *> $null
+if ($LASTEXITCODE -ne 0) { throw "Sign in using gh auth login before installing the task." }
+
+$action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument ('-NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File "' + $script + '"')
+$trigger = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Hours 1) -RepetitionDuration (New-TimeSpan -Days 3650)
+$settings = New-ScheduledTaskSettingsSet -MultipleInstances IgnoreNew -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Hours 3)
+$identity = [Security.Principal.WindowsIdentity]::GetCurrent().Name
+$principal = New-ScheduledTaskPrincipal -UserId $identity -LogonType Interactive -RunLevel Limited
+Register-ScheduledTask -TaskName $taskName -Action $action -Trigger $trigger -Settings $settings -Principal $principal -Force | Out-Null
+Write-Output "Registered $taskName for $identity; one stage per hour, no overlapping stages."
+Write-Output "Uninstall with: powershell -File $PSCommandPath -Remove"
