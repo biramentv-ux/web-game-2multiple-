@@ -264,7 +264,7 @@ DyrakPlovdivVisuals::FCounts DyrakPlovdivVisuals::Build(
     UProceduralMeshComponent* Roofs,
     UProceduralMeshComponent* Foliage,
     UProceduralMeshComponent* Fixtures,
-    FVector& FirstLampLocal)
+    FVector& FirstLampLocal, bool bSofia)
 {
     FCounts Counts;
     FirstLampLocal=FVector::ZeroVector;
@@ -395,7 +395,8 @@ DyrakPlovdivVisuals::FCounts DyrakPlovdivVisuals::Build(
             }
             // Stage 8 focused detail LOD: representative Center tile only.
             // These are algorithmic windows, not surveyed or OSM-tagged windows.
-            if (CellX==0 && CellZ==-1)
+            if ((CellX==0 && CellZ==-1 && !bSofia) ||
+                (CellX==-1 && CellZ==-1 && bSofia))
                 DetailWindowsOnWall(Low[I],Low[J],Out,Height*CmPerM,
                     WindowGlass,WindowTrim,DetailedWindows);
         }
@@ -448,8 +449,10 @@ DyrakPlovdivVisuals::FCounts DyrakPlovdivVisuals::Build(
     TaggedWall.Render(Walls,4,TEXT("/Game/Materials/M_OSMTaggedFacade.M_OSMTaggedFacade"));
     Roof.Render(Roofs,0,TEXT("/Game/Materials/M_PhotoRoofTiles.M_PhotoRoofTiles"));
     TaggedRoof.Render(Roofs,1,TEXT("/Game/Materials/M_OSMTaggedRoof.M_OSMTaggedRoof"));
-    if(CellX==0 && CellZ==-1)
-        UE_LOG(LogTemp,Display,TEXT("Dyrak Stage8 Plovdiv facade detail: %d procedural windows, visual-only"),DetailedWindows);
+    if ((!bSofia && CellX==0 && CellZ==-1) ||
+        (bSofia && CellX==-1 && CellZ==-1))
+        UE_LOG(LogTemp,Display,TEXT("Dyrak Stage10 %s facade detail: %d procedural windows, visual-only"),
+            bSofia?TEXT("Sofia"):TEXT("Plovdiv"),DetailedWindows);
     Leaf.Render(Foliage,0,TEXT("/Game/Materials/M_CityLeaves.M_CityLeaves"));
     Trunk.Render(Foliage,1,TEXT("/Game/Materials/M_CityTrunk.M_CityTrunk"));
     LampPole.Render(Fixtures,0,TEXT("/Game/Materials/M_CityMetal.M_CityMetal"));

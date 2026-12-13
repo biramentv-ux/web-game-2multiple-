@@ -49,7 +49,7 @@ test('true Plovdiv Center 3x3 cells carry original pinned source and valid stree
 });
 
 test('native streetscape is visual-only and adds no authoritative gameplay surface', () => {
-  assert.match(actor, /if \(RequiredCity == TEXT\("Plovdiv"\)\)/);
+  assert.match(actor, /if \(RequiredCity == TEXT\("Plovdiv"\) &&/); // also support audited Sofia QA tiles
   assert.match(actor, /DyrakPlovdivVisuals::Build/);
   assert.match(actor, /SetCollisionEnabled\(ECollisionEnabled::NoCollision\)/);
   assert.match(cpp, /CreateMeshSection_LinearColor\(/);
