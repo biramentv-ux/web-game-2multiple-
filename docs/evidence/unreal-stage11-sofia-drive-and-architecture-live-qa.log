@@ -1,0 +1,7 @@
+Dyrak Stage11 SOFIA NATIVE DRIVE QA READY: source cell=-1:-1 road_dist_cm=0.0 heading=-13.88 physical_deck_surveyed=0 multiplayer=off collision=off
+Dyrak Stage11 SOFIA REAL CAR VISUAL: pinned 97 meshes attached to keyboard-drive Pawn
+Dyrak Stage11 INPUT BOUND: W forward S reverse A left D right Space brake E source-building inspect
+DYRAK_SOFIA_NATIVE_DRIVE_PLAYER_POSSESSED: car=97-pinned-meshes W=forward S=reverse A=left D=right Space=brake E=OSM-inspector net=standalone world=SofiaNativeDrive_VisualOnly
+DYRAK_SOFIA_NATIVE_DRIVE_QA_PASS W=1 S=1 A=1 D=1 Space=1 source_road_bounds=1 offline=1
+Dyrak Stage11 SOURCE BUILDING INSPECTOR: OSM building way=287414515 kind=apartments h=9.3m source=levels-estimate material=untagged roof=untagged [NOT SURVEY VERIFIED]
+DYRAK_SOFIA_NATIVE_DRIVE_HEADLESS_RESULT_PASS
