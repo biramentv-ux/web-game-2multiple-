@@ -2,6 +2,7 @@
 
 #include "ProceduralMeshComponent.h"
 #include "Materials/Material.h"
+#include "Materials/MaterialInterface.h"
 #include "Dom/JsonObject.h"
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonReader.h"
@@ -30,9 +31,9 @@ void EmitTriangle(const FVector& A, const FVector& B, const FVector& C,
     Vertices.Add(A);
     Vertices.Add(B);
     Vertices.Add(C);
-    // Preview diagnostic: render both sides until live GIS view parity proves winding.
-    // This does not create physical collision or modify the source OSM triangles.
-    Indices.Append({ Base, Base + 1, Base + 2 });
+    // Unreal's renderer treats the tile's original winding as back-facing.
+    // Draw the visible face ONLY: no duplicate reverse triangle or collision.
+    // Original OSM vertex positions and physical game geometry are unchanged.
     Indices.Append({ Base, Base + 2, Base + 1 });
 }
 
@@ -46,19 +47,33 @@ FVector LocalVertex(double X, double Z, double Height, double X0, double Z0)
 }
 
 void RenderSection(UProceduralMeshComponent* Component, int32 Section,
-                   const TArray<FVector>& Vertices, const TArray<int32>& Indices)
+                   const TArray<FVector>& Vertices, const TArray<int32>& Indices,
+                   const TCHAR* MaterialAsset)
 {
     if (Vertices.IsEmpty()) return;
     TArray<FVector> Normals;
     TArray<FVector2D> UV0;
     Normals.Init(FVector::UpVector, Vertices.Num());
-    UV0.Init(FVector2D::ZeroVector, Vertices.Num());
+    UV0.Reserve(Vertices.Num());
+    for (const FVector& Point : Vertices)
+    {
+        // 4 m repeat: coordinates are purely for texture projection.
+        UV0.Add(FVector2D(Point.X / 400.0, Point.Y / 400.0));
+    }
     const TArray<FLinearColor> Colors;
     const TArray<FProcMeshTangent> Tangents;
     Component->CreateMeshSection_LinearColor(
         Section, Vertices, Indices, Normals, UV0, Colors, Tangents, false);
-    // The preview uses a known built-in surface material, not licensed assets.
-    Component->SetMaterial(Section, UMaterial::GetDefaultMaterial(MD_Surface));
+    if (UMaterialInterface* Material = LoadObject<UMaterialInterface>(nullptr, MaterialAsset))
+    {
+        Component->SetMaterial(Section, Material);
+    }
+    else
+    {
+        // Fail visually, never fail the source/physics: exact asset name in the warning.
+        UE_LOG(LogTemp, Warning, TEXT("Dyrak QA PBR material unavailable: %s"), MaterialAsset);
+        Component->SetMaterial(Section, UMaterial::GetDefaultMaterial(MD_Surface));
+    }
 }
 }
 
@@ -204,8 +219,10 @@ void ADyrakVerifiedTileActor::OnConstruction(const FTransform& Transform)
         if (RoadVertices.Num() == 6) PreviewAnchor = (A+B+C+D)*0.25;
     }
 
-    RenderSection(VisualMesh,0,TerrainVertices,TerrainIndices);
-    RenderSection(VisualMesh,1,RoadVertices,RoadIndices);
+    RenderSection(VisualMesh, 0, TerrainVertices, TerrainIndices,
+                  TEXT("/Game/Materials/M_Terrain.M_Terrain"));
+    RenderSection(VisualMesh, 1, RoadVertices, RoadIndices,
+                  TEXT("/Game/Materials/M_Asphalt.M_Asphalt"));
     UE_LOG(LogTemp, Display, TEXT("Dyrak OSM QA visual: %d terrain triangles, %d road triangles; collisions disabled"),
            TerrainIndices.Num()/3, RoadIndices.Num()/3);
 }

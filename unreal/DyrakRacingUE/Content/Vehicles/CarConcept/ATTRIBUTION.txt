@@ -1,0 +1,19 @@
+Dyrak Racing Ultra — licensed Khronos glTF CarConcept LOD1 preview
+
+CarConcept model and textures: © 2024 Darmstadt Graphics Group GmbH
+Artist: Eric Chadwick
+License: Creative Commons Attribution 4.0 International (CC BY 4.0)
+License: https://creativecommons.org/licenses/by/4.0/
+Upstream: https://github.com/KhronosGroup/glTF-Sample-Assets/tree/e124e8d8d7330a5372bc2b4d00d39a4a9d7997ea/Models/CarConcept
+Upstream commit: e124e8d8d7330a5372bc2b4d00d39a4a9d7997ea
+Original pinned CarConcept_LOD1.glb SHA-256:
+05cefa873c9ae55caffc8f114e472508eece5341dea00fd1788948c1eff67f81
+
+Changes: Imported GLB into Unreal Engine 5.9 Preview 2 with Interchange, splitting
+the original asset into Unreal .uasset meshes, materials, and textures.
+The source is not owned by Dyrak Racing; retain this attribution when distributing.
+Khronos / 3D Commerce marks may be trademarks; there is no endorsement.
+Additional trademark/legal notices: public/assets/cars/KHRONOS-CARCONCEPT-METADATA.json,
+public/assets/cars/carconcept-manifest.json and the source LICENSE files.
+Imported assets are visual-only preview resources; no vehicle driving physics
+or multiplayer state is integrated in this stage.

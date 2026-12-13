@@ -13,12 +13,16 @@
 - Рендер: `DyrakVerifiedTileActor` изобразява един реален server-sourced
   OSM tile от София, без колизии, с локален origin offset само за
   графична точност и без промени в координатите на играта.
-  Двустранното рендериране на път/терен е само временна диагностика.
+  Временната двойна геометрия е заменена с един лицев триъгълник;
+  реален PIE тест потвърждава 512 теренни и 644 пътни триъгълника.
+  Два native Unreal PBR материала разделят терена и асфалта.
 - Среда: `DyrakPreviewGameMode` добавя SkyAtmosphere, динамично
   слънце, SkyLight, камера и неподвижен куб вместо автомобил.
 - Записан истински PIE кадър: `../docs/evidence/unreal-59-preview2-osm-qa.png`.
-- CarConcept LOD importer: `tools/import_carconcept_unreal.py` (още
-  **не е изпълняван**, следи CC-BY-4.0 и pin-нат SHA256).
+- CarConcept LOD importer: `tools/import_carconcept_unreal.py` е изпълнен
+  успешно с оригиналния pin-нат SHA-256 и лиценз CC BY 4.0. Създадени са
+  97 Unreal Static Mesh, 29 материала и 14 текстури; **цялостно сглобен
+  автомобилен актьор и физика още не са реализирани**.
 - Unreal MCP е проверен локално на `127.0.0.1:8000/mcp`; не е
   доказана автоматизирана Unsloth/OpenGame интеграция.
 - Оригиналната публична игра още е Three.js, Web PlayCanvas е експеримент.
@@ -38,6 +42,7 @@ $project = (Resolve-Path .\unreal\DyrakRacingUE\DyrakRacingUE.uproject).Path
 ```powershell
 node unreal/tools/export_verified_osm_preview.cjs
 node --test tests/unreal_preview_contract.test.js
+node --test tests/unreal_pbr_winding_contract.test.js
 npm run check
 npm test -- --test-concurrency=2
 npm audit --audit-level=moderate
@@ -59,3 +64,7 @@ npm run pages:build
 
 Подробни факти, доказателства и следващи gates:
 `../docs/UNREAL_59_STATUS_BG.md`.
+
+Актуализация за Stage 2: `../docs/UNREAL_59_STAGE2_PBR_BG.md`
+
+Реален PBR PIE кадър: `../docs/evidence/unreal-stage2-pbr-qa.png`.
