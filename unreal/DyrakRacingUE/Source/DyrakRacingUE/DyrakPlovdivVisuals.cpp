@@ -283,7 +283,8 @@ DyrakPlovdivVisuals::FCounts DyrakPlovdivVisuals::Build(
         Trees->Num() > MaxTreesPerTile ||
         Lamps->Num() > MaxLampsPerTile) return Counts;
 
-    FSurface Wall, Brick, TaggedWall, Roof, TaggedRoof, Leaf, Trunk, LampPole, LampGlow;
+    FSurface Wall, Brick, TaggedWall, SourceGlass, SourceConcrete, SourceMetal,
+             Roof, TaggedRoof, Leaf, Trunk, LampPole, LampGlow;
     FSurface WindowGlass, WindowTrim;
     int32 DetailedWindows=0;
     for (const TSharedPtr<FJsonValue>& Item : *Buildings)
@@ -375,7 +376,12 @@ DyrakPlovdivVisuals::FCounts DyrakPlovdivVisuals::Build(
         // material where available. Non-tagged industrial brick is PREVIEW STYLE.
         const bool bPreviewBrick=Kind==TEXT("industrial") || Kind==TEXT("warehouse");
         const bool bTaggedBrick=MaterialTag==TEXT("brick");
-        FSurface& BuildingWall=bHasFacadeTint ? TaggedWall :
+        // Explicit source building:material drives only visual shader class.
+        // These are material-category approximations, never per-building surveys.
+        FSurface& BuildingWall=MaterialTag==TEXT("glass") ? SourceGlass :
+            MaterialTag==TEXT("concrete") ? SourceConcrete :
+            MaterialTag==TEXT("metal") ? SourceMetal :
+            bHasFacadeTint ? TaggedWall :
             (bTaggedBrick || (MaterialTag.IsEmpty()&&bPreviewBrick) ? Brick : Wall);
         for (int32 I=0;I<Outline.Num();++I)
         {
@@ -447,6 +453,9 @@ DyrakPlovdivVisuals::FCounts DyrakPlovdivVisuals::Build(
     WindowGlass.Render(Walls,2,TEXT("/Game/Materials/M_WindowGlassPreview.M_WindowGlassPreview"));
     WindowTrim.Render(Walls,3,TEXT("/Game/Materials/M_WindowTrimPreview.M_WindowTrimPreview"));
     TaggedWall.Render(Walls,4,TEXT("/Game/Materials/M_OSMTaggedFacade.M_OSMTaggedFacade"));
+    SourceGlass.Render(Walls,5,TEXT("/Game/Materials/M_OSMSourceGlass.M_OSMSourceGlass"));
+    SourceConcrete.Render(Walls,6,TEXT("/Game/Materials/M_OSMSourceConcrete.M_OSMSourceConcrete"));
+    SourceMetal.Render(Walls,7,TEXT("/Game/Materials/M_OSMSourceMetal.M_OSMSourceMetal"));
     Roof.Render(Roofs,0,TEXT("/Game/Materials/M_PhotoRoofTiles.M_PhotoRoofTiles"));
     TaggedRoof.Render(Roofs,1,TEXT("/Game/Materials/M_OSMTaggedRoof.M_OSMTaggedRoof"));
     if ((!bSofia && CellX==0 && CellZ==-1) ||
