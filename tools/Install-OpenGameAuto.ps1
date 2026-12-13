@@ -22,8 +22,17 @@ $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
 if ($userPath) { $env:Path += [IO.Path]::PathSeparator + $userPath }
 $gh = Get-Command gh -ErrorAction SilentlyContinue
 if (-not $gh) { throw "GitHub CLI (gh) is missing." }
-& $gh.Source auth status --hostname github.com *> $null
-if ($LASTEXITCODE -ne 0) {
+# PowerShell 5.1 turns native stderr into terminating errors when
+# ErrorActionPreference=Stop; temporarily suppress only this status probe.
+$previousPreference = $ErrorActionPreference
+try {
+    $ErrorActionPreference = 'Continue'
+    & $gh.Source auth status --hostname github.com 2>$null | Out-Null
+    $authorized = ($LASTEXITCODE -eq 0)
+} finally {
+    $ErrorActionPreference = $previousPreference
+}
+if (-not $authorized) {
     Write-Warning 'GitHub authorization pending. Installed task will exit safely until gh login succeeds.'
 }
 
