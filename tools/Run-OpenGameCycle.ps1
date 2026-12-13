@@ -1,0 +1,25 @@
+# Run one guarded OpenGame improvement without interacting with Unreal Editor.
+$ErrorActionPreference = 'Stop'
+$repo = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
+$launcher = Join-Path $env:USERPROFILE 'bin\dyrak-opengame.ps1'
+if (-not (Test-Path -LiteralPath $launcher)) { throw "Local OpenGame launcher is not installed." }
+if (-not (Test-Path -LiteralPath (Join-Path $repo 'scripts\opengame_agent.mjs'))) {
+    throw "Dyrak Racing checkout not found."
+}
+$tracked = & git -C $repo status --porcelain --untracked-files=no
+if ($LASTEXITCODE -ne 0 -or $tracked) {
+    throw "Main worktree has tracked edits or is unavailable; refusing unattended update."
+}
+& git -C $repo fetch --no-tags origin main
+if ($LASTEXITCODE -ne 0) { throw "Unable to fetch main." }
+& git -C $repo merge --ff-only origin/main
+if ($LASTEXITCODE -ne 0) { throw "Fast-forward required; no rebase or reset performed." }
+
+$old = [Environment]::GetEnvironmentVariable('OPENGAME_AUTO_PUBLISH', 'Process')
+try {
+    $env:OPENGAME_AUTO_PUBLISH = '1'
+    & $launcher -Execute -Task "Improve one isolated Dyrak Racing graphics or UI feature. Preserve all real OSM/GPS locations, collisions, deterministic vehicle physics, controls and authoritative multiplayer behavior."
+    if (-not $?) { throw "OpenGame launcher failed." }
+} finally {
+    [Environment]::SetEnvironmentVariable('OPENGAME_AUTO_PUBLISH', $old, 'Process')
+}

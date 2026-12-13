@@ -92,7 +92,7 @@ function usage() {
 
 function run(argv) {
   if (argv.includes('--help') || argv.includes('-h')) return usage();
-  const flags = new Set(['--execute', '--task', '--task-file']);
+  const flags = new Set(['--execute', '--publish', '--task', '--task-file']);
   for (const arg of argv) {
     if (arg.startsWith('--') && !flags.has(arg)) throw new Error('Unknown option: ' + arg);
   }
@@ -108,6 +108,8 @@ function run(argv) {
   const task = taskFile ? readFileSync(path.resolve(taskFile), 'utf8') : inline;
   if (!task || !task.trim()) throw new Error('Task must not be empty');
   if (path.resolve(git(['rev-parse', '--show-toplevel'])) !== REPO) throw new Error('Run from a Git clone of the project');
+  const publish = argv.includes('--publish') || process.env.OPENGAME_AUTO_PUBLISH === '1';
+  if (publish && !argv.includes('--execute')) throw new Error('--publish requires --execute');
   const prompt = buildPrompt(task);
   if (!argv.includes('--execute')) {
     console.log('PREVIEW ONLY. Pinned upstream SHA: ' + OPENGAME_SHA + '\n' + prompt);
@@ -122,10 +124,17 @@ function run(argv) {
   const actual = git(['rev-parse', 'HEAD'], opengameRoot);
   if (actual !== OPENGAME_SHA) throw new Error('Unpinned OpenGame version ' + actual + '; expected ' + OPENGAME_SHA);
 
+  let baseRef = 'HEAD';
+  if (publish) {
+    const auth = spawnSync('gh', ['auth','status','--hostname','github.com'], {stdio:'ignore', windowsHide:true});
+    if (auth.error || auth.status !== 0) throw new Error('Install and authenticate GitHub CLI (gh) before --publish');
+    git(['fetch','--no-tags','origin','main']);
+    baseRef = 'refs/remotes/origin/main';
+  }
   const parent = mkdtempSync(path.join(os.tmpdir(), 'dyrak-opengame-'));
   const worktree = path.join(parent, 'worktree');
   const branch = 'agent/opengame-' + new Date().toISOString().replace(/[-:.TZ]/g, '') + '-' + process.pid;
-  git(['worktree', 'add', '-b', branch, worktree, 'HEAD']);
+  git(['worktree', 'add', '-b', branch, worktree, baseRef]);
   console.log('Isolated agent branch: ' + branch + '\nWorktree: ' + worktree);
   const result = spawnSync(process.execPath, [path.join(opengameRoot, 'scripts', 'start.js'),
     '--prompt', prompt, '--approval-mode', 'auto-edit'], {
@@ -147,8 +156,17 @@ function run(argv) {
     try { git(['diff', '--check'], worktree); }
     catch (error) { console.error('Diff validation failed: ' + error.message); process.exitCode = 2; }
   }
-  console.log('All changes remain UNCOMMITTED in the isolated worktree.');
-  console.log('Review the diff, run full npm run check && npm test, then manually open a PR.');
+  if (publish && !process.exitCode && changed.length) {
+    const released = spawnSync(process.execPath, [path.join(REPO, 'scripts', 'opengame_publish.mjs'),
+      '--worktree', worktree, '--branch', branch], {cwd:REPO, stdio:'inherit', windowsHide:true});
+    if (released.error || released.status !== 0) {
+      console.error('Publication failed; isolated worktree preserved for review.');
+      process.exitCode = 1;
+    }
+  } else {
+    console.log('All changes remain UNCOMMITTED in the isolated worktree.');
+    console.log('Review the diff, run full npm run check && npm test, then manually open a PR.');
+  }
   console.log('Worktree: ' + worktree);
 }
 

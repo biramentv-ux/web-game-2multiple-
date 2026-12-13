@@ -1,0 +1,72 @@
+name: OpenGame guarded auto-merge
+on:
+  workflow_run:
+    workflows: ["Multiplayer Game CI"]
+    types: [completed]
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
+concurrency:
+  group: opengame-guarded-automerge
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    if: ${{ github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Validate trusted PR against successful CI run
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const run = context.payload.workflow_run;
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const sameRepo = (name) => name?.toLowerCase() === `${owner}/${repo}`.toLowerCase();
+            // The privileged job never checks out or executes code from a PR.
+            if (!sameRepo(run.head_repository?.full_name)) return;
+            if (run.name !== 'Multiplayer Game CI' || !run.head_branch?.startsWith('agent/opengame-')) return;
+            if (!/^[a-f0-9]{40}$/.test(run.head_sha)) return;
+            // workflow_run.pull_requests may be empty; resolve the PR through the
+            // trusted repository API, never through untrusted PR content.
+            const listed = await github.paginate(github.rest.pulls.list, {
+              owner, repo, head:owner + ':' + run.head_branch, state:'open', per_page:50
+            });
+            if (listed.length !== 1) return;
+            const number = listed[0].number;
+            if ((run.pull_requests || []).length &&
+                !(run.pull_requests || []).some(item => item.number === number)) return;
+            const {data: pr} = await github.rest.pulls.get({owner, repo, pull_number:number});
+            if (pr.state !== 'open' || pr.draft || pr.base.ref !== 'main') return;
+            if (pr.user.login.toLowerCase() !== owner.toLowerCase()) return;
+            if (!sameRepo(pr.head.repo?.full_name) || pr.head.ref !== run.head_branch || pr.head.sha !== run.head_sha) return;
+            if (pr.mergeable !== true || pr.mergeable_state !== 'clean') {
+              core.info(`PR #${number} not cleanly mergeable: ${pr.mergeable_state}`); return;
+            }
+            const {data: main} = await github.rest.repos.getBranch({owner, repo, branch:'main'});
+            if (pr.base.sha !== main.commit.sha) {
+              core.info(`PR #${number} is behind main; require fresh CI`); return;
+            }
+            const files = await github.paginate(github.rest.pulls.listFiles, {owner, repo, pull_number:number, per_page:100});
+            if (!files.length || files.length > 40) return;
+            const visualJs = /^public\/(?:graphics(?:4_shadows|4_meshopt|5_cars|5_weather|6_webgpu|_pacing|_qa_report)?|postfx|postfx_policy|celestial_sky|road_microdetail|sofia_(?:lighting|materials|facade_pbr|roof_shapes|building_colors|city_assets|spatial_reflections)|garage_(?:3d|3d_preview|reflections)|vehicle_city_reflections|car_lod_policy|vector_garage)\.js$/;
+            const asset = /^public\/(?:assets\/(?:textures|environment|images)\/|textures\/|images\/)[a-zA-Z0-9_./-]+\.(?:png|webp|jpg|jpeg|svg)$/;
+            const docs = /^docs\/[a-zA-Z0-9_./-]+\.md$/;
+            if (!files.every(f => ['added','modified'].includes(f.status) &&
+                 (visualJs.test(f.filename) || asset.test(f.filename) || docs.test(f.filename)) &&
+                 !f.filename.split('/').includes('..') &&
+                 f.changes <= 4000)) {
+              core.warning(`PR #${number} contains non-allowlisted files; manual review required`); return;
+            }
+            const merged = await github.rest.pulls.merge({
+              owner, repo, pull_number:number, sha:run.head_sha,
+              merge_method:'merge', commit_title:`Merge CI-verified OpenGame visual changes (#${number})`
+            });
+            if (!merged.data.merged) throw new Error(`Merge rejected for PR #${number}`);
+            core.info(`Merged #${number} at ${merged.data.sha}; dispatching Pages`);
+            // GITHUB_TOKEN merges do NOT trigger push workflows. Dispatch explicitly.
+            await github.rest.actions.createWorkflowDispatch({owner, repo, workflow_id:'pages.yml', ref:'main'});
