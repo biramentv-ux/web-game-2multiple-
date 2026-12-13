@@ -29,6 +29,11 @@ public:
         const FString& CellId, const FString& RoadSourceSha,
         const FString& AuditedGraphSha);
 
+    /** Independent source-pinned Sofia visual tile, no collision/network. */
+    void ConfigureVerifiedSofiaTile(const FString& FileName,
+        const FString& CellId, const FString& RoadSourceSha,
+        const FString& AuditedGraphSha);
+
 private:
     FString VisualRelativePath = TEXT("OSM/sofia_verified_center_tile.json");
     FString RequiredCity = TEXT("Sofia");

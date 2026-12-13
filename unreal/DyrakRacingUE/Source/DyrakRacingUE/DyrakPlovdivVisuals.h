@@ -35,5 +35,5 @@ namespace DyrakPlovdivVisuals
         UProceduralMeshComponent* Roofs,
         UProceduralMeshComponent* Foliage,
         UProceduralMeshComponent* Fixtures,
-        FVector& FirstLampLocal);
+        FVector& FirstLampLocal, bool bSofia = false);
 }

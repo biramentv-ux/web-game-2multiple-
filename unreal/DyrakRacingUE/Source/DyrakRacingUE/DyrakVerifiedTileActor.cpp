@@ -129,6 +129,23 @@ void ADyrakVerifiedTileActor::ConfigureVerifiedPlovdivTile(
     RequiredGraphSha = AuditedGraphSha;
 }
 
+void ADyrakVerifiedTileActor::ConfigureVerifiedSofiaTile(
+    const FString& FileName, const FString& CellId,
+    const FString& RoadSourceSha, const FString& AuditedGraphSha)
+{
+    // Same narrow trusted filename policy as Plovdiv; no disk traversal.
+    if(!FileName.StartsWith(TEXT("tile_")) ||
+       !FileName.EndsWith(TEXT(".json")) || FileName.Len()>64 ||
+       FileName.Contains(TEXT("..")) || FileName.Contains(TEXT("/")) ||
+       FileName.Contains(TEXT("\\")) || CellId.IsEmpty() ||
+       RoadSourceSha.Len()!=64 || AuditedGraphSha.Len()!=64) return;
+    VisualRelativePath=TEXT("OSM/Sofia/Tiles/")+FileName;
+    RequiredCity=TEXT("Sofia");
+    RequiredCellId=CellId;
+    RequiredSourceSha=RoadSourceSha;
+    RequiredGraphSha=AuditedGraphSha;
+}
+
 void ADyrakVerifiedTileActor::OnConstruction(const FTransform& Transform)
 {
     Super::OnConstruction(Transform);
@@ -143,8 +160,10 @@ void ADyrakVerifiedTileActor::OnConstruction(const FTransform& Transform)
     if (RequiredCity != TEXT("Sofia") && RequiredCity != TEXT("Plovdiv")) return;
     if (RequiredCity == TEXT("Plovdiv") &&
         !VisualRelativePath.StartsWith(TEXT("OSM/Plovdiv/Tiles/tile_"))) return;
-    // Preserve the original Sofia preview path as an explicit fail-closed default.
-    const FString File = RequiredCity == TEXT("Sofia") ?
+    if (RequiredCity == TEXT("Sofia") && !RequiredCellId.IsEmpty() &&
+        !VisualRelativePath.StartsWith(TEXT("OSM/Sofia/Tiles/tile_"))) return;
+    // Preserve the original Sofia preview path, only for the unconfigured legacy actor.
+    const FString File = RequiredCity == TEXT("Sofia") && RequiredCellId.IsEmpty() ?
         FPaths::Combine(FPaths::ProjectContentDir(),
             TEXT("OSM"), TEXT("sofia_verified_center_tile.json")) :
         FPaths::Combine(FPaths::ProjectContentDir(), VisualRelativePath);
@@ -160,7 +179,8 @@ void ADyrakVerifiedTileActor::OnConstruction(const FTransform& Transform)
     if (!Root->TryGetBoolField(TEXT("realOsm"), bIsRealOsm) || !bIsRealOsm ||
         !Root->TryGetStringField(TEXT("city"), City) || City != RequiredCity ||
         !Root->TryGetStringField(TEXT("cell"), Cell)) return;
-    if (RequiredCity == TEXT("Plovdiv"))
+    if (RequiredCity == TEXT("Plovdiv") ||
+        (RequiredCity == TEXT("Sofia") && !RequiredCellId.IsEmpty()))
     {
         if (Cell != RequiredCellId || RequiredGraphSha.IsEmpty() ||
             RequiredSourceSha.IsEmpty()) return;
@@ -287,24 +307,26 @@ void ADyrakVerifiedTileActor::OnConstruction(const FTransform& Transform)
                   TEXT("/Game/Materials/M_Terrain.M_Terrain"));
     RenderSection(VisualMesh, 1, RoadVertices, RoadIndices,
                   TEXT("/Game/Materials/M_Asphalt.M_Asphalt"));
-    if (RequiredCity == TEXT("Plovdiv"))
+    if (RequiredCity == TEXT("Plovdiv") ||
+        (RequiredCity == TEXT("Sofia") && !RequiredCellId.IsEmpty()))
     {
+        const bool bSofia=RequiredCity==TEXT("Sofia");
         FVector LampPosition=FVector::ZeroVector;
         const DyrakPlovdivVisuals::FCounts Counts=DyrakPlovdivVisuals::Build(
             Root, X0, Z0, CellX, CellZ, Sample,
-            FacadeMesh, RoofMesh, GreeneryMesh, StreetFixturesMesh, LampPosition);
+            FacadeMesh, RoofMesh, GreeneryMesh, StreetFixturesMesh, LampPosition,bSofia);
         if (!LampPosition.IsNearlyZero())
         {
             QAStreetLight->SetRelativeLocation(LampPosition);
             QAStreetLight->SetVisibility(true);
         }
         UE_LOG(LogTemp, Display,
-            TEXT("Dyrak Stage7 Plovdiv: cell=%s buildings=%d rejected=%d roofs=%d trees=%d lamps=%d collisions=off"),
-            *Cell,Counts.Buildings,Counts.RejectedBuildings,Counts.RoofTriangles,
+            TEXT("Dyrak Stage10 Verified %s: cell=%s buildings=%d rejected=%d roofs=%d trees=%d lamps=%d collisions=off"),
+            *RequiredCity,*Cell,Counts.Buildings,Counts.RejectedBuildings,Counts.RoofTriangles,
             Counts.Trees,Counts.Lamps);
         UE_LOG(LogTemp,Display,
-            TEXT("Dyrak Stage9 Evidence: cell=%s osm_height_tag=%d levels_estimate=%d visual_estimate=%d material_tag=%d facade_color_tag=%d roof_color_tag=%d roof_shape_tag=%d independently_surveyed=0"),
-            *Cell,Counts.SourceHeightTags,Counts.LevelHeightEstimates,
+            TEXT("Dyrak Stage10 Evidence %s: cell=%s osm_height_tag=%d levels_estimate=%d visual_estimate=%d material_tag=%d facade_color_tag=%d roof_color_tag=%d roof_shape_tag=%d independently_surveyed=0"),
+            *RequiredCity,*Cell,Counts.SourceHeightTags,Counts.LevelHeightEstimates,
             Counts.VisualHeightEstimates,Counts.TaggedFacadeMaterials,
             Counts.TaggedFacadeColors,Counts.TaggedRoofColors,Counts.TaggedRoofShapes);
     }
