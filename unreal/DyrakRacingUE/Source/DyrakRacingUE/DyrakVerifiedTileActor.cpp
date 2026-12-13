@@ -302,6 +302,11 @@ void ADyrakVerifiedTileActor::OnConstruction(const FTransform& Transform)
             TEXT("Dyrak Stage7 Plovdiv: cell=%s buildings=%d rejected=%d roofs=%d trees=%d lamps=%d collisions=off"),
             *Cell,Counts.Buildings,Counts.RejectedBuildings,Counts.RoofTriangles,
             Counts.Trees,Counts.Lamps);
+        UE_LOG(LogTemp,Display,
+            TEXT("Dyrak Stage9 Evidence: cell=%s osm_height_tag=%d levels_estimate=%d visual_estimate=%d material_tag=%d facade_color_tag=%d roof_color_tag=%d roof_shape_tag=%d independently_surveyed=0"),
+            *Cell,Counts.SourceHeightTags,Counts.LevelHeightEstimates,
+            Counts.VisualHeightEstimates,Counts.TaggedFacadeMaterials,
+            Counts.TaggedFacadeColors,Counts.TaggedRoofColors,Counts.TaggedRoofShapes);
     }
     UE_LOG(LogTemp, Display, TEXT("Dyrak OSM QA visual: %d terrain triangles, %d road triangles; collisions disabled"),
            TerrainIndices.Num()/3, RoadIndices.Num()/3);

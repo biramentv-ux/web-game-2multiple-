@@ -19,15 +19,18 @@ struct FSurface
     TArray<int32> Indices;
     TArray<FVector> Normals;
     TArray<FVector2D> UV0;
+    TArray<FLinearColor> VertexColors; // actual OSM-tagged facade/roof RGB, where present
 
     // As in the already visually verified Stage 2 surfaces: reverse the
     // procedural section index winding for the Unreal front-face convention.
     void Triangle(const FVector& A, const FVector& B, const FVector& C,
-                  const FVector& Normal, bool bVerticalUV = false)
+                  const FVector& Normal, bool bVerticalUV = false,
+                  const FLinearColor& Tint = FLinearColor::White)
     {
         if (Vertices.Num() > 200000) return; // bounded local preview mesh
         const int32 At = Vertices.Num();
         Vertices.Append({A, B, C});
+        VertexColors.Append({Tint,Tint,Tint});
         Indices.Append({At, At + 2, At + 1});
         Normals.Append({Normal, Normal, Normal});
         if (bVerticalUV)
@@ -51,10 +54,9 @@ struct FSurface
     void Render(UProceduralMeshComponent* Target, int32 Section, const TCHAR* Material)
     {
         if (!Target || Vertices.IsEmpty()) return;
-        const TArray<FLinearColor> Colors;
         const TArray<FProcMeshTangent> Tangents;
         Target->CreateMeshSection_LinearColor(
-            Section, Vertices, Indices, Normals, UV0, Colors, Tangents, false);
+            Section, Vertices, Indices, Normals, UV0, VertexColors, Tangents, false);
         if (UMaterialInterface* MaterialAsset =
                 LoadObject<UMaterialInterface>(nullptr, Material))
         {
@@ -133,6 +135,16 @@ bool PointAt(const TSharedPtr<FJsonObject>& Object, const TCHAR* Field,
     const TArray<TSharedPtr<FJsonValue>>* Items = nullptr;
     return Object->TryGetArrayField(Field, Items) && Items &&
            PairAt(*Items, Out);
+}
+
+// OSM architecture colours are independently source-tagged, not inferred
+// from the CC0 photographed material. Only canonical #RRGGBB may tint a mesh.
+bool SourceHexColour(const FString& Value, FLinearColor& Result)
+{
+    if (Value.Len()!=7 || Value[0]!=TEXT('#')) return false;
+    for (int32 I=1;I<7;++I) if (!FChar::IsHexDigit(Value[I])) return false;
+    Result=FLinearColor(FColor::FromHex(Value));
+    return true;
 }
 
 FVector Local(double X, double Y, double H, double X0, double Y0)
@@ -271,7 +283,7 @@ DyrakPlovdivVisuals::FCounts DyrakPlovdivVisuals::Build(
         Trees->Num() > MaxTreesPerTile ||
         Lamps->Num() > MaxLampsPerTile) return Counts;
 
-    FSurface Wall, Brick, Roof, Leaf, Trunk, LampPole, LampGlow;
+    FSurface Wall, Brick, TaggedWall, Roof, TaggedRoof, Leaf, Trunk, LampPole, LampGlow;
     FSurface WindowGlass, WindowTrim;
     int32 DetailedWindows=0;
     for (const TSharedPtr<FJsonValue>& Item : *Buildings)
@@ -323,6 +335,29 @@ DyrakPlovdivVisuals::FCounts DyrakPlovdivVisuals::Build(
         { ++Counts.RejectedBuildings; continue; }
         // GLO-30 is DSM, not DTM: approximate vertical placement only.
         const double BaseH = DSM-FMath::Min(2.0,Height*0.2);
+        // OSM height=* is a SOURCE TAG, not independently surveyed.
+        if(Source==TEXT("osm-height-tag")) ++Counts.SourceHeightTags;
+        else if(Source==TEXT("levels-estimate")) ++Counts.LevelHeightEstimates;
+        else ++Counts.VisualHeightEstimates;
+        const TSharedPtr<FJsonObject>* RoofTag=nullptr;
+        if(Object->TryGetObjectField(TEXT("roof"),RoofTag) && RoofTag && RoofTag->IsValid())
+            ++Counts.TaggedRoofShapes; // no ridge direction: keep preview roof flat
+        const TSharedPtr<FJsonObject>* AppearanceTag=nullptr;
+        FString MaterialTag,FacadeHex,RoofHex;
+        if(Object->TryGetObjectField(TEXT("appearance"),AppearanceTag) &&
+           AppearanceTag && AppearanceTag->IsValid())
+        {
+            (*AppearanceTag)->TryGetStringField(TEXT("material"),MaterialTag);
+            (*AppearanceTag)->TryGetStringField(TEXT("facade"),FacadeHex);
+            (*AppearanceTag)->TryGetStringField(TEXT("roof"),RoofHex);
+            if(!MaterialTag.IsEmpty())++Counts.TaggedFacadeMaterials;
+        }
+        FLinearColor FacadeTint=FLinearColor::White;
+        FLinearColor RoofTint=FLinearColor::White;
+        const bool bHasFacadeTint=SourceHexColour(FacadeHex,FacadeTint);
+        const bool bHasRoofTint=SourceHexColour(RoofHex,RoofTint);
+        if(bHasFacadeTint)++Counts.TaggedFacadeColors;
+        if(bHasRoofTint)++Counts.TaggedRoofColors;
         TArray<FVector> Low, High;
         for (const FVector2D& P : Outline)
         {
@@ -336,9 +371,12 @@ DyrakPlovdivVisuals::FCounts DyrakPlovdivVisuals::Build(
             const int32 J=(I+1)%Outline.Num();
             Sign += Outline[I].X*Outline[J].Y-Outline[J].X*Outline[I].Y;
         }
-        // Material selection follows broad OSM building type tags, never infers
-        // real-world photo identity or measured facade architecture.
-        FSurface& BuildingWall=(Kind==TEXT("industrial") || Kind==TEXT("warehouse"))? Brick : Wall;
+        // Use actual tagged facade colours where present, and tagged brick
+        // material where available. Non-tagged industrial brick is PREVIEW STYLE.
+        const bool bPreviewBrick=Kind==TEXT("industrial") || Kind==TEXT("warehouse");
+        const bool bTaggedBrick=MaterialTag==TEXT("brick");
+        FSurface& BuildingWall=bHasFacadeTint ? TaggedWall :
+            (bTaggedBrick || (MaterialTag.IsEmpty()&&bPreviewBrick) ? Brick : Wall);
         for (int32 I=0;I<Outline.Num();++I)
         {
             const int32 J=(I+1)%Outline.Num();
@@ -347,13 +385,13 @@ DyrakPlovdivVisuals::FCounts DyrakPlovdivVisuals::Build(
             if (Sign < 0) Out *= -1;
             if (Sign > 0)
             {
-                BuildingWall.Triangle(Low[I],High[J],Low[J],Out,true);
-                BuildingWall.Triangle(Low[I],High[I],High[J],Out,true);
+                BuildingWall.Triangle(Low[I],High[J],Low[J],Out,true,FacadeTint);
+                BuildingWall.Triangle(Low[I],High[I],High[J],Out,true,FacadeTint);
             }
             else
             {
-                BuildingWall.Triangle(Low[J],High[I],Low[I],Out,true);
-                BuildingWall.Triangle(Low[J],High[J],High[I],Out,true);
+                BuildingWall.Triangle(Low[J],High[I],Low[I],Out,true,FacadeTint);
+                BuildingWall.Triangle(Low[J],High[J],High[I],Out,true,FacadeTint);
             }
             // Stage 8 focused detail LOD: representative Center tile only.
             // These are algorithmic windows, not surveyed or OSM-tagged windows.
@@ -361,8 +399,10 @@ DyrakPlovdivVisuals::FCounts DyrakPlovdivVisuals::Build(
                 DetailWindowsOnWall(Low[I],Low[J],Out,Height*CmPerM,
                     WindowGlass,WindowTrim,DetailedWindows);
         }
+        FSurface& BuildingRoof=bHasRoofTint ? TaggedRoof : Roof;
         for (const FIntVector& Triangle : RoofTriangles)
-            Roof.Triangle(High[Triangle.X],High[Triangle.Y],High[Triangle.Z],FVector::UpVector);
+            BuildingRoof.Triangle(High[Triangle.X],High[Triangle.Y],High[Triangle.Z],
+                FVector::UpVector,false,RoofTint);
         ++Counts.Buildings;
         Counts.RoofTriangles += RoofTriangles.Num();
     }
@@ -405,7 +445,9 @@ DyrakPlovdivVisuals::FCounts DyrakPlovdivVisuals::Build(
     Brick.Render(Walls,1,TEXT("/Game/Materials/M_PhotoBrick.M_PhotoBrick"));
     WindowGlass.Render(Walls,2,TEXT("/Game/Materials/M_WindowGlassPreview.M_WindowGlassPreview"));
     WindowTrim.Render(Walls,3,TEXT("/Game/Materials/M_WindowTrimPreview.M_WindowTrimPreview"));
+    TaggedWall.Render(Walls,4,TEXT("/Game/Materials/M_OSMTaggedFacade.M_OSMTaggedFacade"));
     Roof.Render(Roofs,0,TEXT("/Game/Materials/M_PhotoRoofTiles.M_PhotoRoofTiles"));
+    TaggedRoof.Render(Roofs,1,TEXT("/Game/Materials/M_OSMTaggedRoof.M_OSMTaggedRoof"));
     if(CellX==0 && CellZ==-1)
         UE_LOG(LogTemp,Display,TEXT("Dyrak Stage8 Plovdiv facade detail: %d procedural windows, visual-only"),DetailedWindows);
     Leaf.Render(Foliage,0,TEXT("/Game/Materials/M_CityLeaves.M_CityLeaves"));

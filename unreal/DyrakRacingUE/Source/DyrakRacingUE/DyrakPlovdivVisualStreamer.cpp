@@ -97,6 +97,20 @@ void ADyrakPlovdivVisualStreamer::BeginPlay()
         UE_LOG(LogTemp, Error, TEXT("Plovdiv visual tile manifest failed closed"));
         return;
     }
+    if (bUseManualEvidenceCenter)
+    {
+        const FIntPoint Requested(EvidenceCenterX,EvidenceCenterZ);
+        if(!AvailableTiles.Contains(Requested))
+        {
+            UE_LOG(LogTemp,Error,TEXT("Dyrak architecture QA manual center rejected; no source tile"));
+            SetActorTickEnabled(false);
+            bManifestReady=false;
+            return;
+        }
+        CurrentCenter=Requested;
+        UE_LOG(LogTemp,Display,TEXT("Dyrak architecture QA manual source cell: %d:%d"),
+            CurrentCenter.X,CurrentCenter.Y);
+    }
     RefreshVisibleCells();
 }
 
@@ -107,7 +121,7 @@ void ADyrakPlovdivVisualStreamer::Tick(float DeltaSeconds)
     SinceLastRefresh += DeltaSeconds;
     if (SinceLastRefresh < 0.75f) return;
     SinceLastRefresh = 0.0f;
-    if (bFollowCamera)
+    if (bFollowCamera && !bUseManualEvidenceCenter)
     {
         if (APlayerController* PC = GetWorld()->GetFirstPlayerController())
         {

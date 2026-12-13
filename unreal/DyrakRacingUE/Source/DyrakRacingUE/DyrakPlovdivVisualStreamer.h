@@ -27,6 +27,19 @@ public:
         meta=(ClampMin="0", ClampMax="1"))
     int32 StreamingRadiusInTiles = 1;
 
+    // Explicit, QA-only cell selection for individually OSM-tagged buildings.
+    // Never use as a replacement for authoritative map origin or real GPS.
+    UPROPERTY(EditAnywhere, Category="Dyrak|Plovdiv Architecture QA")
+    bool bUseManualEvidenceCenter = false;
+
+    UPROPERTY(EditAnywhere, Category="Dyrak|Plovdiv Architecture QA",
+        meta=(ClampMin="-30", ClampMax="30"))
+    int32 EvidenceCenterX = -1;
+
+    UPROPERTY(EditAnywhere, Category="Dyrak|Plovdiv Architecture QA",
+        meta=(ClampMin="-30", ClampMax="30"))
+    int32 EvidenceCenterZ = -3;
+
 private:
     bool ReadPinnedManifest();
     void RefreshVisibleCells();

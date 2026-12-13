@@ -18,6 +18,13 @@ namespace DyrakPlovdivVisuals
         int32 Trees = 0;
         int32 Lamps = 0;
         int32 RoofTriangles = 0;
+        int32 SourceHeightTags = 0; // source tags are NOT surveyed measurement
+        int32 LevelHeightEstimates = 0;
+        int32 VisualHeightEstimates = 0;
+        int32 TaggedFacadeMaterials = 0;
+        int32 TaggedFacadeColors = 0;
+        int32 TaggedRoofColors = 0;
+        int32 TaggedRoofShapes = 0;
     };
 
     FCounts Build(
