@@ -5,6 +5,7 @@
 #include "DyrakVerifiedTileActor.generated.h"
 
 class UProceduralMeshComponent;
+class UPointLightComponent;
 
 /**
  * Visual-only reader for a bounded, previously QA-approved OSM tile.
@@ -36,6 +37,18 @@ private:
     FString RequiredGraphSha;
     UPROPERTY(VisibleAnywhere, Category = "Dyrak Rendering")
     TObjectPtr<UProceduralMeshComponent> VisualMesh;
+
+    // Optional OSM-anchored, geometry-only Plovdiv Stage 7 QA overlays.
+    UPROPERTY(VisibleAnywhere, Category = "Dyrak Rendering")
+    TObjectPtr<UProceduralMeshComponent> FacadeMesh;
+    UPROPERTY(VisibleAnywhere, Category = "Dyrak Rendering")
+    TObjectPtr<UProceduralMeshComponent> RoofMesh;
+    UPROPERTY(VisibleAnywhere, Category = "Dyrak Rendering")
+    TObjectPtr<UProceduralMeshComponent> GreeneryMesh;
+    UPROPERTY(VisibleAnywhere, Category = "Dyrak Rendering")
+    TObjectPtr<UProceduralMeshComponent> StreetFixturesMesh;
+    UPROPERTY(VisibleAnywhere, Category = "Dyrak Rendering")
+    TObjectPtr<UPointLightComponent> QAStreetLight;
 
     FVector PreviewAnchor = FVector::ZeroVector;
 };
