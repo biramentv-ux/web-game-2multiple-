@@ -1,7 +1,7 @@
 <#
   Install hourly OpenGame visual-only development stages for the signed-in user.
   Unreal Editor and the live racing process are never controlled by this task.
-  Requires GitHub CLI (gh) signed in, local Unsloth API, OpenGame and existing
+  Requires GitHub CLI (gh), local Unsloth API, OpenGame and existing
   %USERPROFILE%\bin\dyrak-opengame.ps1. No credentials are embedded in the task.
 #>
 param([switch]$Remove)
@@ -16,10 +16,16 @@ $script = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot 'Run-OpenGameCy
 $launcher = Join-Path $env:USERPROFILE 'bin\dyrak-opengame.ps1'
 if (-not (Test-Path -LiteralPath $script)) { throw "Cycle script missing." }
 if (-not (Test-Path -LiteralPath $launcher)) { throw "Local OpenGame launcher is not installed." }
+# Refresh PATH to discover user-scope winget packages installed after the
+# Desktop Commander Remote service was launched.
+$userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+if ($userPath) { $env:Path += [IO.Path]::PathSeparator + $userPath }
 $gh = Get-Command gh -ErrorAction SilentlyContinue
 if (-not $gh) { throw "GitHub CLI (gh) is missing." }
-& gh auth status --hostname github.com *> $null
-if ($LASTEXITCODE -ne 0) { throw "Sign in using gh auth login before installing the task." }
+& $gh.Source auth status --hostname github.com *> $null
+if ($LASTEXITCODE -ne 0) {
+    Write-Warning 'GitHub authorization pending. Installed task will exit safely until gh login succeeds.'
+}
 
 $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument ('-NoProfile -NonInteractive -ExecutionPolicy RemoteSigned -File "' + $script + '"')
 $trigger = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval (New-TimeSpan -Hours 1) -RepetitionDuration (New-TimeSpan -Days 3650)
