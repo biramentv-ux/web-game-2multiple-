@@ -1,0 +1,7 @@
+{
+  "schema": "dyrak-surveyed-height-claims-v1",
+  "city": "Plovdiv",
+  "licensePolicy": "SOURCE_SPECIFIC_PERMISSION_REQUIRED",
+  "description": "No licensed per-building independent height surveys are available in this repository. None are claimed.",
+  "claims": []
+}
