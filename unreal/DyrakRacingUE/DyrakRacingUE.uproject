@@ -8,6 +8,7 @@
   ],
   "Plugins": [
     { "Name": "ProceduralMeshComponent", "Enabled": true },
+    { "Name": "ChaosVehiclesPlugin", "Enabled": true },
     { "Name": "PythonScriptPlugin", "Enabled": true },
     { "Name": "ModelContextProtocol", "Enabled": true }
   ]

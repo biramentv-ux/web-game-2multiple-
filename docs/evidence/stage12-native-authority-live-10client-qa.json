@@ -1,0 +1,21 @@
+{
+  "mode": "actual_UrealEditor_nullrhi_real_server_ws_loopback",
+  "server": "existing_unmodified_server_js",
+  "event": "native_UE_to_Node_server_authority",
+  "nativeWelcome": true,
+  "nativeSnapshot": true,
+  "nativePass": true,
+  "ueProcessExit": 0,
+  "roomStarted": true,
+  "hostSnapshots": 39,
+  "hostLastInputAck": 71,
+  "hostLastTick": 1440,
+  "maxPlayers": 10,
+  "serverRejectedSpoofedPose": true,
+  "activeBotInputs": true,
+  "nativeOutputMarkers": [
+    "[2026.12.13-02.51.36:730][  1]LogTemp: Display: DYRAK_AUTHORITY_WELCOME_VERIFIED room_match=1 opaque_id=1 private_resume_token_not_logged=1",
+    "[2026.12.13-02.51.40:754][125]LogTemp: Display: DYRAK_AUTHORITY_NATIVE_SNAPSHOT: tick=1288 cars=10 server_owned=1 input_ack=49 native_ghosts=9",
+    "[2026.12.13-02.51.41:644][271]LogTemp: Display: DYRAK_AUTHORITY_NATIVE_WS_PASS: snapshots=15 players=10 ghosts=9 last_server_tick=1344 last_input_ack=60 client_pose_uplink=0 reason=60Hz authoritative server / 15Hz snapshots / 10 valid players / inputAck validated"
+  ]
+}

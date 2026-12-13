@@ -1,0 +1,6 @@
+DYRAK_CHAOS_QA_VERIFIED_ROAD_SELECTED width=5.80
+DYRAK_CHAOS_QA_BODY_DEBUG mobility=2 collision=3 registered=1 sim=1 primitive=UBoxComponent
+DYRAK_CHAOS_PHYSICS_IMPULSE: mass_kg=1400 impulse_kg_cm_s=3000000 contact_floor=1 barrier=1 source_width_m=5.80 source_length_m=73.85
+DYRAK_CHAOS_REAL_CONTACT: other=QA_BARRIER impulse=1731894.04 penetration=-0.00 count=3
+DYRAK_CHAOS_COLLISION_QA_PASS solver=Chaos body_simulates=1 source_road=1 barrier_hit=1 forward_cm=1248.6 contacts=562 server_collision_authority=0
+DYRAK_CHAOS_COLLISION_HEADLESS_RESULT_PASS reason=Chaos contact solver verified
