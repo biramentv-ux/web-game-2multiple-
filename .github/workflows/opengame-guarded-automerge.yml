@@ -31,10 +31,15 @@ jobs:
             if (!sameRepo(run.head_repository?.full_name)) return;
             if (run.name !== 'Multiplayer Game CI' || !run.head_branch?.startsWith('agent/opengame-')) return;
             if (!/^[a-f0-9]{40}$/.test(run.head_sha)) return;
-            const prs = run.pull_requests || [];
-            if (prs.length !== 1) return;
-            const number = prs[0].number;
-            if (!Number.isSafeInteger(number)) return;
+            // workflow_run.pull_requests may be empty; resolve the PR through the
+            // trusted repository API, never through untrusted PR content.
+            const listed = await github.paginate(github.rest.pulls.list, {
+              owner, repo, head:owner + ':' + run.head_branch, state:'open', per_page:50
+            });
+            if (listed.length !== 1) return;
+            const number = listed[0].number;
+            if ((run.pull_requests || []).length &&
+                !(run.pull_requests || []).some(item => item.number === number)) return;
             const {data: pr} = await github.rest.pulls.get({owner, repo, pull_number:number});
             if (pr.state !== 'open' || pr.draft || pr.base.ref !== 'main') return;
             if (pr.user.login.toLowerCase() !== owner.toLowerCase()) return;
