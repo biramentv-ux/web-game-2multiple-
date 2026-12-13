@@ -1,5 +1,15 @@
 # Run one guarded OpenGame improvement without interacting with Unreal Editor.
 $ErrorActionPreference = 'Stop'
+# Resolve per-user winget installations even when the remote service still has
+# a pre-install PATH. Never read or log GitHub credentials.
+$userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+if ($userPath) { $env:Path += [IO.Path]::PathSeparator + $userPath }
+$gh = Get-Command gh -ErrorAction SilentlyContinue
+if (-not $gh) { Write-Output 'SKIP: GitHub CLI not found; no worktree or engine changes.'; return }
+& $gh.Source auth status --hostname github.com *> $null
+if ($LASTEXITCODE -ne 0) { Write-Output 'SKIP: GitHub login is not complete; no files changed.'; return }
+$servers = @(Get-Process -Name 'llama-server' -ErrorAction SilentlyContinue)
+if ($servers.Count -eq 0) { Write-Output 'SKIP: Unsloth has no active local model; no files changed.'; return }
 $repo = [System.IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $launcher = Join-Path $env:USERPROFILE 'bin\dyrak-opengame.ps1'
 if (-not (Test-Path -LiteralPath $launcher)) { throw "Local OpenGame launcher is not installed." }
