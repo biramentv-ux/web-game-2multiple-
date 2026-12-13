@@ -7,7 +7,8 @@ public class DyrakRacingUE : ModuleRules
         PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
         PublicDependencyModuleNames.AddRange(new string[] {
             "Core", "CoreUObject", "Engine", "InputCore", "Json",
-            "ProceduralMeshComponent"
+            "ProceduralMeshComponent", "WebSockets", "Networking", "Sockets",
+            "ChaosVehicles", "PhysicsCore"
         });
     }
 }
