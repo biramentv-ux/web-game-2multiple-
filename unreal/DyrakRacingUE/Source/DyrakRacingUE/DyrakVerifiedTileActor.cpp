@@ -1,4 +1,6 @@
 #include "DyrakVerifiedTileActor.h"
+#include "DyrakPlovdivVisuals.h"
+#include "Components/PointLightComponent.h"
 
 #include "ProceduralMeshComponent.h"
 #include "Materials/Material.h"
@@ -85,6 +87,28 @@ ADyrakVerifiedTileActor::ADyrakVerifiedTileActor()
     VisualMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     VisualMesh->SetGenerateOverlapEvents(false);
     VisualMesh->bUseAsyncCooking = false;
+    const auto ConfigureVisual = [&](const TCHAR* Name)
+    {
+        UProceduralMeshComponent* Part = CreateDefaultSubobject<UProceduralMeshComponent>(Name);
+        Part->SetupAttachment(VisualMesh);
+        Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        Part->SetGenerateOverlapEvents(false);
+        Part->bUseAsyncCooking=false;
+        Part->SetCastShadow(false); // preview: visual-only and bounded GPU cost
+        return Part;
+    };
+    FacadeMesh=ConfigureVisual(TEXT("PlovdivFacades"));
+    RoofMesh=ConfigureVisual(TEXT("PlovdivRoofs"));
+    GreeneryMesh=ConfigureVisual(TEXT("PlovdivTrees"));
+    StreetFixturesMesh=ConfigureVisual(TEXT("PlovdivLamps"));
+    QAStreetLight=CreateDefaultSubobject<UPointLightComponent>(TEXT("PlovdivLocalLamp"));
+    QAStreetLight->SetupAttachment(VisualMesh);
+    QAStreetLight->SetMobility(EComponentMobility::Movable);
+    QAStreetLight->SetIntensity(350.0f);
+    QAStreetLight->SetAttenuationRadius(900.0f);
+    QAStreetLight->SetLightColor(FLinearColor(1.0f,0.82f,0.60f));
+    QAStreetLight->SetCastShadows(false);
+    QAStreetLight->SetVisibility(false);
 }
 
 void ADyrakVerifiedTileActor::ConfigureVerifiedPlovdivTile(
@@ -109,6 +133,11 @@ void ADyrakVerifiedTileActor::OnConstruction(const FTransform& Transform)
 {
     Super::OnConstruction(Transform);
     VisualMesh->ClearAllMeshSections();
+    FacadeMesh->ClearAllMeshSections();
+    RoofMesh->ClearAllMeshSections();
+    GreeneryMesh->ClearAllMeshSections();
+    StreetFixturesMesh->ClearAllMeshSections();
+    QAStreetLight->SetVisibility(false);
     PreviewAnchor = FVector::ZeroVector;
 
     if (RequiredCity != TEXT("Sofia") && RequiredCity != TEXT("Plovdiv")) return;
@@ -258,6 +287,22 @@ void ADyrakVerifiedTileActor::OnConstruction(const FTransform& Transform)
                   TEXT("/Game/Materials/M_Terrain.M_Terrain"));
     RenderSection(VisualMesh, 1, RoadVertices, RoadIndices,
                   TEXT("/Game/Materials/M_Asphalt.M_Asphalt"));
+    if (RequiredCity == TEXT("Plovdiv"))
+    {
+        FVector LampPosition=FVector::ZeroVector;
+        const DyrakPlovdivVisuals::FCounts Counts=DyrakPlovdivVisuals::Build(
+            Root, X0, Z0, CellX, CellZ, Sample,
+            FacadeMesh, RoofMesh, GreeneryMesh, StreetFixturesMesh, LampPosition);
+        if (!LampPosition.IsNearlyZero())
+        {
+            QAStreetLight->SetRelativeLocation(LampPosition);
+            QAStreetLight->SetVisibility(true);
+        }
+        UE_LOG(LogTemp, Display,
+            TEXT("Dyrak Stage7 Plovdiv: cell=%s buildings=%d rejected=%d roofs=%d trees=%d lamps=%d collisions=off"),
+            *Cell,Counts.Buildings,Counts.RejectedBuildings,Counts.RoofTriangles,
+            Counts.Trees,Counts.Lamps);
+    }
     UE_LOG(LogTemp, Display, TEXT("Dyrak OSM QA visual: %d terrain triangles, %d road triangles; collisions disabled"),
            TerrainIndices.Num()/3, RoadIndices.Num()/3);
 }
