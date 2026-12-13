@@ -1,0 +1,96 @@
+{
+  "schema": "dyrak-cc0-pbr-v1",
+  "source": "Poly Haven",
+  "license": "CC0-1.0",
+  "licenseUrl": "https://polyhaven.com/license",
+  "assetLinks": [
+    "https://polyhaven.com/a/beige_wall_001",
+    "https://polyhaven.com/a/brick_wall_001",
+    "https://polyhaven.com/a/roof_tiles"
+  ],
+  "resolution": "1k",
+  "use": "Unreal QA visual-only, not real building facade identification",
+  "files": [
+    {
+      "file": "beige_wall_001_diff_1k.jpg",
+      "asset": "beige_wall_001",
+      "use": "historic_plaster_preview",
+      "map": "Diffuse",
+      "sourceUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/beige_wall_001/beige_wall_001_diff_1k.jpg",
+      "bytes": 33074,
+      "sha256": "72104704d0b9bd3713c5f6238971252b63eccf6e61263059c674caa8f3d0fa6d"
+    },
+    {
+      "file": "beige_wall_001_rough_1k.jpg",
+      "asset": "beige_wall_001",
+      "use": "historic_plaster_preview",
+      "map": "Rough",
+      "sourceUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/beige_wall_001/beige_wall_001_rough_1k.jpg",
+      "bytes": 151256,
+      "sha256": "fc8328f47f4d2d82d5311a75bcb5c8cd8979d171a0ee097ad9e44ca9c5a00d60"
+    },
+    {
+      "file": "beige_wall_001_nor_dx_1k.jpg",
+      "asset": "beige_wall_001",
+      "use": "historic_plaster_preview",
+      "map": "nor_dx",
+      "sourceUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/beige_wall_001/beige_wall_001_nor_dx_1k.jpg",
+      "bytes": 154258,
+      "sha256": "fcb0611ec87d982db8523d038a2c662b9aebded15d395589620bd15899532ea8"
+    },
+    {
+      "file": "brick_wall_001_diff_1k.jpg",
+      "asset": "brick_wall_001",
+      "use": "industrial_brick_preview",
+      "map": "Diffuse",
+      "sourceUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brick_wall_001/brick_wall_001_diffuse_1k.jpg",
+      "bytes": 574381,
+      "sha256": "6a1233ec0186703de830354d89f122991e61e67fb67e0846c7eaf6c5aefea902"
+    },
+    {
+      "file": "brick_wall_001_rough_1k.jpg",
+      "asset": "brick_wall_001",
+      "use": "industrial_brick_preview",
+      "map": "Rough",
+      "sourceUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brick_wall_001/brick_wall_001_rough_1k.jpg",
+      "bytes": 211093,
+      "sha256": "a23342b02e6c5af106aaece16130aa9153a801cb1a84d5f3e0d06ce248677f38"
+    },
+    {
+      "file": "brick_wall_001_nor_dx_1k.jpg",
+      "asset": "brick_wall_001",
+      "use": "industrial_brick_preview",
+      "map": "nor_dx",
+      "sourceUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/brick_wall_001/brick_wall_001_nor_dx_1k.jpg",
+      "bytes": 295464,
+      "sha256": "650f397ca1e08d5cdfb951c58b6fc4a0be9d5c710950e4e160d80e2c03dc6459"
+    },
+    {
+      "file": "roof_tiles_diff_1k.jpg",
+      "asset": "roof_tiles",
+      "use": "terracotta_roof_preview",
+      "map": "Diffuse",
+      "sourceUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/roof_tiles/roof_tiles_diff_1k.jpg",
+      "bytes": 1105673,
+      "sha256": "1b30c1f0a9d3f761afb1354d95b36990fc670fac5f811889af8cb2ab682c8e66"
+    },
+    {
+      "file": "roof_tiles_rough_1k.jpg",
+      "asset": "roof_tiles",
+      "use": "terracotta_roof_preview",
+      "map": "Rough",
+      "sourceUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/roof_tiles/roof_tiles_rough_1k.jpg",
+      "bytes": 919232,
+      "sha256": "b4e832d544fb663728128fe178919d1c9be4d937236d8e8d3f7669a8b896e86c"
+    },
+    {
+      "file": "roof_tiles_nor_dx_1k.jpg",
+      "asset": "roof_tiles",
+      "use": "terracotta_roof_preview",
+      "map": "nor_dx",
+      "sourceUrl": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/roof_tiles/roof_tiles_nor_dx_1k.jpg",
+      "bytes": 868593,
+      "sha256": "487d24393b9db2b67349e9922d8d81fef6f1aa17dc85589346705ed5600d5f59"
+    }
+  ]
+}

@@ -64,7 +64,10 @@ test('native streetscape is visual-only and adds no authoritative gameplay surfa
 test('six deterministic original PBR material names match native actor', () => {
   for (const name of ['M_CityFacade','M_CityRoof','M_CityLeaves','M_CityTrunk','M_CityMetal','M_CityGlow']) {
     assert.ok(pbr.includes('"'+name+'"'));
-    assert.ok(cpp.includes('/Game/Materials/'+name+'.'+name));
+    const legacy = cpp.includes('/Game/Materials/'+name+'.'+name);
+    const cc0Override = (name==='M_CityFacade' && cpp.includes('/Game/Materials/M_PhotoPlaster.M_PhotoPlaster')) ||
+      (name==='M_CityRoof' && cpp.includes('/Game/Materials/M_PhotoRoofTiles.M_PhotoRoofTiles'));
+    assert.ok(legacy || cc0Override,'Stage 8 changes only facade/roof material selection');
   }
   assert.match(pbr,/Refusing overwrite/);
   assert.match(pbr,/MP_EMISSIVE_COLOR/);

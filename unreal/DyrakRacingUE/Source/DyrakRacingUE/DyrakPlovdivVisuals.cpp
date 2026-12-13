@@ -32,8 +32,13 @@ struct FSurface
         Normals.Append({Normal, Normal, Normal});
         if (bVerticalUV)
         {
-            const double Width = FVector::Dist2D(A, B) / 400.0;
-            UV0.Append({FVector2D(0, 0), FVector2D(Width, 0), FVector2D(0, 1)});
+            // Continuous facade UVs independent of triangle vertex order.
+            // Horizontal axis follows the original OSM wall edge; height repeats every 4m.
+            const FVector Along(-Normal.Y, Normal.X, 0);
+            UV0.Append({
+                FVector2D(FVector::DotProduct(A,Along)/400.0,A.Z/400.0),
+                FVector2D(FVector::DotProduct(B,Along)/400.0,B.Z/400.0),
+                FVector2D(FVector::DotProduct(C,Along)/400.0,C.Z/400.0)});
         }
         else
         {
@@ -63,6 +68,54 @@ struct FSurface
         }
     }
 };
+
+// Optional close-detail overlays; never change the OSM polygon, actor transform,
+// authoritative geometry or terrain. Each quad is a pair of visual-only triangles.
+void OverlayQuad(FSurface& Surface, const FVector& A, const FVector& B,
+                 const FVector& C, const FVector& D, const FVector& Normal)
+{
+    Surface.Triangle(A,B,C,Normal);
+    Surface.Triangle(A,C,D,Normal);
+}
+
+void DetailWindowsOnWall(const FVector& A, const FVector& B,
+                         const FVector& Normal, double HeightCm,
+                         FSurface& Glass, FSurface& Trim,
+                         int32& WindowCount, int32 MaxWindows=2800)
+{
+    const FVector Edge=B-A;
+    const double Len=Edge.Size2D();
+    if (Len<520.0 || HeightCm<580.0 || WindowCount>=MaxWindows) return;
+    const FVector Along=Edge.GetSafeNormal2D();
+    const int32 Cols=FMath::Clamp(FMath::FloorToInt((Len-160)/295.0),1,12);
+    const int32 Rows=FMath::Clamp(FMath::FloorToInt((HeightCm-180)/310.0),1,10);
+    const double Step=Len/Cols;
+    const FVector Offset=Normal*10.0;
+    for(int32 Row=0;Row<Rows && WindowCount<MaxWindows;++Row)
+    {
+        const double Z=110.0+Row*310.0;
+        if(Z+160.0>HeightCm-60.0)break;
+        for(int32 Col=0;Col<Cols && WindowCount<MaxWindows;++Col)
+        {
+            const FVector Center=A+Along*((Col+0.5)*Step)+FVector(0,0,Z)+Offset;
+            const double Width=FMath::Min(148.0,Step*0.52);
+            const FVector Right=Along*Width*0.5;
+            const FVector Up=FVector(0,0,158.0);
+            const FVector L=Center-Right, R=Center+Right;
+            OverlayQuad(Glass,L,R,R+Up,L+Up,Normal);
+            constexpr double Border=10.0;
+            const FVector BDown(0,0,Border), BUp(0,0,Border);
+            const FVector Side=Along*Border;
+            // Flat projection of four simple window trim elements.
+            // Their dimensions are algorithmic, not surveyed façade facts.
+            OverlayQuad(Trim,L-Side-BDown,L+Side-BDown,L+Side+Up+BUp,L-Side+Up+BUp,Normal);
+            OverlayQuad(Trim,R-Side-BDown,R+Side-BDown,R+Side+Up+BUp,R-Side+Up+BUp,Normal);
+            OverlayQuad(Trim,L+Up-BDown,R+Up-BDown,R+Up+BUp,L+Up+BUp,Normal);
+            OverlayQuad(Trim,L-BDown,R-BDown,R+BDown,L+BDown,Normal);
+            ++WindowCount;
+        }
+    }
+}
 
 bool PairAt(const TArray<TSharedPtr<FJsonValue>>& Array, FVector2D& Out)
 {
@@ -218,13 +271,16 @@ DyrakPlovdivVisuals::FCounts DyrakPlovdivVisuals::Build(
         Trees->Num() > MaxTreesPerTile ||
         Lamps->Num() > MaxLampsPerTile) return Counts;
 
-    FSurface Wall, Roof, Leaf, Trunk, LampPole, LampGlow;
+    FSurface Wall, Brick, Roof, Leaf, Trunk, LampPole, LampGlow;
+    FSurface WindowGlass, WindowTrim;
+    int32 DetailedWindows=0;
     for (const TSharedPtr<FJsonValue>& Item : *Buildings)
     {
         if (!Item.IsValid() || Item->Type != EJson::Object) { ++Counts.RejectedBuildings; continue; }
         const TSharedPtr<FJsonObject> Object=Item->AsObject();
         double Height=0;
-        FString Source, Id;
+        FString Source, Id, Kind;
+        Object->TryGetStringField(TEXT("kind"),Kind);
         const TArray<TSharedPtr<FJsonValue>>* OutlineArray=nullptr;
         if (!Object->TryGetStringField(TEXT("id"),Id) || Id.IsEmpty() ||
             !Object->TryGetStringField(TEXT("heightSource"),Source) ||
@@ -280,6 +336,9 @@ DyrakPlovdivVisuals::FCounts DyrakPlovdivVisuals::Build(
             const int32 J=(I+1)%Outline.Num();
             Sign += Outline[I].X*Outline[J].Y-Outline[J].X*Outline[I].Y;
         }
+        // Material selection follows broad OSM building type tags, never infers
+        // real-world photo identity or measured facade architecture.
+        FSurface& BuildingWall=(Kind==TEXT("industrial") || Kind==TEXT("warehouse"))? Brick : Wall;
         for (int32 I=0;I<Outline.Num();++I)
         {
             const int32 J=(I+1)%Outline.Num();
@@ -288,14 +347,19 @@ DyrakPlovdivVisuals::FCounts DyrakPlovdivVisuals::Build(
             if (Sign < 0) Out *= -1;
             if (Sign > 0)
             {
-                Wall.Triangle(Low[I],High[J],Low[J],Out,true);
-                Wall.Triangle(Low[I],High[I],High[J],Out,true);
+                BuildingWall.Triangle(Low[I],High[J],Low[J],Out,true);
+                BuildingWall.Triangle(Low[I],High[I],High[J],Out,true);
             }
             else
             {
-                Wall.Triangle(Low[J],High[I],Low[I],Out,true);
-                Wall.Triangle(Low[J],High[J],High[I],Out,true);
+                BuildingWall.Triangle(Low[J],High[I],Low[I],Out,true);
+                BuildingWall.Triangle(Low[J],High[J],High[I],Out,true);
             }
+            // Stage 8 focused detail LOD: representative Center tile only.
+            // These are algorithmic windows, not surveyed or OSM-tagged windows.
+            if (CellX==0 && CellZ==-1)
+                DetailWindowsOnWall(Low[I],Low[J],Out,Height*CmPerM,
+                    WindowGlass,WindowTrim,DetailedWindows);
         }
         for (const FIntVector& Triangle : RoofTriangles)
             Roof.Triangle(High[Triangle.X],High[Triangle.Y],High[Triangle.Z],FVector::UpVector);
@@ -337,8 +401,13 @@ DyrakPlovdivVisuals::FCounts DyrakPlovdivVisuals::Build(
         ++Counts.Lamps;
     }
 
-    Wall.Render(Walls,0,TEXT("/Game/Materials/M_CityFacade.M_CityFacade"));
-    Roof.Render(Roofs,0,TEXT("/Game/Materials/M_CityRoof.M_CityRoof"));
+    Wall.Render(Walls,0,TEXT("/Game/Materials/M_PhotoPlaster.M_PhotoPlaster"));
+    Brick.Render(Walls,1,TEXT("/Game/Materials/M_PhotoBrick.M_PhotoBrick"));
+    WindowGlass.Render(Walls,2,TEXT("/Game/Materials/M_WindowGlassPreview.M_WindowGlassPreview"));
+    WindowTrim.Render(Walls,3,TEXT("/Game/Materials/M_WindowTrimPreview.M_WindowTrimPreview"));
+    Roof.Render(Roofs,0,TEXT("/Game/Materials/M_PhotoRoofTiles.M_PhotoRoofTiles"));
+    if(CellX==0 && CellZ==-1)
+        UE_LOG(LogTemp,Display,TEXT("Dyrak Stage8 Plovdiv facade detail: %d procedural windows, visual-only"),DetailedWindows);
     Leaf.Render(Foliage,0,TEXT("/Game/Materials/M_CityLeaves.M_CityLeaves"));
     Trunk.Render(Foliage,1,TEXT("/Game/Materials/M_CityTrunk.M_CityTrunk"));
     LampPole.Render(Fixtures,0,TEXT("/Game/Materials/M_CityMetal.M_CityMetal"));
