@@ -40,3 +40,26 @@ node scripts/opengame_agent.mjs --execute --task-file ./my-agent-task.txt
 Задължителните регресионни проверки включват `tests/graphics_compatibility_contract.test.js`, real-city OSM топология, server-authoritative physics, WebSocket/reconnect, мобилни и QWERTY контроли. Low/Medium/High/Ultra сменят само рендерирането. При редакция, която се нуждае от промени по физика/OSM/мултиплейър, разработката минава през отделен ръчен PR и съответните приемателни тестове.
 
 **Граница на изолацията:** Git worktree предпазва основната работна директория от обичайни редакции, но не представлява OS sandbox. OpenGame е външен код с достъп според правата на процеса. За недоверени промптове/модели използвай отделен контейнер/VM и ограничени креденшъли. Не подавай `--yolo`; стартерът използва `auto_edit` и забранява shell инструмента на агента. Това не замества преглед на кода и реални мултиплейър/устройствени тестове.
+
+## Автоматичен режим с CI защита (по избор)
+
+Изричното `--publish` или процесната променлива `OPENGAME_AUTO_PUBLISH=1` (в комбинация с `--execute`) позволява на *локалния* агент да предложи проверена промяна чрез отделен branch и GitHub PR:
+
+```powershell
+node scripts/opengame_agent.mjs --execute --publish --task "Подобри визуалните светлинни ефекти, без промяна в логиката"
+```
+
+Преди това инсталирай и удостовери GitHub CLI (`gh auth login`). Съществуващият OpenGame launcher може да се използва с `OPENGAME_AUTO_PUBLISH=1`. Процесът изисква работещ локален AI endpoint и фиксирания upstream OpenGame commit. Ако генерацията не приключи успешно, има забранени/изтрити файлове, JavaScript синтактична грешка, main се е променил, или GitHub е недостъпен, **няма автоматичен merge**; изолираният worktree остава за проверка. Няма force-push, reset на main или промяна в Unreal Editor.
+
+Автоматично се подават само документация `docs/**/*.md`, ограничени модули за светлина, постобработка и графични ефекти, както и ограничени изображения/текстури под `public/` до 2 MiB на файл. Всички останали редакции остават за ръчно преглеждане и PR. GitHub Actions `Multiplayer Game CI` изпълнява audit, syntax checks, OSM/physics/network QA и тестове; workflow `OpenGame guarded auto-merge` слива само собствени, недрафт PR-ове с разрешени пътища, чисто сливане, актуален base и точен успешен SHA. След сливането той задейства `pages.yml` чрез `workflow_dispatch`, защото merge с `GITHUB_TOKEN` не активира обикновен `push` workflow. Не може да гарантира безпроблемно работеща визуална промяна на физическо устройство без реални приемателни тестове.
+
+### Почасово изпълнение на Windows (не е включено автоматично)
+
+При наличен локален launcher `%USERPROFILE%\bin\dyrak-opengame.ps1`, OpenGame, Unsloth API и удостоверен `gh`, изпълни веднъж **на свързания компютър**:
+
+```powershell
+powershell -NoProfile -File .\tools\Install-OpenGameAuto.ps1
+Get-ScheduledTask -TaskName Dyrak-OpenGame-Guarded-Publish
+```
+
+Задачата работи през час като интерактивния Windows потребител; не допуска два едновременни цикъла, прави само fast-forward на чисто локално `main` и не стартира, спира или рестартира Unreal. При нужда се премахва с `powershell -File .\tools\Install-OpenGameAuto.ps1 -Remove`. Ако локалният AI endpoint или компютърът са офлайн, етапът няма как да се изпълни успешно. GitHub workflow не може да включи Windows задача върху офлайн машина.
