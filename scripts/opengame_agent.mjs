@@ -108,7 +108,7 @@ function run(argv) {
   const task = taskFile ? readFileSync(path.resolve(taskFile), 'utf8') : inline;
   if (!task || !task.trim()) throw new Error('Task must not be empty');
   if (path.resolve(git(['rev-parse', '--show-toplevel'])) !== REPO) throw new Error('Run from a Git clone of the project');
-  const publish = argv.includes('--publish');
+  const publish = argv.includes('--publish') || process.env.OPENGAME_AUTO_PUBLISH === '1';
   if (publish && !argv.includes('--execute')) throw new Error('--publish requires --execute');
   const prompt = buildPrompt(task);
   if (!argv.includes('--execute')) {
