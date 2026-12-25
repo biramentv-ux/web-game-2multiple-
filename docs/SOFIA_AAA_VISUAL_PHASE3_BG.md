@@ -1,6 +1,6 @@
 # Dyrak Racing 0.15: OSM-derived facade appearance and local spatial reflection probes
 
-**Production goal:** A measurable improvement to the existing first-party Three.js/WebGL visual system, without adding fabricated road links, licensed GTA assets, undocumented map assumptions or changes to server-authoritative gameplay.
+**Production goal:** A measurable improvement to the existing first-party Three.js/WebGL visual system, without adding fabricated road links, third-party game assets, undocumented map assumptions or changes to server-authoritative gameplay.
 
 ## Sofia facade authenticity
 
@@ -27,6 +27,6 @@
 
 ## Honest limits and next work
 
-OSM tags cover only 569 of 101,400 buildings, and their heights/details are frequently missing. No photogrammetric facade dataset, measured balconies/rooflines, ray-traced GI, SSR pass, custom branded vehicles or AAA-grade geometry is supplied. The remaining facades are original, plausible procedural interpretations. The goal is to **approach** a modern city driving game's scene quality gradually, not to claim GTA 6 parity.
+OSM tags cover only 569 of 101,400 buildings, and their heights/details are frequently missing. No photogrammetric facade dataset, measured balconies/rooflines, ray-traced GI, SSR pass, custom branded vehicles or AAA-grade geometry is supplied. The remaining facades are original, plausible procedural interpretations. The goal is to **approach** a modern city driving game's scene quality gradually, not to claim verified AAA parity.
 
 **Source licensing:** © OpenStreetMap contributors (ODbL), Geofabrik Bulgaria 2026-12-01; Copernicus GLO-30 DSM preview retains its mandatory attribution. Do not edit DNS, protected main rules, other projects or the Vercel billing plan during release.

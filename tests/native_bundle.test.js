@@ -9,6 +9,9 @@ test('Capacitor wraps first-party local HTML, not a remote server.url production
   assert.equal(cfg.webDir,'mobile/www');
   assert.ok(!cfg.server?.url);
   const html=fs.readFileSync(path.join(root,'mobile','www','index.html'),'utf8');
+  assert.doesNotMatch(html,/gta-collection|gta-arcade-engine/);
+  for(const file of ['gta-collection.html','gta-collection.css','gta-collection.mjs','gta-arcade-engine.mjs'])
+    assert.equal(fs.existsSync(path.join(root,'mobile','www',file)),false,file);
   assert.match(html,/window\.DYRAK_NATIVE_BUILD=true/);
   assert.match(html,/window\.DYRAK_SERVER_ORIGIN="https:\/\/dyrak-racing-multiplayer\.onrender\.com"/);
   assert.match(html,/src="\/game\.js(?:\?v=[^"]+)?"/);

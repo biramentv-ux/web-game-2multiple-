@@ -52,7 +52,7 @@ test('Pages export rebases JS imports, HTML links, PWA shell, source-pinned GLB 
   assert.match(html,/src="\/web-game-2multiple-\/game\.js\?v=/);
   assert.match(html,/href="\/web-game-2multiple-\/styles\.css\?v=/);
   assert.match(html,/"three":"\/web-game-2multiple-\/vendor\/three\.module\.js"/);
-  assert.match(html,/href="\/web-game-2multiple-\/gta-collection\.html"/);
+  assert.doesNotMatch(html,/href="\/(?:web-game-2multiple-\/)?gta-collection\.html"/);
   assert.match(html,/id="district-choice"/);
   const cityFeatures=await fs.readFile(path.join(out,'city_osm_features.js'),'utf8');
   assert.match(cityFeatures,/from '\/web-game-2multiple-\/vendor\/three\.module\.js'/);
@@ -74,8 +74,8 @@ test('Pages export rebases JS imports, HTML links, PWA shell, source-pinned GLB 
   assert.match(roadPbr,/from '\/web-game-2multiple-\/road_microdetail\.js'/);
   const sw=await fs.readFile(path.join(out,'sw.js'),'utf8');
   assert.match(sw,/\/web-game-2multiple-\/vendor\/three\.module\.js/);
-  assert.match(sw,/\/web-game-2multiple-\/gta-collection\.html/);
-  assert.doesNotMatch(sw,/  '\/','\/gta-collection/);
+  assert.doesNotMatch(sw,/gta-collection|gta-arcade-engine/);
+  await assert.rejects(fs.stat(path.join(out,'gta-collection.html')),{code:'ENOENT'});
   const pwa=JSON.parse(await fs.readFile(path.join(out,'manifest.webmanifest'),'utf8'));
   assert.equal(pwa.scope,PAGES_BASE);assert.equal(pwa.start_url,PAGES_BASE);
   assert.equal(pwa.id,PAGES_BASE);

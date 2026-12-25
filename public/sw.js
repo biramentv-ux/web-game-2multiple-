@@ -1,9 +1,9 @@
 /* Dyrak Racing PWA app-shell only. Live multiplayer always requires online WSS.
  * Network-first to avoid silently running an obsolete client against the server.
  */
-const CACHE='dyrak-racing-shell-v0.34.0-four-tier-cinematic';
+const CACHE='dyrak-racing-shell-v0.35.0-independent-racing';
 const SHELL=[
-  '/','/immersive3d.html','/immersive3d.css','/immersive3d.js','/immersive3d_presets.js','/gta-collection.html','/gta-collection.css','/gta-collection.mjs','/gta-arcade-engine.mjs','/styles.css','/game.js','/graphics.js','/car_lod_policy.js','/graphics4_policy.js','/graphics4_shadows.js','/graphics4_meshopt.js','/graphics5_cars.js','/graphics5_weather.js','/graphics6_webgpu.js','/graphics_qa_report.js','/city_world.js',
+  '/','/immersive3d.html','/immersive3d.css','/immersive3d.js','/immersive3d_presets.js','/styles.css','/game.js','/graphics.js','/car_lod_policy.js','/graphics4_policy.js','/graphics4_shadows.js','/graphics4_meshopt.js','/graphics5_cars.js','/graphics5_weather.js','/graphics6_webgpu.js','/graphics_qa_report.js','/city_world.js',
   '/career.js','/garage_art.js','/garage_3d.js','/garage_3d_preview.js','/garage_reflections.js','/vehicle_city_reflections.js','/drive2_network.js','/drive2_replay.js',
   '/assets/garage/manifest.json','/assets/vehicles3d/manifest.json','/assets/vehicles3d-meshopt/manifest.json',
   '/vector_garage.js','/assets/vector-badges/manifest.json','/assets/vector-badges/racing-crest.svg',
@@ -30,13 +30,16 @@ self.addEventListener('fetch',event=>{
   const req=event.request;
   if(req.method!=='GET')return;
   const url=new URL(req.url);
-  if(url.origin!==self.location.origin)return;
-  if(url.pathname.startsWith('/api/')||url.pathname==='/ws')return;
+  // A Pages subdirectory and the root-installed app must not cache one another.
+  const scope=new URL(self.registration.scope);
+  if(url.origin!==scope.origin||!url.pathname.startsWith(scope.pathname))return;
+  const pathname='/'+url.pathname.slice(scope.pathname.length);
+  if(pathname.startsWith('/api/')||pathname==='/api'||pathname==='/ws')return;
   event.respondWith(fetch(req).then(response=>{
     if(response.ok){
       const copy=response.clone();
       event.waitUntil(caches.open(CACHE).then(cache=>cache.put(req,copy)));
     }
     return response;
-  }).catch(async()=>await caches.match(req)||Response.error()));
+  }).catch(async()=>await (await caches.open(CACHE)).match(req)||Response.error()));
 });

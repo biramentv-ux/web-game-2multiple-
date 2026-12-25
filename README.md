@@ -1,11 +1,10 @@
-# Dyrak Games
+# Dyrak Racing Multiplayer
 
-This repository combines Dyrak Racing and the existing GTA Collection prototype. Both project histories are preserved. They share a repository, not a game engine, multiplayer protocol, or production hosting environment.
+Dyrak Racing is an independent, original 3D urban racing game. The browser client, mobile packaging and server-authoritative multiplayer share the same maintained project.
 
 | Component | Source and entry point | Status |
 | --- | --- | --- |
 | [Dyrak Racing Multiplayer](RACING.md) | [Browser client](public/index.html), [Node/WebSocket server](server.js), and [mobile packaging](docs/MOBILE_RELEASE_QA_BG.md). | The maintained root application: original races, private six-digit/QR invites, and up to 10 players per room. |
-| [GTA Collection](public/gta-collection.html) | Nine original single-player arcade demos at `/gta-collection.html`; the [legacy code](src/browser-games/gta-collection/README.md) is preserved. | Play with touch or keyboard. Not the commercial Rockstar games or DLC; official links are marked separately. |
 
 ## Real-city roadmap: Plovdiv (separate verified dataset)
 
