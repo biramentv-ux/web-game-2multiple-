@@ -84,7 +84,70 @@ function surfaceGrid(data){
   geo.computeVertexNormals();
   return {geo,height};
 }
-function roadGeometry(data,height,{shoulder=false}={}){
+// Visual-only clipping of the existing road footprint to the exact
+// triangles that surfaceGrid renders. No edits to received OSM or DSM data.
+// Coordinates are normalized into cell-grid units to bound numerical error.
+function clipRoadPolygon(poly,signed){
+ if(!poly.length)return [];
+ const out=[];
+ let a=poly[poly.length-1],da=signed(a);
+ for(const b of poly){
+  const db=signed(b),insideA=da>=0,insideB=db>=0;
+  if(insideA!==insideB){
+   const t=da/(da-db);
+   out.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t]);
+  }
+  if(insideB)out.push(b);
+  a=b;da=db;
+ }
+ return out;
+}
+export function drapeRoadFootprint(data,corners,lift){
+ const {values,n}=data.terrain||{};
+ if(!Array.isArray(values)||!Number.isInteger(n)||n<2||n>65||values.length!==n*n)return null;
+ const [cx,cz]=data.cell.split(':').map(Number),x0=cx*512,z0=cz*512,step=512/(n-1);
+ if(![x0,z0,lift].every(Number.isFinite)||!corners.every(p=>p.every(Number.isFinite)))return null;
+ const poly=corners.map(([x,z])=>[(x-x0)/step,(z-z0)/step]),last=n-1;
+ const clampIndex=v=>Math.max(-1,Math.min(last,Math.floor(v)));
+ const minX=clampIndex(Math.min(...poly.map(p=>p[0]))),maxX=clampIndex(Math.max(...poly.map(p=>p[0])));
+ const minZ=clampIndex(Math.min(...poly.map(p=>p[1]))),maxZ=clampIndex(Math.max(...poly.map(p=>p[1])));
+ const faces=[];
+ const cap=v=>Math.max(0,Math.min(last,v));
+ for(let j=minZ;j<=maxZ;j++)for(let i=minX;i<=maxX;i++){
+  // Preserve the old lateral road footprint outside the tile boundary;
+  // the existing surface sampler clamps any such fringe to its known edge.
+  let piece=poly;
+  if(i>=0)piece=clipRoadPolygon(piece,p=>p[0]-i);
+  if(i<last)piece=clipRoadPolygon(piece,p=>i+1-p[0]);
+  if(j>=0)piece=clipRoadPolygon(piece,p=>p[1]-j);
+  if(j<last)piece=clipRoadPolygon(piece,p=>j+1-p[1]);
+  if(piece.length<3)continue;
+  const ix=Math.max(0,Math.min(last-1,i)),iz=Math.max(0,Math.min(last-1,j));
+  const a=values[iz*n+ix],b=values[iz*n+ix+1],
+   c=values[(iz+1)*n+ix+1],d=values[(iz+1)*n+ix];
+  if(![a,b,c,d].every(Number.isFinite))continue;
+  const diagonal=p=>(cap(p[0])-ix)-(cap(p[1])-iz);
+  // Same diagonal a-c as surfaceGrid. Within this rectangle, each
+  // half-plane (including a clamped fringe) is an affine height surface.
+  const halves=piece.every(p=>Math.abs(diagonal(p))<1e-12)?[true]:[true,false];
+  for(const upper of halves){
+   const half=clipRoadPolygon(piece,p=>upper?diagonal(p):-diagonal(p));
+   if(half.length<3)continue;
+   for(let k=1;k+1<half.length;k++){
+    const p=half[0],q=half[k],r=half[k+1];
+    const area=(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0]);
+    if(Math.abs(area)<1e-12)continue;
+    for(const [u,v] of [p,q,r]){
+     const s=cap(u)-ix,t=cap(v)-iz;
+     const h=upper?a+(b-a)*s+(c-b)*t:a+(d-a)*t+(c-d)*s;
+     faces.push([x0+u*step,h+lift,z0+v*step]);
+    }
+   }
+  }
+ }
+ return faces;
+}
+function roadGeometry(data,height,{shoulder=false,drape=false}={}){
   const seen=new Set(),positions=[],uvs=[];
   for(const [x,z,bx,bz,width,layer,flag,osmId] of data.edges||[]){
     const id=String(osmId).replace(/:(forward|reverse)$/,'');
@@ -101,7 +164,10 @@ function roadGeometry(data,height,{shoulder=false}={}){
       b=[x-px,aY+lift,z-pz],
       c=[bx+px,bY+lift,bz+pz],
       d=[bx-px,bY+lift,bz-pz];
-    for(const p of [a,c,b,b,c,d]){
+    // Plovdiv's DSM often rises above a strip interpolated only at its
+    // endpoints. Subdivide only the client mesh; area and OSM XZ are fixed.
+    const draped=drape?drapeRoadFootprint(data,[a,c,d,b].map(p=>[p[0],p[2]]),lift):null;
+    for(const p of draped??[a,c,b,b,c,d]){
       positions.push(...p);
       uvs.push(p[0]/12,p[2]/12); // world-space UV preserves tile continuity
     }
@@ -150,10 +216,11 @@ function makeTile(data){
   group.userData.surfaceHeight=surface.height;
   const terrain=new THREE.Mesh(surface.geo,groundMaterial(activeQuality));
   terrain.receiveShadow=true;group.add(terrain);
-  const shoulders=new THREE.Mesh(roadGeometry(data,surface.height,{shoulder:true}),
+  const drape=activeCity==='plovdiv';
+  const shoulders=new THREE.Mesh(roadGeometry(data,surface.height,{shoulder:true,drape}),
     pavingMaterial(activeQuality));
   shoulders.receiveShadow=true;group.add(shoulders);
-  const road=new THREE.Mesh(roadGeometry(data,surface.height),asphaltMaterial(activeQuality));
+  const road=new THREE.Mesh(roadGeometry(data,surface.height,{drape}),asphaltMaterial(activeQuality));
   road.receiveShadow=true;group.userData.osmRoadSurface=road;group.add(road);
   const paint=roadPaint(data,surface.height);
   if(paint){group.add(paint);group.userData.osmRoadPaint=paint;}
