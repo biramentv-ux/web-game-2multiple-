@@ -148,6 +148,33 @@ export function packExactStaticTriangles(geometry){
  geometry.setIndex(new THREE.BufferAttribute(index,1));
  return geometry;
 }
+// Original compact metal luminaire cap, colocated with the existing bulb.
+// Pole transforms, lamp site IDs and light positions remain exactly the same.
+// Append the cap to the indexed pole geometry so no extra instanced draw,
+// light, shadow map, texture or outside asset is needed.
+export function makeStreetLampPoleGeometry(quality='medium',lowPower=false){
+ const pole=new THREE.CylinderGeometry(.065,.11,1,7);
+ if(lowPower||!['high','ultra'].includes(quality))return pole;
+ const housing=new THREE.CylinderGeometry(.13,.25,.03,7);
+ // The pole is already scaled to its existing approximate site height.
+ // The lower cap edge is above the bulb center; the lower lens stays visible.
+ housing.translate(0,.522,0);
+ const combined=new THREE.BufferGeometry();
+ for(const name of ['position','normal','uv']){
+  const a=pole.attributes[name],b=housing.attributes[name];
+  const array=new Float32Array(a.array.length+b.array.length);
+  array.set(a.array);array.set(b.array,a.array.length);
+  combined.setAttribute(name,new THREE.BufferAttribute(array,a.itemSize));
+ }
+ const index=new Uint16Array(pole.index.count+housing.index.count),offset=pole.attributes.position.count;
+ index.set(pole.index.array);
+ for(let i=0;i<housing.index.count;i++)index[pole.index.count+i]=housing.index.array[i]+offset;
+ combined.setIndex(new THREE.BufferAttribute(index,1));
+ // The instanced mesh uses one material, not CylinderGeometry's face groups.
+ combined.computeBoundingBox();combined.computeBoundingSphere();
+ pole.dispose();housing.dispose();
+ return combined;
+}
 export function generateStreetFeatures(tile,surfaceHeight,{lowPower=false,quality='medium'}={}){
  const group=new THREE.Group(),data=tile?.streetscape;
  const packBuildings=!lowPower&&['high','ultra'].includes(quality);
@@ -359,7 +386,7 @@ export function generateStreetFeatures(tile,surfaceHeight,{lowPower=false,qualit
   }).filter(v=>[v.x,v.z,v.base].every(Number.isFinite));
  if(lampEntries.length){
   const pole=new THREE.InstancedMesh(
-   new THREE.CylinderGeometry(.065,.11,1,7),
+   makeStreetLampPoleGeometry(quality,lowPower),
    new THREE.MeshStandardMaterial({color:0x777e83,metalness:.8,roughness:.48}),
    lampEntries.length);
   const bulbs=new THREE.InstancedMesh(
