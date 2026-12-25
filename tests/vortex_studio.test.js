@@ -8,6 +8,7 @@ const vendor=pathToFileURL(path.resolve(__dirname,'../node_modules/three/build/t
 const source=(name)=>fs.readFileSync(require.resolve('../public/'+name),'utf8');
 const data=(s)=>'data:text/javascript;base64,'+Buffer.from(s).toString('base64');
 const vortexURL=data(source('vortex_gt.js').replace("'/vendor/three.module.js'",JSON.stringify(vendor)));
+const obsidianURL=data(source('obsidian_rs.js').replace("'/vendor/three.module.js'",JSON.stringify(vendor)));
 const mockThree=data(`export * from ${JSON.stringify(vendor)};
 export const renderers=[];
 export class WebGLRenderer{
@@ -36,7 +37,8 @@ const previewURL=data(source('garage_3d_preview.js')
  .replace("'/vendor/three.module.js'",JSON.stringify(mockThree))
  .replace("'/garage_3d.js'",JSON.stringify(nativeURL))
  .replace("'/garage_reflections.js'",JSON.stringify(reflectionURL))
- .replace("'/vortex_gt.js'",JSON.stringify(vortexURL)));
+ .replace("'/vortex_gt.js'",JSON.stringify(vortexURL))
+ .replace("'/obsidian_rs.js'",JSON.stringify(obsidianURL)));
 class Control{
  constructor(value=''){this.value=value;this.events=new Map();this.attrs={};this.hidden=false;this.disabled=false;this.clientWidth=480;this.width=480;this.height=260;}
  addEventListener(name,fn){if(!this.events.has(name))this.events.set(name,[]);this.events.get(name).push(fn);}
@@ -98,11 +100,24 @@ test('studio previews the same first-party Vortex model only by explicit click; 
   lastFrame(200);
   assert.ok(mock.renderers[1].scene.getObjectByName('DYRAK Vortex GT / original cosmetic'));
   viewer.dispose();assert.equal(mock.renderers[1].disposed,true);assert.equal(!!canvas.lost,false);
+  // A second original model shares the canvas, then swaps back to Vortex in-place.
+  visualStyle.value='dyrak-obsidian-rs';visualStyle.fire('change');
+  assert.equal(visualPreviewButton.disabled,false);assert.match(visualPreviewButton.textContent,/OBSIDIAN RS/);
+  assert.equal(mock.renderers.length,2);visualPreviewButton.fire('click');
+  await settle(()=>status.textContent.includes('OBSIDIAN RS · LOW'));lastFrame(300);
+  assert.equal(mock.renderers.length,3);const newScene=mock.renderers[2].scene;
+  const obsidian=newScene.getObjectByName('DYRAK Obsidian RS / original cosmetic');assert.ok(obsidian);
+  assert.ok(Math.abs(new real.Box3().setFromObject(obsidian).min.y-.12)<1e-5);
+  assert.equal(count(obsidian),count((await import(obsidianURL)).createObsidianRS({quality:'ultra',mobile:true})));
+  let obsidianDisposals=0;obsidian.traverse(o=>{if(o.isMesh)o.geometry.addEventListener('dispose',()=>obsidianDisposals++);});
+  visualStyle.value='dyrak-vortex-gt';visualStyle.fire('change');await settle(()=>status.textContent.includes('VORTEX GT · LOW'));
+  assert.equal(mock.renderers.length,3);assert.ok(obsidianDisposals>0);assert.equal(newScene.getObjectByName(obsidian.name),undefined);
+  viewer.dispose();assert.equal(mock.renderers[2].disposed,true);assert.equal(!!canvas.lost,false);
   // Career GLB also reopens on the same studio canvas.
   visualStyle.value='procedural';visualStyle.fire('change');button.fire('click');
   await settle(()=>status.textContent.includes('AERO-R'));
-  assert.equal(mock.renderers.length,3);assert.equal(mock.renderers[2].canvas,canvas);
-  viewer.dispose();assert.equal(mock.renderers[2].disposed,true);assert.equal(!!canvas.lost,false);
+  assert.equal(mock.renderers.length,4);assert.equal(mock.renderers[3].canvas,canvas);
+  viewer.dispose();assert.equal(mock.renderers[3].disposed,true);assert.equal(!!canvas.lost,false);
 
  }finally{Object.assign(global,restore);}
 });
@@ -112,5 +127,6 @@ test('Visual Lab preview control is keyboard-accessible and references the exist
  assert.equal((html.match(/id="garage-3d-canvas"/g)||[]).length,1);
  assert.match(css,/#vortex-studio-preview:focus-visible/);
  assert.match(sw,/'\/vortex_gt\.js'/);
- assert.match(sw,/v0\.51\.1-independent-racing-studio-reopen/);
+ assert.match(sw,/'\/obsidian_rs\.js'/);
+ assert.match(sw,/v0\.52\.0-independent-racing-obsidian-rs/);
 });

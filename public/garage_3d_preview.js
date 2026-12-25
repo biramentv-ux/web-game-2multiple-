@@ -3,15 +3,23 @@ import * as THREE from '/vendor/three.module.js';
 import {loadNativeGarageCar,choose3DQuality} from '/garage_3d.js';
 import {createGarageStudioReflections} from '/garage_reflections.js';
 const isVortex=skin=>skin==='dyrak-vortex-gt';
+const isObsidian=skin=>skin==='dyrak-obsidian-rs';
+const isOriginal=skin=>isVortex(skin)||isObsidian(skin);
+const originalName=skin=>isObsidian(skin)?'Obsidian RS':'Vortex GT';
 // Same original model and detail policy as the race overlay, with independent studio resources.
 export async function loadGarageStudioModel({vehicleId,visualSkin,quality='auto',mobile=false}){
- if(isVortex(visualSkin)){
-  const {createVortexGT,vortexDetail}=await import('/vortex_gt.js');
-  const model=createVortexGT({quality,mobile});
-  const lod=vortexDetail({quality,mobile}).lod;
+ if(isOriginal(visualSkin)){
+  let model,lod;
+  if(isObsidian(visualSkin)){
+   const {createObsidianRS,obsidianDetail}=await import('/obsidian_rs.js');
+   model=createObsidianRS({quality,mobile});lod=obsidianDetail({quality,mobile}).lod;
+  }else{
+   const {createVortexGT,vortexDetail}=await import('/vortex_gt.js');
+   model=createVortexGT({quality,mobile});lod=vortexDetail({quality,mobile}).lod;
+  }
   const bounds=new THREE.Box3().setFromObject(model),center=bounds.getCenter(new THREE.Vector3());
   model.position.set(-center.x,.12-bounds.min.y,-center.z);
-  return {model,description:'3D VORTEX GT · '+lod.toUpperCase()+
+  return {model,description:'3D '+originalName(visualSkin).toUpperCase()+' · '+lod.toUpperCase()+
     ' · локална PBR геометрия · визуален модел · завърти с пръст или мишка'};
  }
  const model=await loadNativeGarageCar(vehicleId,{mobile,quality,
@@ -35,8 +43,11 @@ export function createGarage3DPreview({
  if(!button||!canvas||!stage||!vehicle||!status)return {dispose(){}};
  let renderer,scene,camera,rotor,root,studioEnv,studioSun,studioBack,studioHemi,
   nightMode=false,active=false,frame=0,previousFrame=0,lastX=0,dragging=false,token=0;
- let previewingVortex=isVortex(visualStyle?.value);
- function syncVisualButton(){if(visualPreviewButton)visualPreviewButton.disabled=!isVortex(visualStyle?.value);}
+ let previewingOriginal=isOriginal(visualStyle?.value);
+ function syncVisualButton(){if(visualPreviewButton){
+  visualPreviewButton.disabled=!isOriginal(visualStyle?.value);
+  visualPreviewButton.textContent=isOriginal(visualStyle?.value)?'◈ ПОКАЖИ '+originalName(visualStyle.value).toUpperCase()+' В 3D СТУДИОТО':'◈ ПОКАЖИ ОРИГИНАЛЕН МОДЕЛ В 3D СТУДИОТО';
+ }}
  function setStudioLighting(){
   if(studioSun){studioSun.intensity=nightMode?.30:3.3;
    studioSun.color.setHex(nightMode?0x9cb6e9:0xffffff);}
@@ -122,8 +133,8 @@ export function createGarage3DPreview({
   }catch(error){
    if(now!==token||!active)return;
    cleanupMesh(root);root=null;
-   status.textContent=isVortex(visualStyle?.value)?
-     'Vortex GT не е достъпен в 3D студиото. SVG на базовия автомобил остава активно.':
+   status.textContent=isOriginal(visualStyle?.value)?
+     originalName(visualStyle.value)+' не е достъпен в 3D студиото. SVG на базовия автомобил остава активно.':
      '3D прегледът не е достъпен. SVG изображението остава активно.';
    console.warn('DYRAK 3D garage preview fallback',String(error?.message||error));
   }
@@ -164,20 +175,20 @@ export function createGarage3DPreview({
  button.addEventListener('click',open);
  // Selecting a cosmetic model never opens a context by itself.
  visualStyle?.addEventListener('change',()=>{
-  const wasVortex=previewingVortex;previewingVortex=isVortex(visualStyle.value);
+  const wasOriginal=previewingOriginal;previewingOriginal=isOriginal(visualStyle.value);
   syncVisualButton();
-  if(active&&(wasVortex||previewingVortex))void refresh();
+  if(active&&(wasOriginal||previewingOriginal))void refresh();
  });
  syncVisualButton();
  // This explicit action reuses the existing studio and does not change the racing selection.
  visualPreviewButton?.addEventListener('click',()=>{
-  if(!isVortex(visualStyle?.value))return;
+  if(!isOriginal(visualStyle?.value))return;
   if(!active)open();
   if(active){stage.scrollIntoView?.({block:'center',behavior:'auto'});canvas.focus?.({preventScroll:true});}
  });
 
  nightButton?.addEventListener('click',()=>{nightMode=!nightMode;setStudioLighting();});
- vehicle.addEventListener('change',()=>{if(active&&!isVortex(visualStyle?.value))void refresh();});
+ vehicle.addEventListener('change',()=>{if(active&&!isOriginal(visualStyle?.value))void refresh();});
  graphics?.addEventListener('change',()=>{if(active)void refresh();});
  canvas.addEventListener('pointerdown',pointerStart);
  canvas.addEventListener('pointermove',pointerMove);
