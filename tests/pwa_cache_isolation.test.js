@@ -35,10 +35,11 @@ test('standalone shell activation expires old app caches without touching other 
   const h=harness();
   await h.fire('install');
   assert.ok(h.installed.includes('/game.js'));
+  assert.ok(h.installed.includes('/vortex_gt.js'));
   assert.ok(!h.installed.some(p=>/gta-collection|gta-arcade/.test(p)));
   await h.fire('activate');
   assert.deepEqual(h.deleted,[h.old]);
-  assert.match(h.opened[0],/independent-racing-garage-focus$/);
+  assert.match(h.opened[0],/independent-racing-vortex-gt$/);
 });
 test('offline requests can only use current shell cache; removed content and cross-scope requests never leak',async()=>{
   const h=harness('https://example.test/racing/');

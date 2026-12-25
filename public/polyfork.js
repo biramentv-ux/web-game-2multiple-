@@ -13,6 +13,7 @@ export const SKINS = Object.freeze([
   Object.freeze({id:'dyrak-street-fox-3d',name:'DYRAK Street Fox 3D · Original',source:'dyrak3d',vehicle:'street-fox'}),
   Object.freeze({id:'dyrak-iron-v8-3d',name:'DYRAK Iron V8 3D · Original',source:'dyrak3d',vehicle:'iron-v8'}),
   Object.freeze({id:'dyrak-aero-r-3d',name:'DYRAK Aero R 3D · Original',source:'dyrak3d',vehicle:'aero-r'}),
+  Object.freeze({id:'dyrak-vortex-gt',name:'DYRAK Vortex GT · Original',asset:null,source:'dyrak-procedural'}),
   Object.freeze({id:'hatchback-80s-e95554',name:'RETRO HATCHBACK',asset:'hatchback-80s-e95554'}),
   Object.freeze({id:'muscle-car-60s-524d46',name:'RETRO MUSCLE',asset:'muscle-car-60s-524d46'}),
   Object.freeze({id:'boxy-sedan-70s-7d55f7',name:'RETRO SEDAN',asset:'boxy-sedan-70s-7d55f7'}),
@@ -91,6 +92,12 @@ function normalizeMesh(scene,triangleLimit=MAX_TRIANGLES){
 }
 async function loadAsset(id){
   const skin=BY_ID.get(id);
+  if(skin?.source==='dyrak-procedural'){
+    const {createVortexGT,vortexDetail}=await import('/vortex_gt.js');
+    const quality=typeof document!=='undefined'?document.querySelector('#graphics')?.value:'auto';
+    const mobile=typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches;
+    return normalizeMesh(createVortexGT({quality,mobile}),vortexDetail({quality,mobile}).maxTriangles);
+  }
   if(skin?.source==='dyrak3d'){
     const {loadNativeGarageCar}=await import('/garage_3d.js');
     const quality=typeof document!=='undefined'?document.querySelector('#graphics')?.value:'auto';
@@ -121,6 +128,12 @@ async function loadAsset(id){
 }
 export function createPolyforkSkins(onStatus=()=>{}){
   let selected='procedural',template=null,pending=0;
+  function disposeProcedural(group){
+    if(!group?.getObjectByName('DYRAK Vortex GT / original cosmetic'))return;
+    const geometries=new Set(),materials=new Set();
+    group.traverse(o=>{if(o.isMesh){geometries.add(o.geometry);materials.add(o.material);}});
+    geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());
+  }
   const attached=new Set();
   function detach(node){
     if(!node)return;
@@ -136,21 +149,25 @@ export function createPolyforkSkins(onStatus=()=>{}){
     pending++;
     const token=pending;
     for(const node of [...attached])detach(node);
-    template=null;
+    disposeProcedural(template);template=null;
     if(value==='procedural'){
       onStatus('Оригинален DYRAK автомобил · без външни файлове.');
       return;
     }
-    onStatus(BY_ID.get(value)?.source==='dyrak3d'?
+    onStatus(BY_ID.get(value)?.source==='dyrak-procedural'?
+      'Генериране на оригиналния Vortex GT · локална геометрия…':
+      BY_ID.get(value)?.source==='dyrak3d'?
       'Проверка на оригинален DYRAK 3D GLB и SHA-256…':
       BY_ID.get(value)?.source==='khronos'?
       'Проверка на Khronos CarConcept · около 10 MB, CC BY 4.0…':
       'Зареждане на външен 3D модел…');
     try {
       const loaded=await loadAsset(value);
-      if(token!==pending)return;
+      if(token!==pending){disposeProcedural(loaded);return;}
       template=loaded;
-      onStatus(BY_ID.get(value)?.source==='dyrak3d'?
+      onStatus(BY_ID.get(value)?.source==='dyrak-procedural'?
+        'Vortex GT · оригинален локален 3D автомобил, само визуален стил.':
+        BY_ID.get(value)?.source==='dyrak3d'?
         'Оригинален DYRAK 3D модел · локален GLB, SHA-256 проверен.':
         BY_ID.get(value)?.source==='khronos'?
         'CarConcept активен · © 2024 Darmstadt Graphics Group / Eric Chadwick · CC BY 4.0. Логата са марки на Khronos.':
@@ -167,7 +184,7 @@ export function createPolyforkSkins(onStatus=()=>{}){
     if(node.userData.polyforkSelection===selected)return;
     detach(node);
     const overlay=template.clone(true); // only one local driver needs this skin
-    if(BY_ID.get(selected)?.source==='dyrak3d'){
+    if(['dyrak3d','dyrak-procedural'].includes(BY_ID.get(selected)?.source)){
       overlay.userData.dyrakWheelGroups=['WheelLeftFront','WheelRightFront','WheelLeftRear','WheelRightRear']
         .map(name=>overlay.getObjectByName(name)).filter(Boolean);
     }
