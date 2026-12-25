@@ -133,7 +133,7 @@ This optional visual-only integration adds three curated free low-poly GLB skins
 
 The loader uses the already installed Three.js 0.180.0; GLB files are never committed. An explicit allowlist, 3 MiB GLB limit, external-URI rejection, 25k triangle cap, timeout and procedural fallback are implemented. The main gameplay is fully operational without external CDN access. Please review [the source, licensing and release limitations in Bulgarian](docs/POLYFORK_INTEGRATION_BG.md).
 
-**Repository integration:** the original Racing preview and the legacy GTA Collection are preserved as separate components of the same repository. The active root server is Racing; the legacy browser-game prototype does not run as part of that service. See the [repository overview](README.md).
+**Repository integration:** the maintained root application is the standalone Dyrak Racing game. Its browser, native and server packages share one independent racing identity. See the [repository overview](README.md).
 
 ## Optional AI coding-agent regression checks (Tracely)
 

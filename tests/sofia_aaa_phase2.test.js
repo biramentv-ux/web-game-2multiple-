@@ -104,7 +104,7 @@ test('tagged roof 3D geometry, facade trim and lamp lighting are separate visual
  high.traverse(x=>{x.geometry?.dispose();x.material?.dispose();});
  low.traverse(x=>{x.geometry?.dispose();x.material?.dispose();});
 });
-test('original engine and controls stay untouched; no external GTA/Rockstar assets or street inventions',()=>{
+test('original engine and controls stay untouched; no external game assets or street inventions',()=>{
  const shape=source('sofia_roof_shapes.js');
  const materials=source('sofia_materials.js');
  const light=source('sofia_lighting.js');

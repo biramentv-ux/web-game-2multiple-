@@ -180,7 +180,7 @@ test('runtime and PWA include new original modules, preserve network ownership a
  assert.match(atmosphere,/syncCamera/);
  assert.match(game,/atmosphereFx\?\.syncCamera\(camera\)/);
  assert.match(game,/mobile:isTouch/);
- assert.match(sw,/v0\.33\.0-celestial-road-fxaa|v0\.34\.0-four-tier-cinematic/);
+ assert.match(sw,/v0\.33\.0-celestial-road-fxaa|v0\.34\.0-four-tier-cinematic|v0\.35\.0-independent-racing/);
  assert.match(sw,/\/celestial_sky\.js/);
  assert.match(sw,/\/road_microdetail\.js/);
  assert.match(material,/normalMap:micro\?\.normal/);

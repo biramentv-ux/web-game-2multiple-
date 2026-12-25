@@ -1,6 +1,6 @@
 # Dyrak Racing · Graphics 4–6: staged rendering integration
 
-**Дата:** 2026-12-04. **Режим:** защитена графична еволюция върху Three.js/WebGL 2, със запазени Low/mobile fallback, оригинални 3D активи и авторитетна мултиплейър физика. Това е инженерно интегрирана основа за етапите, **не** доказан AAA/GTA 6 фотореализъм.
+**Дата:** 2026-12-04. **Режим:** защитена графична еволюция върху Three.js/WebGL 2, със запазени Low/mobile fallback, оригинални 3D активи и авторитетна мултиплейър физика. Това е инженерно интегрирана основа за етапите, **не** доказан AAA фотореализъм.
 
 ## Етапи и проверими граници
 
@@ -35,6 +35,6 @@
 2. `node --test tests/graphics4to6_stage.test.js tests/graphics_meshopt_stage.test.js` за новите LOD, памет counters, 6 Meshopt checksum/decode, влаго-съзависими частици и WebGPU rollback.
 3. Реален Chrome WebGL High/Ultra гараж с Meshopt, съпоставен със стандартен source GLB, както и Low fallback; проверка, че няма blank frames/black car.
 4. Проверка на Google/GitHub Pages за exact `main` SHA, заредени Meshopt модули, 6 compressed SHA matches и работещ PWA cache.
-5. **Няма 30-минутни физически тестове на десет телефона, нито научно измерен GPU VRAM тайминг.** Не се твърди рендер паритет с GTA 6, непроверени CSM/GTAO/SSR/TAA/WebGPU продукции или реални KTX2.
+5. **Няма 30-минутни физически тестове на десет телефона, нито научно измерен GPU VRAM тайминг.** Не се твърди пълен AAA рендер паритет, непроверени CSM/GTAO/SSR/TAA/WebGPU продукции или реални KTX2.
 
 Най-важният следващ приемателен тест за тежките стадии е изолирана WebGL GPU QA матрица (RTX 3090, среден NVIDIA/AMD/Intel, Android Adreno/Mali и реален iOS Safari), измерване на GPU време, FPS P95, температура, frame pacing и памет; след това по един нов активиран shader pass с rollback.

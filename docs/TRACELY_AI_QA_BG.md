@@ -17,7 +17,7 @@ Tracely е **trace-native CI/CD, наблюдение и тестове на AI 
 
 `.github/workflows/tracely-agent-gate.yml` е **opt-in** workflow, който:
 
-1. Стартира само от ръчен workflow dispatch или PR към `feature/dyrak-racing-polyfork-preview`. Не засяга новия GTA Collection `main`.
+1. Стартира само от ръчен workflow dispatch или PR към `feature/dyrak-racing-polyfork-preview`. Не засяга тогавашния `main`.
 2. Е **изключен по подразбиране**, защото `vars.TRACELY_AGENT_GATE_ENABLED` липсва. Не създава „фалшиво зелен“ AI тест без endpoint.
 3. При включване изисква **HTTPS Tracely URL**, ingest key и точния регистриран агент. Ако нещо липсва, **FAIL**, не `PASS`.
 4. Не дава secrets на външни fork PR-ове. Използва минималните GitHub права, необходими за commit status и PR коментар.

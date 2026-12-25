@@ -4,11 +4,11 @@
 
 ## Важно за текущия GitHub проект
 
-Към проверката `biramentv-ux/web-game-2multiple-` на `main` вече съдържа различна GTA Collection структура (главен SHA `c5d4b2d47de89809cd268db9a9a7b288fe348f93`), **без** стария `server.js`, `public/game.js` и Dyrak Racing. За да не изтрием новата работа на собственика:
+Към проверката `biramentv-ux/web-game-2multiple-` на `main` вече съдържа различна историческа структура на проекта (главен SHA `c5d4b2d47de89809cd268db9a9a7b288fe348f93`), **без** стария `server.js`, `public/game.js` и Dyrak Racing. За да не изтрием новата работа на собственика:
 
 - Използваме отделен клон `feature/dyrak-racing-polyfork-preview`, базиран на последния потвърден Dyrak Racing commit `3a90c91a53b254773129f03be135e6f166b7c0f0`.
 - **НЕ** правим автоматичен merge към новия `main` и не подменяме live Render услугата, която е конфигурирана да следи `main`.
-- Новият build може да се пусне в **отделна preview услуга** чрез този клон. Постоянното обединяване на GTA Collection и Dyrak Racing изисква изрично проектно решение и отделни entrypoints/routes.
+- Новият build може да се пусне в **отделна preview услуга** чрез този клон. Това е исторически запис за тогавашната изолирана интеграция; текущият поддържан корен е самостоятелният Dyrak Racing.
 
 ## Кое от Polyfork е полезно
 

@@ -28,7 +28,7 @@ test('ultra is opt-in and invalid quality settings downgrade safely',async()=>{
  assert.equal(qualityParameters('auto',{mobile:false,dpr:1,memory:16}).quality,'high');
  assert.equal(qualityParameters('medium',{mobile:false,dpr:1.75}).shadows,false);
 });
-test('no proprietary GTA textures or invented roads, same World UV and verified OSM lamp source',()=>{
+test('no proprietary game textures or invented roads, same World UV and verified OSM lamp source',()=>{
  const root=path.join(__dirname,'..');
  const materials=fs.readFileSync(path.join(root,'public','sofia_materials.js'),'utf8');
  const streets=fs.readFileSync(path.join(root,'public','sofia_streetscape.js'),'utf8');

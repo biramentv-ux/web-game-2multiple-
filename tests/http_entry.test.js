@@ -16,7 +16,12 @@ test('default entry exports the same HTTP server used for browser bootstrap and 
   try {
     const home = await fetch(origin + '/');
     assert.equal(home.status, 200);
-    assert.match(await home.text(), /src="\/game\.js(?:\?v=[^"]+)?"/);
+    const homeHtml=await home.text();
+    assert.doesNotMatch(homeHtml,/gta-collection|gta-arcade-engine/);
+    for (const resource of ['gta-collection.html','gta-collection.css','gta-collection.mjs','gta-arcade-engine.mjs']) {
+      assert.equal((await fetch(origin+'/'+resource)).status,404,resource);
+    }
+    assert.match(homeHtml, /src="\/game\.js(?:\?v=[^"]+)?"/);
     const health = await fetch(origin + '/api/health');
     assert.equal(health.status, 200);
     const state=await health.json();
