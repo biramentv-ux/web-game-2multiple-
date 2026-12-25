@@ -550,6 +550,30 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--cyan);outline-o
 @media(prefers-reduced-motion:reduce){.lobby-card,.map-card,.primary:not(:disabled):hover,.secondary:hover,
   .toast,.net-dot,.keyboard-card,.hud-top>div,.speed-ring strong{animation:none;transition:none}}
 
+/* Garage preview interaction: distinguish active state without color alone;
+ * a two-tone focus ring stays visible against dark controls and bright car paint.
+ * Presentation only: keep the original controls, hit areas and canvas sizing. */
+#garage-3d-toggle[aria-pressed="true"],#garage-light-mode[aria-pressed="true"]{
+ background-color:#20394d;color:#fff4bd;border-color:#ffc44d;
+ text-decoration:underline;text-underline-offset:.2em;text-decoration-thickness:2px
+}
+#garage-3d-toggle:focus-visible,#garage-light-mode:focus-visible,
+#vehicle:focus-visible,#vector-badge:focus-visible,#polyfork-skin:focus-visible{
+ outline:3px solid #fff4bd;outline-offset:3px;box-shadow:0 0 0 3px #081521
+}
+.garage-3d-stage:focus-within{
+ outline:3px solid #fff4bd;outline-offset:2px;box-shadow:0 0 0 2px #081521
+}
+#garage-3d-status{color:#e1edf4}
+@media (forced-colors:active){
+ #garage-3d-toggle[aria-pressed="true"],#garage-light-mode[aria-pressed="true"]{
+  border-color:Highlight;text-decoration:underline
+ }
+ #garage-3d-toggle:focus-visible,#garage-light-mode:focus-visible,
+ #vehicle:focus-visible,#vector-badge:focus-visible,#polyfork-skin:focus-visible,
+ .garage-3d-stage:focus-within{outline-color:Highlight;box-shadow:none}
+}
+
 /* HUD legibility over a bright scene: presentation only, all screen sizes.
  * No sizing, position, display, z-index, pointer-events or input changes. */
 .hud-top>div,.hud-left .hud-player,.hud-room,.heat-line,.speed-ring,
