@@ -6,15 +6,15 @@ import * as THREE from '/vendor/three.module.js';
 import {sharedRoadMicroTextures} from '/road_microdetail.js';
 
 const cache=new Map();
+// Grass pixels depend only on size, not anisotropy or the quality name.
+// Keep the immutable canvas once per size; each quality still gets its own texture.
+const grassCanvases=new Map();
 function makeRng(seed){
  let x=seed>>>0;
  return ()=>{x=(Math.imul(x,1664525)+1013904223)>>>0;return x/4294967296;};
 }
 function clamp(v){return Math.max(0,Math.min(255,Math.round(v)));}
-function createTexture(type,quality){
- const low=quality==='low';
- const size=low?128:type==='grass'?256:
-   quality==='ultra'?1024:quality==='high'?512:256;
+function createTextureCanvas(type,size,low){
  const canvas=document.createElement('canvas');
  canvas.width=canvas.height=size;
  const ctx=canvas.getContext('2d',{alpha:false});
@@ -25,15 +25,23 @@ function createTexture(type,quality){
  ctx.fillRect(0,0,size,size);
  // Base grain uses deterministic one-pixel aggregate and subtle large stains.
  const noise=ctx.createImageData(size,size);
- for(let y=0;y<size;y++)for(let x=0;x<size;x++){
-  const i=(y*size+x)*4;
-  const patch=Math.sin(x/17+y/23)*4 + Math.sin(x/43-y/37)*7;
-  const raw=(rng()-.5)*(type==='asphalt'?33:42)+patch;
-  const mark=type==='grass' ? (Math.sin(x*.15)*Math.cos(y*.11)*10):0;
-  noise.data[i]=clamp(ground[0]+raw+mark);
-  noise.data[i+1]=clamp(ground[1]+raw*.91+mark*.8);
-  noise.data[i+2]=clamp(ground[2]+raw*.8);
-  noise.data[i+3]=255;
+ // Keep the original operation order; only repeated coordinates/trig are hoisted.
+ const xs=new Float64Array(size),xl=new Float64Array(size);
+ const grass=type==='grass',amplitude=type==='asphalt'?33:42;
+ const gx=grass?new Float64Array(size):null;
+ for(let x=0;x<size;x++){xs[x]=x/17;xl[x]=x/43;if(grass)gx[x]=Math.sin(x*.15);}
+ for(let y=0;y<size;y++){
+  const ys=y/23,yl=y/37,gy=grass?Math.cos(y*.11):0;
+  for(let x=0;x<size;x++){
+   const i=(y*size+x)*4;
+   const patch=Math.sin(xs[x]+ys)*4 + Math.sin(xl[x]-yl)*7;
+   const raw=(rng()-.5)*amplitude+patch;
+   const mark=grass ? (gx[x]*gy*10):0;
+   noise.data[i]=clamp(ground[0]+raw+mark);
+   noise.data[i+1]=clamp(ground[1]+raw*.91+mark*.8);
+   noise.data[i+2]=clamp(ground[2]+raw*.8);
+   noise.data[i+3]=255;
+  }
  }
  ctx.putImageData(noise,0,0);
  if(type==='asphalt'){
@@ -58,6 +66,18 @@ function createTexture(type,quality){
    ctx.fillStyle=rng()>.55?'rgba(152,145,86,.18)':'rgba(24,62,28,.26)';
    ctx.fillRect(x,y,1+rng()*5,1+rng()*3);
   }
+ }
+ return canvas;
+}
+function createTexture(type,quality){
+ const low=quality==='low';
+ const size=low?128:type==='grass'?256:
+   quality==='ultra'?1024:quality==='high'?512:256;
+ let canvas=type==='grass'?grassCanvases.get(size):null;
+ if(!canvas){
+  canvas=createTextureCanvas(type,size,low);
+  if(!canvas)return null;
+  if(type==='grass')grassCanvases.set(size,canvas);
  }
  const tex=new THREE.CanvasTexture(canvas);
  tex.colorSpace=THREE.SRGBColorSpace;
