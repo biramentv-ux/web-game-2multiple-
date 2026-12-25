@@ -105,6 +105,23 @@ export function makeIndexedTreeCanopy(){
  }
  return packedCanopyTemplate.clone();
 }
+// Original root-flared bark silhouette on the existing mapped trunk only.
+// High/Ultra reuse the same single instanced draw; mobile and lower tiers
+// retain the bit-identical cylinder. Local Y stays within the old envelope.
+export function makeTreeTrunk(quality='medium',lowPower=false){
+ if(lowPower||!['high','ultra'].includes(quality))return new THREE.CylinderGeometry(.13,.21,1,6);
+ const profile=[[0,-.5],[.29,-.5],[.205,-.39],[.178,-.16],[.15,.22],[.13,.5],[0,.5]];
+ const geometry=new THREE.LatheGeometry(profile.map(([r,y])=>new THREE.Vector2(r,y)),6);
+ const pos=geometry.getAttribute('position'),colors=new Float32Array(pos.count*3);
+ for(let i=0;i<pos.count;i++){
+  const x=pos.getX(i),z=pos.getZ(i),y=pos.getY(i);
+  const angle=Math.atan2(z,x),tone=.89+.065*Math.cos(angle*3)+.025*Math.cos(y*11);
+  colors.set([tone,tone*.98,tone*.94],i*3);
+ }
+ geometry.setAttribute('color',new THREE.BufferAttribute(colors,3));
+ geometry.computeBoundingBox();geometry.computeBoundingSphere();
+ return geometry;
+}
 // Compact only complete, bit-identical Float32 tuples of static visual
 // triangles, AFTER the existing attributes (including any normals and UVs)
 // have been produced. No positional tolerance or triangle reordering.
@@ -346,12 +363,12 @@ export function generateStreetFeatures(tile,surfaceHeight,{lowPower=false,qualit
  if(treeEntries.length){
   const detailCanopy=!lowPower&&['high','ultra'].includes(quality);
   const canopyGeometry=detailCanopy?makeIndexedTreeCanopy():makeTreeCanopy(quality,lowPower);
-  const woodGeometry=new THREE.CylinderGeometry(.13,.21,1,6);
+  const woodGeometry=makeTreeTrunk(quality,lowPower);
   const leafMaterial=new THREE.MeshStandardMaterial({
    color:0xffffff,roughness:.96,vertexColors:detailCanopy,
    flatShading:!detailCanopy&&quality!=='ultra',side:THREE.FrontSide
   });
-  const woodMaterial=new THREE.MeshStandardMaterial({color:0x5c4a3b,roughness:1});
+  const woodMaterial=new THREE.MeshStandardMaterial({color:0x5c4a3b,roughness:1,vertexColors:detailCanopy});
   const crown=new THREE.InstancedMesh(canopyGeometry,leafMaterial,treeEntries.length);
   const wood=new THREE.InstancedMesh(woodGeometry,woodMaterial,treeEntries.length);
   crown.name='OSM-mapped tree crowns / visual approximations';
