@@ -61,3 +61,19 @@ test('facade texture reuse preserves tier budget, color spaces and low fallback'
  const regenerated=(await load('\n// fresh instance')).facadeMaterial('high');
  for(const name of ['map','normalMap','roughnessMap'])assert.equal(digest(high[name]),digest(regenerated[name]));
 });
+
+test('High/Ultra facade raster preserves every original RGBA byte after CPU optimization',async()=>{
+ const m=await load('\n// exact previous main');
+ const expected={
+  map:'b10b44493b695b9a3b9cd7f770e76d4ea277c65cbe5e062a2a0496ce0f717808',
+  normalMap:'d449409444803404e3de1d0b34df6c45a80fad17bc9bfabb50750eeb564d49ff',
+  roughnessMap:'503cc26dd0ba0510bf81b62492c0eaaed8681daaac16242effd900f9b0f5941c'
+ };
+ // Exact prior main 5d2cb439be24272c60ae0d1a34437db0d388a9ab,
+ // measured using real THREE.DataTexture arrays before changing the raster.
+ for(const quality of ['high','ultra']){
+  const material=m.facadeMaterial(quality);
+  for(const name of Object.keys(expected))assert.equal(digest(material[name]),expected[name],quality+' '+name);
+ }
+ assert.equal(m.facadeTextureCacheSize(),1);
+});
