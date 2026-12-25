@@ -229,11 +229,40 @@ test('runtime and PWA include new original modules, preserve network ownership a
  assert.match(atmosphere,/syncCamera/);
  assert.match(game,/atmosphereFx\?\.syncCamera\(camera\)/);
  assert.match(game,/mobile:isTouch/);
- assert.match(sw,/v0\.33\.0-celestial-road-fxaa|v0\.34\.0-four-tier-cinematic|v0\.35\.0-independent-racing|v0\.36\.0-independent-racing-asphalt|v0\.40\.0-independent-racing-plovdiv-road-drape|v0\.41\.0-independent-racing-adaptive-detail|v0\.43\.0-independent-racing-indexed-buildings/);
+ assert.match(sw,/v0\.33\.0-celestial-road-fxaa|v0\.34\.0-four-tier-cinematic|v0\.35\.0-independent-racing|v0\.36\.0-independent-racing-asphalt|v0\.40\.0-independent-racing-plovdiv-road-drape|v0\.41\.0-independent-racing-adaptive-detail|v0\.44\.0-independent-racing-asphalt-grid/);
  assert.match(sw,/\/celestial_sky\.js/);
  assert.match(sw,/\/road_microdetail\.js/);
  assert.match(material,/normalMap:micro\?\.normal/);
  assert.match(postfx,/edgeSmoothingPolicy/);
  assert.doesNotMatch(await read('celestial_sky.js'),/fetch\(|https?:\/\//);
  assert.doesNotMatch(await read('road_microdetail.js'),/fetch\(|https?:\/\//);
+});
+
+test('asphalt grid acceleration preserves every source pixel on both desktop tiers',async()=>{
+ const {createHash}=require('node:crypto');
+ const {sharedRoadMicroTextures,roadMicroCacheStats}=await browserModule('road_microdetail.js');
+ // SHA256 of full RGBA source bytes from main 471bbde1, before the grid path.
+ const expected={
+  high:{albedo:'0f348d08e838e176819ff29c0825845da83440d50ffa76e1ff2df528ee34d378',
+   normal:'00f8271590992892720c3867aaae5d01d11f48f495ff4a1af11b124cf3c96498',
+   roughness:'9d6dc5ec51dfc48cbc49a3993041745936b646d0b9fe7d42c3bea43fa5746d4a'},
+  ultra:{albedo:'a5af018f31ce27e1924172d58c30d6e4f7bed3e648a00e52fd9e14b6df5a9cfa',
+   normal:'22a43702f49c48ec596145037208cd361ce06fc82120a529f7137e25096cdf86',
+   roughness:'b51b510f582a13bae5e243c58a15d2254e611c25da92c8aa853726b31c1a64a2'}
+ };
+ for(const quality of ['high','ultra']){
+  const maps=sharedRoadMicroTextures({quality}),size=quality==='ultra'?1024:512;
+  for(const name of Object.keys(expected[quality])){
+   const texture=maps[name];
+   assert.equal(texture.image.data.byteLength,size*size*4);
+   assert.equal(createHash('sha256').update(texture.image.data).digest('hex'),expected[quality][name]);
+   assert.equal(texture.wrapS,THREE.RepeatWrapping);
+   assert.equal(texture.wrapT,THREE.RepeatWrapping);
+   assert.equal(texture.generateMipmaps,true);
+   assert.equal(texture.anisotropy,quality==='ultra'?8:4);
+  }
+  assert.equal(sharedRoadMicroTextures({quality}),maps);
+  assert.equal(sharedRoadMicroTextures({quality,mobile:true}),null);
+ }
+ assert.equal(roadMicroCacheStats().rawBytes,15*1024*1024);
 });

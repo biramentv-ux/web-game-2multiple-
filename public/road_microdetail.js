@@ -43,7 +43,7 @@ function lattice(period,seed){
   state=(Math.imul(state,1664525)+1013904223)>>>0;
   values[i]=(state>>>8)/16777215*2-1;
  }
- return (u,v)=>{
+ const sample=(u,v)=>{
   const x=u*period,y=v*period;
   const ix=Math.floor(x),iy=Math.floor(y),fx=x-ix,fy=y-iy;
   const a=fx*fx*(3-2*fx),b=fy*fy*(3-2*fy);
@@ -53,27 +53,61 @@ function lattice(period,seed){
    n01=values[y1*period+x0],n11=values[y1*period+x1];
   return (n00+(n10-n00)*a)*(1-b)+(n01+(n11-n01)*a)*b;
  };
+ // Raster texel centres repeat the same axis calculation on every row/column.
+ // Cache the exact horizontal interpolation for each lattice row at the
+ // target resolution. Float64 preserves the original arithmetic, not a
+ // quantized intermediate; vertical interpolation uses the same expression.
+ sample.grid=size=>{
+  const lo=new Uint16Array(size),hi=new Uint16Array(size),weight=new Float64Array(size);
+  const row0=new Uint32Array(size),row1=new Uint32Array(size);
+  for(let i=0;i<size;i++){
+   const x=(i+.5)/size*period,ix=Math.floor(x),f=x-ix;
+   lo[i]=((ix%period)+period)%period;hi[i]=(lo[i]+1)%period;
+   weight[i]=f*f*(3-2*f);row0[i]=lo[i]*size;row1[i]=hi[i]*size;
+  }
+  const horizontal=new Float64Array(period*size);
+  for(let y=0;y<period;y++)for(let x=0;x<size;x++){
+   const n0=values[y*period+lo[x]],n1=values[y*period+hi[x]];
+   horizontal[y*size+x]=n0+(n1-n0)*weight[x];
+  }
+  return (x,y)=>{
+   const b=weight[y];
+   return horizontal[row0[y]+x]*(1-b)+horizontal[row1[y]+x]*b;
+  };
+ };
+ return sample;
 }
 let fields;
-export function sampleRoadSurface(u,v){
+function surfaceFields(){
  // Keep the entire extra CPU-side generator lazy for Low/medium/touch.
  if(!fields)fields=[lattice(4,0xA72D4931),lattice(16,0x1149B6F3),
   lattice(64,0xB7D51CE9),lattice(256,0x9E3779B9)];
- const [patch,wear,chips,grains]=fields;
- const broad=patch(u,v),aged=wear(u,v),chip=chips(u,v),grain=grains(u,v);
+ return fields;
+}
+function combineSurface(broad,aged,chip,grain){
  // Restrained irregular aggregate, rather than sinusoidal stripes or
  // simulated OSM potholes/cracks. Dark binder and pale stones share relief.
  const aggregate=chip*.42+grain*.58;
  const shade=broad*5+aged*7+aggregate*13;
  return {shade,height:aged*7+aggregate*29,roughness:232+aged*4+aggregate*11};
 }
+export function sampleRoadSurface(u,v){
+ const [patch,wear,chips,grains]=surfaceFields();
+ return combineSurface(patch(u,v),wear(u,v),chips(u,v),grains(u,v));
+}
 function raster(size,quality){
+ // The extra temporary grid is worthwhile only for the largest raster.
+ let sampleAt=(x,y)=>sampleRoadSurface((x+.5)/size,(y+.5)/size);
+ if(quality==='ultra'){
+  const [patch,wear,chips,grains]=surfaceFields().map(field=>field.grid(size));
+  sampleAt=(x,y)=>combineSurface(patch(x,y),wear(x,y),chips(x,y),grains(x,y));
+ }
  const heights=new Float32Array(size*size);
  const albedoData=new Uint8Array(size*size*4),normalData=new Uint8Array(size*size*4),
   roughnessData=new Uint8Array(size*size*4);
  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
   const k=y*size+x,i=k*4;
-  const sample=sampleRoadSurface((x+.5)/size,(y+.5)/size);
+  const sample=sampleAt(x,y);
   heights[k]=sample.height;
   albedoData[i]=clamp(Math.round(58+sample.shade),0,255);
   albedoData[i+1]=clamp(Math.round(61+sample.shade*.91),0,255);
