@@ -119,6 +119,10 @@ test('Pages export rebases JS imports, HTML links, PWA shell, source-pinned GLB 
     /from '\/web-game-2multiple-\/garage_3d\.js'/);
   assert.match(await fs.readFile(path.join(out,'garage_3d_preview.js'),'utf8'),
     /from '\/web-game-2multiple-\/garage_reflections\.js'/);
+  assert.match(await fs.readFile(path.join(out,'garage_3d_preview.js'),'utf8'),
+    /import\('\/web-game-2multiple-\/vortex_gt\.js'\)/);
+  assert.match(await fs.readFile(path.join(out,'vortex_gt.js'),'utf8'),
+    /from '\/web-game-2multiple-\/vendor\/three\.module\.js'/);
   assert.match(await fs.readFile(path.join(out,'garage_reflections.js'),'utf8'),
     /SpotLight/);
   assert.match(await fs.readFile(path.join(out,'garage_reflections.js'),'utf8'),
