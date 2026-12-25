@@ -11,12 +11,12 @@ const vortexURL=data(source('vortex_gt.js').replace("'/vendor/three.module.js'",
 const mockThree=data(`export * from ${JSON.stringify(vendor)};
 export const renderers=[];
 export class WebGLRenderer{
- constructor({canvas}){this.canvas=canvas;renderers.push(this);}
+ constructor({canvas}){if(canvas.lost)throw Error('WebGL context lost on reused canvas');this.canvas=canvas;renderers.push(this);}
  setPixelRatio(n){this.ratio=n;}
  getPixelRatio(){return this.ratio;}
  setSize(w,h){this.canvas.width=w*this.ratio;this.canvas.height=h*this.ratio;}
  render(scene,camera){this.scene=scene;this.camera=camera;}
- dispose(){this.disposed=true;} forceContextLoss(){this.lost=true;}
+ dispose(){this.disposed=true;} forceContextLoss(){this.lost=true;this.canvas.lost=true;}
 }`);
 const nativeURL=data(`import * as THREE from ${JSON.stringify(vendor)};
 export const calls=[];
@@ -90,6 +90,20 @@ test('studio previews the same first-party Vortex model only by explicit click; 
   assert.ok(scene.getObjectByName('DYRAK Vortex GT / original cosmetic'));assert.equal(scene.getObjectByName('Native aero-r'),undefined);
   viewer.dispose();assert.equal(stage.hidden,true);assert.equal(button.attrs['aria-pressed'],'false');assert.equal(mock.renderers[0].disposed,true);
   assert.equal(reflections.studios[0].disposed,true);assert.equal(scene.getObjectByName('DYRAK Vortex GT / original cosmetic'),undefined);
+  // Physical RTX QA reproduced a lost context on reopen after forceContextLoss().
+  // A second renderer must be able to reuse the canvas after resource cleanup.
+  assert.equal(!!canvas.lost,false);
+  visualPreviewButton.fire('click');await settle(()=>status.textContent.includes('VORTEX GT · LOW'));
+  assert.equal(mock.renderers.length,2);assert.equal(stage.hidden,false);assert.equal(mock.renderers[1].canvas,canvas);
+  lastFrame(200);
+  assert.ok(mock.renderers[1].scene.getObjectByName('DYRAK Vortex GT / original cosmetic'));
+  viewer.dispose();assert.equal(mock.renderers[1].disposed,true);assert.equal(!!canvas.lost,false);
+  // Career GLB also reopens on the same studio canvas.
+  visualStyle.value='procedural';visualStyle.fire('change');button.fire('click');
+  await settle(()=>status.textContent.includes('AERO-R'));
+  assert.equal(mock.renderers.length,3);assert.equal(mock.renderers[2].canvas,canvas);
+  viewer.dispose();assert.equal(mock.renderers[2].disposed,true);assert.equal(!!canvas.lost,false);
+
  }finally{Object.assign(global,restore);}
 });
 test('Visual Lab preview control is keyboard-accessible and references the existing studio, not a second canvas',()=>{
@@ -98,5 +112,5 @@ test('Visual Lab preview control is keyboard-accessible and references the exist
  assert.equal((html.match(/id="garage-3d-canvas"/g)||[]).length,1);
  assert.match(css,/#vortex-studio-preview:focus-visible/);
  assert.match(sw,/'\/vortex_gt\.js'/);
- assert.match(sw,/v0\.51\.0-independent-racing-vortex-studio/);
+ assert.match(sw,/v0\.51\.1-independent-racing-studio-reopen/);
 });

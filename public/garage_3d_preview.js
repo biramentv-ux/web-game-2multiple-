@@ -136,7 +136,9 @@ export function createGarage3DPreview({
   stage.hidden=true;button.textContent='◈ ОТВОРИ 3D ПРЕГЛЕД';
   button.setAttribute('aria-pressed','false');
   if(studioEnv){studioEnv.dispose();studioEnv=null;}
-  if(renderer){renderer.dispose();renderer.forceContextLoss();renderer=null;scene=null;camera=null;rotor=null;
+  // Dispose resources and renderer listeners, but keep the canvas context reusable.
+  // Forcing WEBGL_lose_context here prevents reopening the same studio canvas.
+  if(renderer){renderer.dispose();renderer=null;scene=null;camera=null;rotor=null;
    studioSun=null;studioBack=null;studioHemi=null;}
   status.textContent='3D прегледът е изключен. SVG остава достъпен.';
  }
