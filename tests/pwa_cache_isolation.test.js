@@ -5,7 +5,7 @@ const vm=require('node:vm');
 
 function harness(scope='https://example.test/', network=async()=>{throw new Error('offline');}){
   const listeners={}, contents=new Map(), opened=[], deleted=[], installed=[], stored=[];
-  const old='dyrak-racing-shell-v0.40.0-independent-racing-plovdiv-road-drape';
+  const old='dyrak-racing-shell-v0.41.0-independent-racing-adaptive-detail';
   const caches={
     open:async key=>{
       opened.push(key);
@@ -38,7 +38,7 @@ test('standalone shell activation expires old app caches without touching other 
   assert.ok(!h.installed.some(p=>/gta-collection|gta-arcade/.test(p)));
   await h.fire('activate');
   assert.deepEqual(h.deleted,[h.old]);
-  assert.match(h.opened[0],/independent-racing-adaptive-detail$/);
+  assert.match(h.opened[0],/independent-racing-indexed-canopies$/);
 });
 test('offline requests can only use current shell cache; removed content and cross-scope requests never leak',async()=>{
   const h=harness('https://example.test/racing/');
