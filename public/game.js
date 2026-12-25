@@ -1077,7 +1077,7 @@ function frame(time) {
     const lighting=lightingState(hour,latestAtmosphere.weather,visualProfile.quality);
     const probe=spatialProbe?.stats?.();
     const result=updateNativeCarCityReflections(self,{
-      quality:visualProfile.quality,mobile:isTouch,wet:lighting.wet,night:lighting.night,
+      quality:visualProfile.quality,mobile:matchMedia('(pointer:coarse)').matches,wet:lighting.wet,night:lighting.night,
       probeActive:probe?.active===true,p95:pacing.snapshot().p95
     });
     if(location.hostname==='127.0.0.1')window.__dyrakNativeCarPbrQA=result;
