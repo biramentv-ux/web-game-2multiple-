@@ -82,7 +82,7 @@ export function asphaltMaterial(quality='medium',{mobile=false}={}){
  const micro=sharedRoadMicroTextures({quality,mobile:touch});
  // Wet clearcoat remains controlled by room weather, not invented puddle maps.
  return new THREE.MeshPhysicalMaterial({
-  map:sharedTexture('asphalt',effectiveQuality),
+  map:micro?.albedo||sharedTexture('asphalt',effectiveQuality),
   normalMap:micro?.normal||null,
   roughnessMap:micro?.roughness||null,
   normalScale:new THREE.Vector2(micro?quality==='ultra'?.22:.16:1,
