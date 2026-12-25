@@ -81,7 +81,7 @@ test('new sky has bounded draw calls, follows camera and fades sun/moon/stars ov
  assert.equal(sky.syncCamera(camera),false);
 });
 
-test('normal and roughness textures are shared, repeat world UV, non-color and capped at 8 MiB raw',async()=>{
+test('coherent asphalt maps share world UV and preserve the three-map memory budget',async()=>{
  const {roadMicroPolicy,sharedRoadMicroTextures,roadMicroCacheStats}=
   await browserModule('road_microdetail.js');
  assert.equal(roadMicroPolicy({quality:'low'}).enabled,false);
@@ -102,11 +102,59 @@ test('normal and roughness textures are shared, repeat world UV, non-color and c
  assert.equal(ultra.normal.image.width,1024);
  assert.equal(ultra.roughness.image.height,1024);
  assert.equal(roadMicroPolicy({quality:'ultra'}).baseTextureBytes,8*1024*1024);
- assert.equal(roadMicroCacheStats().textures,4);
- assert.ok(roadMicroCacheStats().rawBytes<=10*1024*1024);
+ assert.equal(high.albedo.colorSpace,THREE.SRGBColorSpace);
+ assert.equal(high.albedo.image.width,512);
+ assert.equal(ultra.albedo.image.width,1024);
+ assert.equal(roadMicroPolicy({quality:'ultra'}).surfaceTextureBytes,12*1024*1024);
+ assert.equal(roadMicroPolicy({quality:'low'}).maxTextureAllocations,0);
+ assert.equal(roadMicroCacheStats().textures,6);
+ assert.equal(roadMicroCacheStats().rawBytes,15*1024*1024);
  assert.ok(ultra.normal.image.data.every((v,i)=>i%4!==3||v===255));
  assert.ok(ultra.roughness.image.data.every((v,i)=>i%4!==3||v===255));
  assert.equal(ultra.roughness.image.data[1],ultra.roughness.image.data[0]);
+});
+
+test('authored asphalt is periodic, deterministic and physically coherent across quality tiers',async()=>{
+ const {sampleRoadSurface,sharedRoadMicroTextures}=await browserModule('road_microdetail.js');
+ const close=(a,b)=>{for(const key of ['shade','height','roughness'])assert.ok(Math.abs(a[key]-b[key])<1e-8,key);};
+ for(const [u,v] of [[.27,.14],[.001,.999],[.915,.37],[-.2,1.3],[0,0]]){
+  close(sampleRoadSurface(u,v),sampleRoadSurface(u+1,v));
+  close(sampleRoadSurface(u,v),sampleRoadSurface(u,v-1));
+  close(sampleRoadSurface(u,v),sampleRoadSurface(u,v));
+ }
+ // Limit actual cross-edge discontinuity to the same range as neighboring
+ // interior texels; confirms periodic raster, not just periodic helper.
+ for(const quality of ['high','ultra']){
+  const maps=sharedRoadMicroTextures({quality}),size=maps.albedo.image.width;
+  const sample=(data,x,y,c=0)=>data[(y*size+x)*4+c];
+  const deltas=[];
+  for(const name of ['albedo','normal','roughness']){
+   const {data}=maps[name].image;
+   let seam=0,inside=0,count=0;
+   for(let p=0;p<size;p++)for(let c=0;c<3;c++){
+    seam+=Math.abs(sample(data,0,p,c)-sample(data,size-1,p,c))+
+     Math.abs(sample(data,p,0,c)-sample(data,p,size-1,c));
+    for(let i=1;i<17;i++){
+     const x=Math.floor(i*size/17);
+     inside+=Math.abs(sample(data,x,p,c)-sample(data,x-1,p,c))+
+      Math.abs(sample(data,p,x,c)-sample(data,p,x-1,c));count++;
+    }
+   }
+   assert.ok(seam/(size*6)<=1.35*inside/(count*2)+.6,name+' seam');
+   deltas.push(inside);
+  }
+  assert.ok(deltas.every(v=>v>0),'all maps contain detail');
+  let n=0,sx=0,sy=0,sxx=0,syy=0,sxy=0,min=255,max=0;
+  const a=maps.albedo.image.data,r=maps.roughness.image.data;
+  for(let i=0;i<a.length;i+=40){
+   const x=a[i],y=r[i+1];n++;sx+=x;sy+=y;sxx+=x*x;syy+=y*y;sxy+=x*y;
+   min=Math.min(min,x);max=Math.max(max,x);
+   assert.ok(y>=212&&y<=250);
+  }
+  const correlation=(n*sxy-sx*sy)/Math.sqrt((n*sxx-sx*sx)*(n*syy-sy*sy));
+  assert.ok(correlation>.65,'lighter aggregate shares roughness response');
+  assert.ok(max-min>=18&&max-min<=55,'restrained but visible contrast');
+ }
 });
 
 test('road asphalt uses microdetail on desktop only; mobile keeps baseline 256 px canvas',async()=>{
@@ -133,6 +181,7 @@ test('road asphalt uses microdetail on desktop only; mobile keeps baseline 256 p
    Buffer.from(source).toString('base64'));
   const desktop=asphaltMaterial('ultra',{mobile:false});
   assert.equal(desktop.map.image.width,1024);
+  assert.equal(desktop.map,globalThis.__DYRAK_ROAD_TEST_MICRO.sharedRoadMicroTextures({quality:'ultra'}).albedo);
   assert.equal(desktop.normalMap.image.width,1024);
   assert.equal(desktop.roughnessMap.image.width,1024);
   assert.ok(desktop.clearcoat>0);
@@ -180,7 +229,7 @@ test('runtime and PWA include new original modules, preserve network ownership a
  assert.match(atmosphere,/syncCamera/);
  assert.match(game,/atmosphereFx\?\.syncCamera\(camera\)/);
  assert.match(game,/mobile:isTouch/);
- assert.match(sw,/v0\.33\.0-celestial-road-fxaa|v0\.34\.0-four-tier-cinematic|v0\.35\.0-independent-racing/);
+ assert.match(sw,/v0\.33\.0-celestial-road-fxaa|v0\.34\.0-four-tier-cinematic|v0\.35\.0-independent-racing|v0\.36\.0-independent-racing-asphalt/);
  assert.match(sw,/\/celestial_sky\.js/);
  assert.match(sw,/\/road_microdetail\.js/);
  assert.match(material,/normalMap:micro\?\.normal/);
