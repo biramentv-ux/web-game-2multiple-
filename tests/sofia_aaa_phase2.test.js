@@ -99,7 +99,7 @@ test('tagged roof 3D geometry, facade trim and lamp lighting are separate visual
  assert.ok(roofs&&trim&&lamps&&glass&&facade);
  assert.equal(facade.geometry.attributes.position.count,facade.geometry.attributes.uv.count);
  assert.equal(roofs.geometry.attributes.position.count,roofs.geometry.attributes.uv.count);
- assert.ok(roofs.geometry.attributes.position.count>=12,'4 gabled triangles required');
+ assert.ok((roofs.geometry.index?.count??roofs.geometry.attributes.position.count)>=12,'4 gabled triangles required');
  assert.equal(low.children.some(n=>n.name.includes('architectural lintels')),false);
  high.traverse(x=>{x.geometry?.dispose();x.material?.dispose();});
  low.traverse(x=>{x.geometry?.dispose();x.material?.dispose();});
