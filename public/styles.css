@@ -549,3 +549,28 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--cyan);outline-o
 
 @media(prefers-reduced-motion:reduce){.lobby-card,.map-card,.primary:not(:disabled):hover,.secondary:hover,
   .toast,.net-dot,.keyboard-card,.hud-top>div,.speed-ring strong{animation:none;transition:none}}
+
+/* HUD legibility over a bright scene: presentation only, all screen sizes.
+ * No sizing, position, display, z-index, pointer-events or input changes. */
+.hud-top>div,.hud-left .hud-player,.hud-room,.heat-line,.speed-ring,
+.nitro-meter,.connection-metrics,.radar-label{
+ background-color:rgba(3,13,24,.90);
+}
+.hud-top small{color:#d4e5ef}
+.hud-left .hud-player{color:#e1edf4}
+#weather-hud{color:#a7eaff}
+.heat-line span{color:#d4e5ef}
+.speed-ring strong,.hud-top b{font-variant-numeric:tabular-nums}
+select:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+@media (prefers-contrast:more){
+ .hud-top>div,.hud-left .hud-player,.hud-room,.heat-line,.speed-ring,
+ .nitro-meter,.connection-metrics,.radar-label{background-color:#030d18}
+}
+@media (prefers-reduced-motion:reduce){
+ .lobby-heading,.lobby-card::after,.toast::before,.map-card.selected,
+ .map-card[aria-pressed=true]{animation:none}
+ .lobby-card::after,.toast::before{opacity:0}
+ .map-card:not(.selected):not([aria-pressed=true]):hover,.hud-top>div:hover{
+  transform:none;transition:none
+ }
+}
