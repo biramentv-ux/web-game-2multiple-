@@ -31,11 +31,15 @@ export function cityFourTierLod(distance,{quality='medium',mobile=false,p95=null
  const stage=d<breaks[0]?0:d<breaks[1]?1:d<breaks[2]?2:3;
  return Object.freeze({
   level:stage,detail:['full','medium','reduced','distant'][stage],
-  windows:stage<=1&&policy.effective!=='low',
-  trim:stage===0&&['high','ultra'].includes(policy.effective),
+  // Keep the near cell (including boundary-adjacent facades) detailed.
+  // When the measured frame budget is exceeded, shed only farther cosmetic
+  // meshes. The distance tiers and geographic streaming remain unchanged.
+  windows:stage<=(policy.pressure?0:1)&&policy.effective!=='low',
+  trim:stage===0&&['high','ultra'].includes(policy.effective)&&
+    (!policy.pressure||d<breaks[0]*.5),
   urban:stage===0&&!policy.pressure&&['high','ultra'].includes(policy.effective),
   walkers:stage<=1, // scene-local NPC walkers are visual only
-  roadPaint:stage<=2, // cosmetic approximate paint, NOT road geometry
+  roadPaint:stage<=(policy.pressure?1:2), // approximate paint, NOT road geometry
   frustumOptional:true, neverCullPhysicsRoad:true
  });
 }
