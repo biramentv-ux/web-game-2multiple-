@@ -66,6 +66,45 @@ export function makeTreeCanopy(quality='medium',lowPower=false){
  geometry.boundingSphere=new THREE.Sphere(new THREE.Vector3(),1);
  return geometry;
 }
+// The detailed High/Ultra crown is identical in both quality tiers. Pack
+// only bit-identical complete vertex tuples; no positional tolerance or UV
+// welding. Each tile owns cloned buffers so ordinary scene disposal is safe.
+let packedCanopyTemplate=null;
+export function makeIndexedTreeCanopy(){
+ if(!packedCanopyTemplate){
+  const source=makeTreeCanopy('high'),entries=Object.entries(source.attributes);
+  const count=source.getAttribute('position').count;
+  // This optimization is strictly scoped to the original Float32 crown.
+  if(source.index||count>65535||entries.some(([,a])=>!(a.array instanceof Float32Array)||a.count!==count)||source.groups.length){
+   packedCanopyTemplate=source;
+  }else{
+   const views=entries.map(([,a])=>new Uint32Array(a.array.buffer,a.array.byteOffset,a.array.length));
+   const unique=[],lookup=new Map(),indices=new Uint16Array(count);
+   for(let i=0;i<count;i++){
+    const key=entries.map(([,a],j)=>Array.from(views[j].subarray(i*a.itemSize,(i+1)*a.itemSize)).join(',')).join('|');
+    let index=lookup.get(key);
+    if(index===undefined){index=unique.length;lookup.set(key,index);unique.push(i);}
+    indices[i]=index;
+   }
+   const packed=new THREE.BufferGeometry();
+   for(let j=0;j<entries.length;j++){
+    const [name,attr]=entries[j],array=new Float32Array(unique.length*attr.itemSize);
+    const bits=new Uint32Array(array.buffer);
+    for(let i=0;i<unique.length;i++){
+     const start=unique[i]*attr.itemSize;
+     bits.set(views[j].subarray(start,start+attr.itemSize),i*attr.itemSize);
+    }
+    packed.setAttribute(name,new THREE.BufferAttribute(array,attr.itemSize,attr.normalized));
+   }
+   packed.setIndex(new THREE.BufferAttribute(indices,1));
+   packed.boundingSphere=source.boundingSphere.clone();
+   // This CPU-only template never enters a scene or shares its buffers.
+   source.dispose();
+   packedCanopyTemplate=packed;
+  }
+ }
+ return packedCanopyTemplate.clone();
+}
 export function generateStreetFeatures(tile,surfaceHeight,{lowPower=false,quality='medium'}={}){
  const group=new THREE.Group(),data=tile?.streetscape;
  if(!data||(!data.buildings?.length&&!data.trees?.length&&!data.lamps?.length))return group;
@@ -231,7 +270,7 @@ export function generateStreetFeatures(tile,surfaceHeight,{lowPower=false,qualit
    }).filter(p=>[p.x,p.z,p.base].every(Number.isFinite));
  if(treeEntries.length){
   const detailCanopy=!lowPower&&['high','ultra'].includes(quality);
-  const canopyGeometry=makeTreeCanopy(quality,lowPower);
+  const canopyGeometry=detailCanopy?makeIndexedTreeCanopy():makeTreeCanopy(quality,lowPower);
   const woodGeometry=new THREE.CylinderGeometry(.13,.21,1,6);
   const leafMaterial=new THREE.MeshStandardMaterial({
    color:0xffffff,roughness:.96,vertexColors:detailCanopy,
