@@ -30,9 +30,13 @@ function makeGlb(json){
 
 test('curated free Polyfork skin allowlist cannot construct arbitrary remote model URLs',async()=>{
   const m=await loadLogic();
-  assert.equal(m.SKINS.length,10);
+  assert.equal(m.SKINS.length,11);
   assert.equal(m.SKINS.filter(s=>s.source==='khronos').length,3);
   assert.equal(m.SKINS.filter(s=>s.source==='dyrak3d').length,3);
+  assert.equal(m.SKINS.filter(s=>s.source==='dyrak-procedural').length,1);
+  assert.equal(m.safeSkinId('dyrak-vortex-gt'),'dyrak-vortex-gt');
+  assert.equal(m.assetGlbUrl('dyrak-vortex-gt'),null);
+  assert.equal(m.assetPageUrl('dyrak-vortex-gt'),null);
   assert.ok(m.SKINS.filter(s=>s.source==='dyrak3d').every(s=>m.assetGlbUrl(s.id)===null));
   assert.equal(m.assetGlbUrl('khronos-concept-carmine'),null);
   assert.equal(m.safeSkinId('invalid-id'),'procedural');
@@ -84,7 +88,8 @@ test('HTML import map and optional 3D loader are served only through allowed loc
     assert.match(home,/type="importmap"/);
     assert.match(home,/id="polyfork-skin"/);
     assert.match(home,/hatchback-80s-e95554/);
-    const paths=['/polyfork.js',
+    assert.match(home,/value="dyrak-vortex-gt"/);
+    const paths=['/polyfork.js','/vortex_gt.js',
       '/vendor/addons/loaders/GLTFLoader.js',
       '/vendor/addons/utils/BufferGeometryUtils.js'];
     for(const entry of paths){
