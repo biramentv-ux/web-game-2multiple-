@@ -37,8 +37,8 @@ test('real Sofia OSM streetscape preserves polygon UV counts and separate roofs 
  assert.ok(walls&&roof);
  assert.equal(walls.geometry.attributes.uv.count,walls.geometry.attributes.position.count);
  assert.equal(roof.geometry.attributes.uv.count,roof.geometry.attributes.position.count);
- assert.ok(walls.geometry.attributes.position.count>=24);
- assert.ok(roof.geometry.attributes.position.count>=6);
+ assert.ok((walls.geometry.index?.count??walls.geometry.attributes.position.count)>=24);
+ assert.ok((roof.geometry.index?.count??roof.geometry.attributes.position.count)>=6);
  group.traverse(o=>{o.geometry?.dispose();o.material?.dispose();});
 });
 test('pedestrians sample exact OSM walkway endpoints, no invented crossing links',async()=>{

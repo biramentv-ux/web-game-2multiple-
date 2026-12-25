@@ -78,7 +78,7 @@ test('real Plovdiv Center cell bounds shed farther cosmetics under measured fram
   ];
   for(const [kind,metric,mesh,div,oldOn,newOn] of pairs){
    if(!mesh)continue;
-   const count=mesh.geometry.attributes.position.count/div;
+   const count=(mesh.geometry.index?.count??mesh.geometry.attributes.position.count)/div;
    assert.ok(Number.isInteger(count)&&count>0);
    before[kind]+=Number(oldOn);after[kind]+=Number(newOn);
    meshBefore[metric]+=oldOn?count:0;meshAfter[metric]+=newOn?count:0;

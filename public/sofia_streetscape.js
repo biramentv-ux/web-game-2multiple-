@@ -105,8 +105,52 @@ export function makeIndexedTreeCanopy(){
  }
  return packedCanopyTemplate.clone();
 }
+// Compact only complete, bit-identical Float32 tuples of static visual
+// triangles, AFTER the existing attributes (including any normals and UVs)
+// have been produced. No positional tolerance or triangle reordering.
+// The cap bounds the temporary CPU map for unusually complex polygons.
+export function packExactStaticTriangles(geometry){
+ const entries=Object.entries(geometry.attributes);
+ const count=geometry.getAttribute('position')?.count||0;
+ if(geometry.index||geometry.groups.length||geometry.boundsTree||
+    Object.keys(geometry.morphAttributes).length||geometry.drawRange.start!==0||
+    geometry.drawRange.count!==Infinity||count<3||count%3!==0||count>120000||
+    entries.some(([,a])=>a.isInterleavedBufferAttribute||
+      !(a.array instanceof Float32Array)||a.count!==count||
+      a.usage!==THREE.StaticDrawUsage))return geometry;
+ const views=entries.map(([,a])=>new Uint32Array(a.array.buffer,a.array.byteOffset,a.array.length));
+ const stride=entries.reduce((n,[,a])=>n+a.itemSize,0),tuple=new Array(stride);
+ const unique=[],lookup=new Map(),index32=new Uint32Array(count);
+ for(let i=0;i<count;i++){
+  let offset=0;
+  for(let j=0;j<entries.length;j++){
+   const size=entries[j][1].itemSize,start=i*size,view=views[j];
+   for(let k=0;k<size;k++)tuple[offset++]=view[start+k];
+  }
+  const key=tuple.join(',');
+  let index=lookup.get(key);
+  if(index===undefined){index=unique.length;lookup.set(key,index);unique.push(i);}
+  index32[i]=index;
+ }
+ const indexBytes=unique.length<=65536?2:4;
+ // Do not increase the buffer payload for meshes with few/no duplicates.
+ if(unique.length*stride*4+count*indexBytes>=count*stride*4)return geometry;
+ const index=indexBytes===2?new Uint16Array(index32):index32;
+ for(let j=0;j<entries.length;j++){
+  const [name,attr]=entries[j],array=new Float32Array(unique.length*attr.itemSize);
+  const bits=new Uint32Array(array.buffer),view=views[j];
+  for(let i=0;i<unique.length;i++){
+   const start=unique[i]*attr.itemSize;
+   bits.set(view.subarray(start,start+attr.itemSize),i*attr.itemSize);
+  }
+  geometry.setAttribute(name,new THREE.BufferAttribute(array,attr.itemSize,attr.normalized));
+ }
+ geometry.setIndex(new THREE.BufferAttribute(index,1));
+ return geometry;
+}
 export function generateStreetFeatures(tile,surfaceHeight,{lowPower=false,quality='medium'}={}){
  const group=new THREE.Group(),data=tile?.streetscape;
+ const packBuildings=!lowPower&&['high','ultra'].includes(quality);
  if(!data||(!data.buildings?.length&&!data.trees?.length&&!data.lamps?.length))return group;
  group.name='REAL OSM STREETSCAPE / estimated heights where unavailable';
  const vertices=[],colors=[],uvs=[],roofVertices=[],roofColors=[],roofUVs=[],
@@ -222,6 +266,7 @@ export function generateStreetFeatures(tile,surfaceHeight,{lowPower=false,qualit
   geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
   geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
   geometry.computeVertexNormals();
+  if(packBuildings)packExactStaticTriangles(geometry);
   const mesh=new THREE.Mesh(geometry,facadeMaterial(quality));
   mesh.receiveShadow=true;mesh.castShadow=!lowPower&&['high','ultra'].includes(quality);
   mesh.name='OSM building footprints';
@@ -233,6 +278,7 @@ export function generateStreetFeatures(tile,surfaceHeight,{lowPower=false,qualit
   geo.setAttribute('color',new THREE.Float32BufferAttribute(roofColors,3));
   geo.setAttribute('uv',new THREE.Float32BufferAttribute(roofUVs,2));
   geo.computeVertexNormals();
+  if(packBuildings)packExactStaticTriangles(geo);
   const roofMesh=new THREE.Mesh(geo,roofMaterial(quality));
   roofMesh.name='OSM footprint derived roof polygons / heights approximate';
   roofMesh.castShadow=!lowPower&&['high','ultra'].includes(quality);
@@ -244,6 +290,7 @@ export function generateStreetFeatures(tile,surfaceHeight,{lowPower=false,qualit
   geo.setAttribute('position',new THREE.Float32BufferAttribute(architecturalTrim,3));
   geo.setAttribute('color',new THREE.Float32BufferAttribute(architecturalTrimColors,3));
   geo.computeVertexNormals();
+  if(packBuildings)packExactStaticTriangles(geo);
   const mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({
     vertexColors:true,side:THREE.DoubleSide,roughness:.89,metalness:.01
   }));
@@ -253,6 +300,7 @@ export function generateStreetFeatures(tile,surfaceHeight,{lowPower=false,qualit
   const geo=new THREE.BufferGeometry();
   geo.setAttribute('position',new THREE.Float32BufferAttribute(windows,3));
   geo.setAttribute('color',new THREE.Float32BufferAttribute(windowColors,3));
+  if(packBuildings)packExactStaticTriangles(geo);
   const windowMesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({
     vertexColors:true,side:THREE.DoubleSide,roughness:.23,metalness:.24,
     emissive:0x253447,emissiveIntensity:.28
