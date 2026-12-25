@@ -32,8 +32,11 @@ function loadWorld(file=FILE){
   const anchor=audit.districtAnchors.Center.nodeId;
   const near=graph.nodes[anchor],nearEdges=[];
   for(const e of graph.edges){
+    // Center must obey the same grade-level eligibility as the other
+    // audited districts. Do not start on an unsurveyed deck or tunnel.
+    if(e.bridge||e.tunnel||e.layer!==0||/motorway|trunk/.test(e.highway))continue;
     const a=graph.nodes[e.a],b=graph.nodes[e.b];
-    if(!a||!b)continue;
+    if(!a||!b||Math.hypot(b[0]-a[0],b[1]-a[1])<11)continue;
     const distance=((a[0]+b[0])/2-near[0])**2+((a[1]+b[1])/2-near[1])**2;
     if(distance<250**2)nearEdges.push({e,distance});
   }
@@ -43,8 +46,11 @@ function loadWorld(file=FILE){
     const e=item.e,a=graph.nodes[e.a],b=graph.nodes[e.b],t=.5;
     const point={x:a[0]+(b[0]-a[0])*t,z:a[1]+(b[1]-a[1])*t,
       yaw:Math.atan2(b[0]-a[0],b[1]-a[1])};
-    if(world.spawnPoints.every(p=>Math.hypot(p.x-point.x,p.z-point.z)>=11))
+    if(!Number.isFinite(SURFACE.sampleGround(point.x,point.z)))continue;
+    if(world.spawnPoints.every(p=>Math.hypot(p.x-point.x,p.z-point.z)>=11)){
       world.spawnPoints.push(point);
+      world.spawnEdges.push(e.id);
+    }
     if(world.spawnPoints.length===10)break;
   }
   if(world.spawnPoints.length<10)throw Error('Insufficient separated OSM spawn lanes');
