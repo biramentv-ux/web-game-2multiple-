@@ -28,6 +28,44 @@ function surfaceBaseline(outline,height){
    .filter(Number.isFinite);
  return samples.length?Math.min(...samples)-.15:null;
 }
+// Original low-poly foliage: enrich the silhouette using a bounded radial
+// field on one instanced canopy mesh. No new tree positions or textures.
+export function makeTreeCanopy(quality='medium',lowPower=false){
+ const detailed=!lowPower&&['high','ultra'].includes(quality);
+ const geometry=new THREE.IcosahedronGeometry(1,detailed||quality==='ultra'?1:0);
+ if(!detailed)return geometry;
+ const p=geometry.getAttribute('position'),colors=new Float32Array(p.count*3);
+ const keys=[];
+ for(let i=0;i<p.count;i++){
+  const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+  // Deterministic asymmetric bulges, clipped to the old visual envelope.
+  const lobe=Math.sin(x*5.7+y*2.9+z*4.3)*Math.cos(z*5.1-y*3.7);
+  const scallop=Math.sin(z*8.3+x*4.7+y*2.2);
+  const radius=.89+.075*lobe+.035*scallop;
+  keys.push([x,y,z].map(n=>Math.round(n*1e5)).join(':'));
+  p.setXYZ(i,x*radius,y*radius,z*radius);
+  const shade=.88+.065*y+.045*lobe;
+  colors.set([shade,Math.min(1,shade+.025),shade*.93],i*3);
+ }
+ p.needsUpdate=true;
+ geometry.setAttribute('color',new THREE.BufferAttribute(colors,3));
+ geometry.computeVertexNormals();
+ // Non-indexed icosahedron vertices share positions but not indices:
+ // average normals at coincident vertices for a leafy, smoothly shaded crown.
+ const normals=geometry.getAttribute('normal'),sums=new Map();
+ for(let i=0;i<normals.count;i++){
+  let n=sums.get(keys[i]);if(!n){n=new THREE.Vector3();sums.set(keys[i],n);}
+  n.x+=normals.getX(i);n.y+=normals.getY(i);n.z+=normals.getZ(i);
+ }
+ for(const n of sums.values())n.normalize();
+ for(let i=0;i<normals.count;i++){
+  const n=sums.get(keys[i]);normals.setXYZ(i,n.x,n.y,n.z);
+ }
+ normals.needsUpdate=true;
+ // Keep the conservative original unit-sphere culling envelope.
+ geometry.boundingSphere=new THREE.Sphere(new THREE.Vector3(),1);
+ return geometry;
+}
 export function generateStreetFeatures(tile,surfaceHeight,{lowPower=false,quality='medium'}={}){
  const group=new THREE.Group(),data=tile?.streetscape;
  if(!data||(!data.buildings?.length&&!data.trees?.length&&!data.lamps?.length))return group;
@@ -192,10 +230,12 @@ export function generateStreetFeatures(tile,surfaceHeight,{lowPower=false,qualit
     return {item,x,z,base};
    }).filter(p=>[p.x,p.z,p.base].every(Number.isFinite));
  if(treeEntries.length){
-  const canopyGeometry=new THREE.IcosahedronGeometry(1,quality==='ultra'?1:0);
+  const detailCanopy=!lowPower&&['high','ultra'].includes(quality);
+  const canopyGeometry=makeTreeCanopy(quality,lowPower);
   const woodGeometry=new THREE.CylinderGeometry(.13,.21,1,6);
   const leafMaterial=new THREE.MeshStandardMaterial({
-   color:0xffffff,roughness:.96,flatShading:quality!=='ultra',side:THREE.FrontSide
+   color:0xffffff,roughness:.96,vertexColors:detailCanopy,
+   flatShading:!detailCanopy&&quality!=='ultra',side:THREE.FrontSide
   });
   const woodMaterial=new THREE.MeshStandardMaterial({color:0x5c4a3b,roughness:1});
   const crown=new THREE.InstancedMesh(canopyGeometry,leafMaterial,treeEntries.length);
