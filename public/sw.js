@@ -1,7 +1,7 @@
 /* Dyrak Racing PWA app-shell only. Live multiplayer always requires online WSS.
  * Network-first to avoid silently running an obsolete client against the server.
  */
-const CACHE='dyrak-racing-shell-v0.64.0-independent-racing-plovdiv-shelters';
+const CACHE='dyrak-racing-shell-v0.65.0-independent-racing-plovdiv-overlay-packing';
 const SHELL=[
   '/','/immersive3d.html','/immersive3d.css','/immersive3d.js','/immersive3d_presets.js','/styles.css','/game.js','/graphics.js','/car_lod_policy.js','/graphics4_policy.js','/graphics4_shadows.js','/graphics4_meshopt.js','/graphics5_cars.js','/graphics5_weather.js','/graphics6_webgpu.js','/graphics_qa_report.js','/city_world.js',
   '/career.js','/garage_art.js','/garage_3d.js','/garage_3d_preview.js','/garage_reflections.js','/vehicle_city_reflections.js','/drive2_network.js','/drive2_replay.js',

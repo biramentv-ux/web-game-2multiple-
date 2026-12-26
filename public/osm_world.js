@@ -3,7 +3,7 @@ import {createPlovdivGreenAreas} from '/plovdiv_green_areas.js';
 import {createPlovdivMaritsa} from '/plovdiv_maritsa.js';
 import {createPlovdivLandmarks} from '/plovdiv_landmarks.js';
 import {createPlovdivShelters} from '/plovdiv_shelters.js';
-import {generateStreetFeatures} from '/sofia_streetscape.js';
+import {generateStreetFeatures,packExactStaticTriangles} from '/sofia_streetscape.js';
 import {asphaltMaterial,groundMaterial,pavingMaterial} from '/sofia_materials.js';
 import {createPedestrianVisuals} from '/sofia_pedestrians.js';
 import {lightingState} from '/sofia_lighting.js';
@@ -212,6 +212,30 @@ function roadPaint(data,height){
    color:0xf6ecd5,transparent:true,opacity:.6,depthWrite:false
  }));
 }
+// Lossless packing is restricted to three source-pinned static prop
+// overlay meshes, not roads, terrain, collision geometry or animated objects.
+const PLOVDIV_OVERLAY_PACK_NAMES=new Map([
+ ['Plovdiv OSM mapped street furniture / illustrative visual-only meshes','osmMappedProps'],
+ ['Plovdiv OSM landmark anchors / original illustrative silhouettes','osmLandmarks'],
+ ['Plovdiv OSM stop shelter=yes / original illustrative canopy','osmShelters']
+]);
+const PLOVDIV_OVERLAY_SOURCE='ae189e1667890e2810134f163488ac820ef61067863303243ee72ce5d327b059';
+export function packPlovdivStaticOverlays(group,tile,{quality='medium',mobile=false}={}){
+ if(mobile||!['high','ultra'].includes(quality)||tile?.city!=='Plovdiv'||tile.realOsm!==true||
+  tile.origin?.lat!==42.1438||tile.origin?.lon!==24.7495||typeof group?.traverse!=='function')return 0;
+ let packed=0;
+ group.traverse(mesh=>{
+  const key=PLOVDIV_OVERLAY_PACK_NAMES.get(mesh.name),geo=mesh.geometry,meta=key&&mesh.userData?.[key];
+  if(!mesh.isMesh||mesh.isInstancedMesh||mesh.isSkinnedMesh||!geo||geo.index||
+    mesh.userData?.sharedUrbanAsset||meta?.sourceSha256!==PLOVDIV_OVERLAY_SOURCE||meta.license!=='ODbL-1.0'||
+    meta.triangles*3!==geo.attributes.position?.count)return;
+  // Exact bit tuples, including normals/colors, preserve expanded triangle order;
+  // the existing packer leaves buffers alone when indexing would increase bytes.
+  packExactStaticTriangles(geo);
+  if(geo.index)packed++;
+ });
+ return packed;
+}
 function makeTile(data){
   const group=new THREE.Group();
   group.name=activeCity+' OSM / '+data.cell+' / measured DSM preview';
@@ -248,6 +272,8 @@ function makeTile(data){
    const shelters=createPlovdivShelters(data,surface.height,mapped?.positions,{quality:activeQuality,
     mobile:typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches});
    if(shelters)group.add(shelters);
+   packPlovdivStaticOverlays(group,data,{quality:activeQuality,
+    mobile:typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches});
   }
   // Map geometry is sourced from the SAME Geofabrik OSM snapshot. Visual
   // building heights without OSM height tags are intentionally approximate.
