@@ -18,9 +18,9 @@ async function helpers(){
  const prefix=three+'const {facadeMaterial,roofMaterial}=globalThis.__STATIC_FACADE;\n'+
   'const {roofPlan}=globalThis.__STATIC_ROOF;\nconst {buildingColors}=globalThis.__STATIC_COLORS;\n';
  const street=strip('sofia_streetscape.js');
- // Reference = exact pre-packing constructor; disable only four new hooks.
+ // Reference = exact pre-packing constructor; disable only five exact packing hooks.
  const hooks=street.match(/  if\(packBuildings\)packExactStaticTriangles\((?:geometry|geo)\);\n/g);
- assert.equal(hooks?.length,4);
+ assert.equal(hooks?.length,5);
  const original=street.replace(/  if\(packBuildings\)packExactStaticTriangles\((?:geometry|geo)\);\n/g,'');
  const [packed,baseline,world]=await Promise.all([
   moduleText(prefix+street),moduleText(prefix+original),
