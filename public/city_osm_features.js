@@ -39,6 +39,17 @@ function addLine(group,features,height,{label,color,opacity=.9,
  group.add(line);
  return geo.attributes.position.count/2;
 }
+// Original eight-segment half-ring visor over the existing illustrative lens.
+// The local +Z orientation follows the existing lamp; this is not surveyed heading.
+function signalVisorGeometry(){
+ const shape=new THREE.Shape();
+ const arc=(radius,i)=>[radius*Math.cos(i*Math.PI/8),radius*Math.sin(i*Math.PI/8)];
+ shape.moveTo(...arc(.16,0));
+ for(let i=1;i<=8;i++)shape.lineTo(...arc(.16,i));
+ for(let i=8;i>=0;i--)shape.lineTo(...arc(.135,i));
+ shape.closePath();
+ return new THREE.ExtrudeGeometry(shape,{depth:.20,bevelEnabled:false});
+}
 export function generateCityOsmFeatures(tile,surfaceHeight,{quality='medium',mobile=false}={}){
  const root=new THREE.Group(),source=tile?.urbanFeatures;
  root.name=(tile?.city||'City')+' / verified OSM transit & intersection overlays';
@@ -82,6 +93,10 @@ export function generateCityOsmFeatures(tile,surfaceHeight,{quality='medium',mob
    new THREE.MeshStandardMaterial({color:0xf0b95c,
     emissive:0xa47520,emissiveIntensity:.35,roughness:.58}),
    markers.length);
+  const detailed=!low&&(quality==='high'||quality==='ultra');
+  const visor=detailed?new THREE.InstancedMesh(
+   signalVisorGeometry(),head.material,markers.length):null;
+  if(visor)visor.name='Illustrative signal lens visor / no surveyed heading or real phase';
   const p=new THREE.Object3D();
   for(let i=0;i<markers.length;i++){
    const {v,base}=markers[i],[x,z]=v.v;
@@ -91,11 +106,16 @@ export function generateCityOsmFeatures(tile,surfaceHeight,{quality='medium',mob
    p.updateMatrix();head.setMatrixAt(i,p.matrix);
    p.position.set(x,base+3.1,z+.18);
    p.updateMatrix();light.setMatrixAt(i,p.matrix);
+   if(visor){
+    p.position.set(x,base+3.1,z+.16);
+    p.updateMatrix();visor.setMatrixAt(i,p.matrix);
+   }
   }
   for(const mesh of [pole,head,light])mesh.instanceMatrix.needsUpdate=true;
   const fixture=new THREE.Group();
   fixture.name='OSM traffic signal nodes / approximate visual fixtures, NOT real light timing';
   fixture.add(pole,head,light);
+  if(visor){visor.instanceMatrix.needsUpdate=true;fixture.add(visor);}
   root.add(fixture);
  }
  root.userData.cityFeatureSummary={
