@@ -1,5 +1,6 @@
 import * as THREE from '/vendor/three.module.js';
 import {createPlovdivGreenAreas} from '/plovdiv_green_areas.js';
+import {createPlovdivMaritsa} from '/plovdiv_maritsa.js';
 import {generateStreetFeatures} from '/sofia_streetscape.js';
 import {asphaltMaterial,groundMaterial,pavingMaterial} from '/sofia_materials.js';
 import {createPedestrianVisuals} from '/sofia_pedestrians.js';
@@ -222,6 +223,9 @@ function makeTile(data){
    const green=createPlovdivGreenAreas(data,drapeRoadFootprint,{quality:activeQuality,
     mobile:typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches});
    if(green)group.add(green);
+   const water=createPlovdivMaritsa(data,drapeRoadFootprint,{quality:activeQuality,
+    mobile:typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches});
+   if(water)group.add(water);
   }
   const shoulders=new THREE.Mesh(roadGeometry(data,surface.height,{shoulder:true,drape}),
     pavingMaterial(activeQuality));
