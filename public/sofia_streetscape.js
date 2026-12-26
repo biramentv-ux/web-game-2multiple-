@@ -421,8 +421,12 @@ export function generateStreetFeatures(tile,surfaceHeight,{lowPower=false,qualit
    makeStreetLampPoleGeometry(quality,lowPower),
    new THREE.MeshStandardMaterial({color:0x777e83,metalness:.8,roughness:.48}),
    lampEntries.length);
+  // Reuse exactly matching position/normal/UV tuples on desktop only.
+  // Same ordered bulb triangles, emission, anchors and instanced draw.
+  const bulbGeometry=new THREE.IcosahedronGeometry(.2,1);
+  if(!lowPower&&['high','ultra'].includes(quality))packExactStaticTriangles(bulbGeometry);
   const bulbs=new THREE.InstancedMesh(
-   new THREE.IcosahedronGeometry(.2,1),
+   bulbGeometry,
    new THREE.MeshStandardMaterial({
     color:0xffe7a4,emissive:0xffcd6e,emissiveIntensity:1.55,
     roughness:.37,metalness:.1

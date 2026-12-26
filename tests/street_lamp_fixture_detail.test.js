@@ -96,3 +96,26 @@ test('real Plovdiv and Sofia Center cells add only bounded fixture triangles at 
  }
  assert.ok(found>0);
 });
+
+test('desktop lamp bulbs index only exact attribute tuples with identical bounds and unchanged low tiers',async()=>{
+ const {generateStreetFeatures}=await load();
+ const tile={cell:'0:0',streetscape:{lamps:[{id:'17',position:[10,24]}],trees:[],buildings:[]}};
+ const old=new THREE.IcosahedronGeometry(.2,1);
+ const payload=g=>Object.values(g.attributes).reduce((n,a)=>n+a.array.byteLength,0)+(g.index?.array.byteLength||0);
+ old.computeBoundingBox();old.computeBoundingSphere();
+ for(const [quality,lowPower,indexed] of [['low',true,false],['medium',false,false],['high',true,false],['ultra',true,false],['high',false,true],['ultra',false,true]]){
+  const group=generateStreetFeatures(tile,()=>4,{quality,lowPower}),bulbs=group.children[1],g=bulbs.geometry;
+  assert.equal(Boolean(g.index),indexed);assert.equal(countTriangles(g),80);
+  for(const [key,original] of Object.entries(old.attributes)){
+   const current=g.attributes[key],a=new Uint32Array(original.array.buffer),b=new Uint32Array(current.array.buffer);
+   const expanded=Array.from({length:original.count},(_,i)=>Array.from(b.subarray((g.index?.array[i]??i)*original.itemSize,(g.index?.array[i]??i)*original.itemSize+original.itemSize))).flat();
+   assert.deepEqual(expanded,Array.from(a),key);
+  }
+  g.computeBoundingBox();g.computeBoundingSphere();assert.deepEqual(g.boundingBox,old.boundingBox);assert.deepEqual(g.boundingSphere,old.boundingSphere);
+  if(indexed){assert.equal(g.attributes.position.count,57);assert.equal(payload(g),2304);assert.ok(payload(g)<payload(old)*.31);}
+  else assert.equal(payload(g),payload(old));
+  assert.equal(bulbs.material.emissiveIntensity,1.55);
+  dispose(group);
+ }
+ old.dispose();
+});
