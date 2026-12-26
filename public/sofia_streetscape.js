@@ -192,6 +192,34 @@ export function makeStreetLampPoleGeometry(quality='medium',lowPower=false){
  pole.dispose();housing.dispose();
  return combined;
 }
+// A compact original ventilation housing fits in an inscribed circle of one
+// existing flat-roof triangle. It is decorative, not a mapped rooftop object.
+function roofVentAnchor(ring,faces){
+ let best=null;
+ for(const [ia,ib,ic] of faces){
+  const a=ring[ia],b=ring[ib],c=ring[ic];
+  const ab=a.distanceTo(b),bc=b.distanceTo(c),ca=c.distanceTo(a),p=ab+bc+ca;
+  const radius=Math.abs((b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x))/p;
+  if(!Number.isFinite(radius)||radius<1.6||(best&&radius<=best.radius))continue;
+  best={x:(bc*a.x+ca*b.x+ab*c.x)/p,z:(bc*a.y+ca*b.y+ab*c.y)/p,radius};
+ }
+ return best;
+}
+function appendRoofVent(vertices,colors,normals,x,y,z){
+ // Housing and raised cap: two closed boxes, both fit within 1.6 m radius.
+ for(const [hx,hz,base,top,hex] of [[.85,.64,y,y+.72,0x737b80],[.97,.76,y+.72,y+.85,0xa0a8ab]]){
+  const v=[[x-hx,base,z-hz],[x+hx,base,z-hz],[x+hx,base,z+hz],[x-hx,base,z+hz],
+   [x-hx,top,z-hz],[x+hx,top,z-hz],[x+hx,top,z+hz],[x-hx,top,z+hz]];
+  const faces=[[0,1,2,3],[4,7,6,5],[0,4,5,1],[1,5,6,2],[2,6,7,3],[3,7,4,0]];
+  const faceNormals=[[0,-1,0],[0,1,0],[0,0,-1],[1,0,0],[0,0,1],[-1,0,0]];
+  for(const [i,[a,b,c,d]] of faces.entries()){
+   const col=colorValue(hex);
+   triangle(vertices,colors,v[a],v[b],v[c],col);
+   triangle(vertices,colors,v[a],v[c],v[d],col);
+   for(let j=0;j<6;j++)normals.push(...faceNormals[i]);
+  }
+ }
+}
 export function generateStreetFeatures(tile,surfaceHeight,{lowPower=false,quality='medium'}={}){
  const group=new THREE.Group(),data=tile?.streetscape;
  const packBuildings=!lowPower&&['high','ultra'].includes(quality);
@@ -199,7 +227,7 @@ export function generateStreetFeatures(tile,surfaceHeight,{lowPower=false,qualit
  group.name='REAL OSM STREETSCAPE / estimated heights where unavailable';
  const vertices=[],colors=[],uvs=[],roofVertices=[],roofColors=[],roofUVs=[],
   windows=[],windowColors=[],architecturalTrim=[],architecturalTrimColors=[],
-  mullions=[],mullionColors=[],
+  mullions=[],mullionColors=[],ventVertices=[],ventColors=[],ventNormals=[],
   tileCoords=tile.cell.split(':').map(Number),
   centerX=(tileCoords[0]+.5)*512,centerZ=(tileCoords[1]+.5)*512;
  const buildings=[...(data.buildings||[])].sort((a,b)=>{
@@ -311,9 +339,14 @@ export function generateStreetFeatures(tile,surfaceHeight,{lowPower=false,qualit
    }
   }else try{
    const ring=outline.map(([x,z])=>new THREE.Vector2(x,z));
-   for(const [a,b,c] of THREE.ShapeUtils.triangulateShape(ring,[])){
+   const roofFaces=THREE.ShapeUtils.triangulateShape(ring,[]);
+   for(const [a,b,c] of roofFaces){
     addRoofTriangle([ring[a].x,top,ring[a].y],
       [ring[c].x,top,ring[c].y],[ring[b].x,top,ring[b].y]);
+   }
+   if(packBuildings&&ventVertices.length<64*24*9&&height>=7){
+    const anchor=roofVentAnchor(ring,roofFaces);
+    if(anchor)appendRoofVent(ventVertices,ventColors,ventNormals,anchor.x,top,anchor.z);
    }
   }catch{ /* Invalid OSM polygon cannot be invented or autocorrected. */ }
  }
@@ -341,6 +374,17 @@ export function generateStreetFeatures(tile,surfaceHeight,{lowPower=false,qualit
   roofMesh.castShadow=!lowPower&&['high','ultra'].includes(quality);
   roofMesh.receiveShadow=true;
   group.add(roofMesh);
+ }
+ if(ventVertices.length){
+  const geo=new THREE.BufferGeometry();
+  geo.setAttribute('position',new THREE.Float32BufferAttribute(ventVertices,3));
+  geo.setAttribute('color',new THREE.Float32BufferAttribute(ventColors,3));
+  geo.setAttribute('normal',new THREE.Float32BufferAttribute(ventNormals,3));
+  if(packBuildings)packExactStaticTriangles(geo);
+  const mesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.72,metalness:.18}));
+  mesh.name='Original approximate flat roof ventilation housings';
+  mesh.receiveShadow=true;
+  group.add(mesh);
  }
  // Append separately so original cornice/sill budget and order are unchanged.
  architecturalTrim.push(...mullions);architecturalTrimColors.push(...mullionColors);

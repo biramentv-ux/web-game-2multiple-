@@ -112,7 +112,7 @@ test('Graphics 4.2 + 5.3: optional OSM street lamp halos never fabricate lamp po
  assert.match(game,/attachPremiumCarAppearance/);
  assert.match(game,/updateWeatherVisual/);
  assert.match(fx,/VignetteEffect/);
- assert.ok(sw.includes('v0.57.0-independent-racing-signal-visors'));
+ assert.ok(sw.includes('v0.58.0-independent-racing-roof-vents'));
  assert.ok(sw.includes('/graphics4_policy.js'));
  assert.ok(sw.includes('/graphics6_webgpu.js'));
  assert.match(qa,/measuredGpuTimeMs:null/);
