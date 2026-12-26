@@ -1,6 +1,7 @@
 import * as THREE from '/vendor/three.module.js';
 import {createPlovdivGreenAreas} from '/plovdiv_green_areas.js';
 import {createPlovdivMaritsa} from '/plovdiv_maritsa.js';
+import {createPlovdivLandmarks} from '/plovdiv_landmarks.js';
 import {generateStreetFeatures} from '/sofia_streetscape.js';
 import {asphaltMaterial,groundMaterial,pavingMaterial} from '/sofia_materials.js';
 import {createPedestrianVisuals} from '/sofia_pedestrians.js';
@@ -238,6 +239,11 @@ function makeTile(data){
   const cityFeatures=generateCityOsmFeatures(data,surface.height,{quality:activeQuality,
     mobile:typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches});
   group.add(cityFeatures);
+  if(activeCity==='plovdiv'){
+   const landmarks=createPlovdivLandmarks(data,surface.height,{quality:activeQuality,
+    mobile:typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches});
+   if(landmarks)group.add(landmarks);
+  }
   // Map geometry is sourced from the SAME Geofabrik OSM snapshot. Visual
   // building heights without OSM height tags are intentionally approximate.
   const streets=generateStreetFeatures(data,surface.height,{
