@@ -4,6 +4,7 @@
  * No 3D geometry is generated for bridge/tunnel/layer unless surveyed.
  */
 import * as THREE from '/vendor/three.module.js';
+import {createPlovdivMappedObjects} from '/plovdiv_mapped_objects.js';
 
 function bounded(list,limit){return Array.isArray(list)?list.slice(0,limit):[];}
 function geometry(features,height,{lift=.13,offset=0,width=0}={}){
@@ -53,6 +54,8 @@ function signalVisorGeometry(){
 export function generateCityOsmFeatures(tile,surfaceHeight,{quality='medium',mobile=false}={}){
  const root=new THREE.Group(),source=tile?.urbanFeatures;
  root.name=(tile?.city||'City')+' / verified OSM transit & intersection overlays';
+ const mapped=createPlovdivMappedObjects(tile,surfaceHeight,{quality,mobile});
+ if(mapped)root.add(mapped);
  if(!source||typeof surfaceHeight!=='function')return root;
  const low=mobile||quality==='low',min=quality==='ultra'?1.5:quality==='high'?1:0.6;
  const routes=new THREE.Group();
