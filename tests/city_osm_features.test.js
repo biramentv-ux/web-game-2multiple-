@@ -4,6 +4,14 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path');
 const crypto=require('node:crypto');
 const THREE=require('three');
+globalThis.__DYRAK_MAPPED_THREE=THREE;
+// Resolve both source modules through data URLs, keeping browser imports real.
+const modUrl=code=>'data:text/javascript;base64,'+Buffer.from(code).toString('base64');
+const mappedDataUrl=modUrl(fs.readFileSync(path.join(__dirname,'../public/plovdiv_mapped_objects_data.js'),'utf8'));
+const mappedModuleUrl=modUrl(fs.readFileSync(path.join(__dirname,'../public/plovdiv_mapped_objects.js'),'utf8')
+ .replace("import * as THREE from '/vendor/three.module.js';","const THREE=globalThis.__DYRAK_MAPPED_THREE;")
+ .replace("from '/plovdiv_mapped_objects_data.js'","from '"+mappedDataUrl+"'"));
+
 const ROOT=path.join(__dirname,'..');
 const {PROFILES}=require('../src/osm/city_profiles');
 const {MAPS,spawnPosition,nearestRoadPoint,safeDistrictId}=require('../src/maps');
@@ -79,7 +87,8 @@ test('3D OSM transit, pedestrian, roundabout and signal visuals follow verified 
  globalThis.__DYRAK_FEATURE_THREE=THREE;
  const source=fs.readFileSync(path.join(ROOT,'public/city_osm_features.js'),'utf8')
   .replace("import * as THREE from '/vendor/three.module.js';",
-   'const THREE=globalThis.__DYRAK_FEATURE_THREE;');
+   'const THREE=globalThis.__DYRAK_FEATURE_THREE;')
+  .replace("from '/plovdiv_mapped_objects.js'","from '"+mappedModuleUrl+"'");
  const {generateCityOsmFeatures}=await import('data:text/javascript;base64,'+
   Buffer.from(source).toString('base64'));
  for(const city of ['Sofia','Plovdiv']){

@@ -1,0 +1,56 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
+const THREE=require('three'),{project,key}=require('../src/osm/road_network'),{cityProfile}=require('../src/osm/city_profiles');
+const worldModule=require('../src/osm/plovdiv_world'),world=worldModule.currentWorld(),profile=cityProfile('plovdiv');
+const f=n=>fs.readFileSync(path.join(__dirname,'../public',n),'utf8'),url=s=>'data:text/javascript;base64,'+Buffer.from(s).toString('base64');
+globalThis.__DYRAK_MAPPED_THREE=THREE;
+const dataUrl=url(f('plovdiv_mapped_objects_data.js'));
+const modUrl=url(f('plovdiv_mapped_objects.js').replace("import * as THREE from '/vendor/three.module.js';",'const THREE=globalThis.__DYRAK_MAPPED_THREE;').replace("from '/plovdiv_mapped_objects_data.js'","from '"+dataUrl+"'"));
+const cityUrl=url(f('city_osm_features.js').replace("import * as THREE from '/vendor/three.module.js';",'const THREE=globalThis.__DYRAK_MAPPED_THREE;').replace("from '/plovdiv_mapped_objects.js'","from '"+modUrl+"'"));
+const source=import(dataUrl),visual=import(modUrl),city=import(cityUrl);
+test('all 1740 authentic points retain original OSM projection and single tile ownership',async()=>{
+ const {PLOVDIV_MAPPED_OBJECTS:d}=await source;
+ assert.equal(d.city,'Plovdiv');assert.equal(d.sourceSha256,world.graph.source.sourceSha256);assert.equal(d.license,'ODbL-1.0');assert.match(d.attribution,/OpenStreetMap/);
+ assert.equal(Object.keys(d.tiles).length,187);assert.deepEqual(d.stats,{bench:852,waste_basket:102,bicycle_parking:170,drinking_water:75,fountain:11,bus_stop:530});
+ const counts=Object.fromEntries(Object.keys(d.stats).map(k=>[k,0])),ids=new Set();
+ for(const [cell,items] of Object.entries(d.tiles))for(const item of items){
+  assert.match(item.id,/^\d+$/);assert.ok(!ids.has(item.id));ids.add(item.id);assert.ok(Object.hasOwn(counts,item.kind));counts[item.kind]++;
+  assert.deepEqual(item.v,project(item.lat,item.lon,profile.origin));assert.equal(key(...item.v),cell);
+  assert.ok(item.lat>=profile.bbox.minLat&&item.lat<=profile.bbox.maxLat&&item.lon>=profile.bbox.minLon&&item.lon<=profile.bbox.maxLon);
+ }
+ assert.deepEqual(counts,d.stats);assert.equal(ids.size,1740);
+ const sw=f('sw.js');assert.match(sw,/\/plovdiv_mapped_objects\.js/);assert.match(sw,/\/plovdiv_mapped_objects_data\.js/);
+});
+test('real Plovdiv tiles render one bounded original mesh, exact source centers, finite vertices, no data mutation',async()=>{
+ const {PLOVDIV_MAPPED_OBJECTS:d}=await source,{createPlovdivMappedObjects,mappedObjectPlacements,PLOVDIV_OBJECT_TRIANGLE_CAP}=await visual;
+ const {generateCityOsmFeatures}=await city;let tiles=0,accepted=0,skipped=0;
+ const height=(x,z)=>15+x/1000-z/1000;
+ for(const [cell,items] of Object.entries(d.tiles)){
+  const packet=worldModule.tilePayload(cell,world);if(!packet){skipped+=items.length;continue;}
+  const original=JSON.stringify(packet),expected=mappedObjectPlacements(packet,height,{quality:'ultra'});
+  const mesh=createPlovdivMappedObjects(packet,height,{quality:'ultra'});assert.equal(JSON.stringify(packet),original);
+  assert.ok(expected.length<=64);
+  if(!expected.length){assert.equal(mesh,null);continue;}
+  assert.ok(mesh?.isMesh);const p=mesh.geometry.attributes.position,meta=mesh.userData.osmMappedProps;
+  assert.ok(meta.triangles<=PLOVDIV_OBJECT_TRIANGLE_CAP);assert.equal(p.count,meta.triangles*3);assert.equal(p.count,mesh.geometry.attributes.color.count);
+  assert.ok(p.array.every(Number.isFinite));assert.ok(mesh.geometry.attributes.normal.array.every(Number.isFinite));
+  assert.equal(meta.count,meta.positions.length);assert.deepEqual(meta.positions,expected.slice(0,meta.count));
+  for(const instance of meta.positions){const item=items.find(n=>n.id===instance.id);assert.deepEqual([instance.x,instance.z],item.v);assert.equal(instance.y,height(...item.v));}
+  assert.equal(mesh.material.map,null);assert.equal(mesh.geometry.boundsTree,undefined);tiles++;accepted+=meta.count;
+  mesh.geometry.dispose();mesh.material.dispose();
+ }
+ assert.ok(tiles>100);assert.ok(accepted>500);console.log({tilesWithVisibleFurniture:tiles,ultraVisibleAcrossStreamableTiles:accepted,nonStreamableSourceNodes:skipped});
+ const tile=worldModule.tilePayload('-1:-1',world);const root=generateCityOsmFeatures(tile,height,{quality:'high'});
+ assert.ok(root.children.some(x=>x.userData.osmMappedProps));
+ assert.ok(!generateCityOsmFeatures({...tile,city:'Sofia'},height,{quality:'ultra'}).children.some(x=>x.userData.osmMappedProps));
+});
+test('tier budgets, wrong city/projection, no real OSM, nonfinite ground and road overlap all fail closed',async()=>{
+ const {PLOVDIV_MAPPED_OBJECTS:d}=await source,{mappedObjectPlacements,createPlovdivMappedObjects}=await visual;
+ const cell='-1:-1',tile={city:'Plovdiv',realOsm:true,origin:profile.origin,cell,edges:[]};
+ for(const [quality,mobile,limit] of [['low',false,12],['medium',false,24],['high',false,48],['ultra',false,64],['ultra',true,12]])assert.equal(mappedObjectPlacements(tile,()=>0,{quality,mobile}).length,limit);
+ for(const t of [{...tile,city:'Sofia'},{...tile,realOsm:false},{...tile,origin:{lat:1,lon:1}},{...tile,cell:'invalid'}])assert.equal(createPlovdivMappedObjects(t,()=>0),null);
+ assert.equal(createPlovdivMappedObjects(tile,()=>NaN),null);
+ const item=d.tiles[cell][0],[x,z]=item.v;
+ const before=mappedObjectPlacements(tile,()=>0,{quality:'ultra'}),after=mappedObjectPlacements({...tile,edges:[[x-10,z,x+10,z,9,0,0,'test']]},()=>0,{quality:'ultra'});
+ assert.ok(before.length>0);assert.ok(!after.some(v=>v.id===item.id));
+});

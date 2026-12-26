@@ -4,10 +4,18 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const THREE=require('three');
+globalThis.__DYRAK_MAPPED_THREE=THREE;
+// Resolve both source modules through data URLs, keeping browser imports real.
+const modUrl=code=>'data:text/javascript;base64,'+Buffer.from(code).toString('base64');
+const mappedDataUrl=modUrl(fs.readFileSync(path.join(__dirname,'../public/plovdiv_mapped_objects_data.js'),'utf8'));
+const mappedModuleUrl=modUrl(fs.readFileSync(path.join(__dirname,'../public/plovdiv_mapped_objects.js'),'utf8')
+ .replace("import * as THREE from '/vendor/three.module.js';","const THREE=globalThis.__DYRAK_MAPPED_THREE;")
+ .replace("from '/plovdiv_mapped_objects_data.js'","from '"+mappedDataUrl+"'"));
+
 const source=fs.readFileSync(path.join(__dirname,'../public/city_osm_features.js'),'utf8');
 globalThis.__DYRAK_SIGNAL_TEST_THREE=THREE;
 const modulePromise=import('data:text/javascript;base64,'+Buffer.from(source.replace(
- "import * as THREE from '/vendor/three.module.js';",'const THREE=globalThis.__DYRAK_SIGNAL_TEST_THREE;')).toString('base64'));
+ "import * as THREE from '/vendor/three.module.js';",'const THREE=globalThis.__DYRAK_SIGNAL_TEST_THREE;').replace("from '/plovdiv_mapped_objects.js'","from '"+mappedModuleUrl+"'")).toString('base64'));
 const marker=(i)=>({v:[i*2,i*3]});
 const tile={city:'Sofia',urbanFeatures:{signals:Array.from({length:110},(_,i)=>marker(i))}};
 const height=(x,z)=>2+x/10-z/20;
