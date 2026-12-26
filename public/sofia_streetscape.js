@@ -199,6 +199,7 @@ export function generateStreetFeatures(tile,surfaceHeight,{lowPower=false,qualit
  group.name='REAL OSM STREETSCAPE / estimated heights where unavailable';
  const vertices=[],colors=[],uvs=[],roofVertices=[],roofColors=[],roofUVs=[],
   windows=[],windowColors=[],architecturalTrim=[],architecturalTrimColors=[],
+  mullions=[],mullionColors=[],
   tileCoords=tile.cell.split(':').map(Number),
   centerX=(tileCoords[0]+.5)*512,centerZ=(tileCoords[1]+.5)*512;
  const buildings=[...(data.buildings||[])].sort((a,b)=>{
@@ -269,6 +270,18 @@ export function generateStreetFeatures(tile,surfaceHeight,{lowPower=false,qualit
         colorValue(0x435b6c);
       triangle(windows,windowColors,[x0,bottom,z0],[x1,bottom,z1],[x1,upper,z1],glass);
       triangle(windows,windowColors,[x0,bottom,z0],[x1,upper,z1],[x0,upper,z0],glass);
+      // A bounded original frame detail occupies the middle of existing panes.
+      // Same batched trim mesh: no new draw, material, texture or facade anchor.
+      if(packBuildings&&mullions.length<300*18&&upper-bottom>.3){
+       const cx=(x0+x1)*.5+nx*.65,cz=(z0+z1)*.5+nz*.65;
+       const width=Math.hypot(x1-x0,z1-z0),half=Math.min(.045,width*.07);
+       const dx=(x1-x0)*half/width,dz=(z1-z0)*half/width;
+       const a0=[cx-dx,bottom,cz-dz],b0=[cx+dx,bottom,cz+dz],
+        b1=[cx+dx,upper,cz+dz],a1=[cx-dx,upper,cz-dz];
+       const frame=colorValue(0x9ca5ad);
+       triangle(mullions,mullionColors,a0,b0,b1,frame);
+       triangle(mullions,mullionColors,a0,b1,a1,frame);
+      }
       // Architectural window sill & lintel only on high/ultra, strictly
       // visual detailing of the same authenticated OSM facade footprint.
       if(!lowPower&&['high','ultra'].includes(quality)&&architecturalTrim.length<30000){
@@ -329,6 +342,8 @@ export function generateStreetFeatures(tile,surfaceHeight,{lowPower=false,qualit
   roofMesh.receiveShadow=true;
   group.add(roofMesh);
  }
+ // Append separately so original cornice/sill budget and order are unchanged.
+ architecturalTrim.push(...mullions);architecturalTrimColors.push(...mullionColors);
  if(architecturalTrim.length){
   const geo=new THREE.BufferGeometry();
   geo.setAttribute('position',new THREE.Float32BufferAttribute(architecturalTrim,3));

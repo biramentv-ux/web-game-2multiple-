@@ -128,5 +128,5 @@ test('Visual Lab preview control is keyboard-accessible and references the exist
  assert.match(css,/#vortex-studio-preview:focus-visible/);
  assert.match(sw,/'\/vortex_gt\.js'/);
  assert.match(sw,/'\/obsidian_rs\.js'/);
- assert.match(sw,/v0\.54\.0-independent-racing-tree-trunks/);
+ assert.match(sw,/v0\.55\.0-independent-racing-window-frames/);
 });
