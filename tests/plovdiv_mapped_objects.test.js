@@ -54,3 +54,25 @@ test('tier budgets, wrong city/projection, no real OSM, nonfinite ground and roa
  const before=mappedObjectPlacements(tile,()=>0,{quality:'ultra'}),after=mappedObjectPlacements({...tile,edges:[[x-10,z,x+10,z,9,0,0,'test']]},()=>0,{quality:'ultra'});
  assert.ok(before.length>0);assert.ok(!after.some(v=>v.id===item.id));
 });
+
+test('SimReady derivative preserves all mapped positions and original acceptance budget',async()=>{
+ const {PLOVDIV_MAPPED_OBJECTS:d}=await source,{createPlovdivMappedObjects,mappedObjectPlacements,PLOVDIV_OBJECT_TRIANGLE_CAP,SIMREADY_WASTE_TRIANGLES,SIMREADY_MAX_PER_CELL}=await visual;
+ assert.equal(SIMREADY_WASTE_TRIANGLES,328);assert.equal(SIMREADY_MAX_PER_CELL,2);
+ const originalCounts={bench:72,waste_basket:76,bicycle_parking:72,drinking_water:76,fountain:96,bus_stop:56};
+ let replacements=0,eligibleCells=0;const h=(x,z)=>15+x/1000-z/1000;
+ for(const cell of Object.keys(d.tiles)){
+  const packet=worldModule.tilePayload(cell,world);if(!packet)continue;
+  for(const quality of ['high','ultra']){
+   const expect=mappedObjectPlacements(packet,h,{quality}),accepted=[];let baseline=0;
+   for(const p of expect){const n=originalCounts[p.kind];assert.ok(n);if(baseline+n>PLOVDIV_OBJECT_TRIANGLE_CAP)break;baseline+=n;accepted.push(p);}
+   const m=createPlovdivMappedObjects(packet,h,{quality});if(!accepted.length){assert.equal(m,null);continue;}
+   const meta=m.userData.osmMappedProps;assert.deepEqual(meta.positions,accepted);assert.ok(meta.simreadyCount<=2);assert.ok(meta.simreadyCount<=accepted.filter(x=>x.kind==='waste_basket').length);
+   assert.equal(meta.triangles,baseline+meta.simreadyCount*(328-76));assert.ok(meta.triangles<=PLOVDIV_OBJECT_TRIANGLE_CAP);
+   if(meta.simreadyCount){replacements+=meta.simreadyCount;eligibleCells++;assert.equal(meta.simreadyLicense,'CC-BY-4.0');}
+   m.geometry.dispose();m.material.dispose();
+  }
+  for(const options of [{quality:'low'},{quality:'medium'},{quality:'ultra',mobile:true}]){const m=createPlovdivMappedObjects(packet,h,options);if(m){assert.equal(m.userData.osmMappedProps.simreadyCount,0);assert.equal(m.userData.osmMappedProps.simreadyLicense,null);m.geometry.dispose();m.material.dispose();}}
+ }
+ assert.ok(replacements>0);console.log({simreadyReplacements:replacements,tierCells:eligibleCells});
+ const index=f('index.html');assert.match(index,/NVIDIA SimReady Assets/);assert.match(index,/creativecommons\.org\/licenses\/by\/4\.0\//);
+});
