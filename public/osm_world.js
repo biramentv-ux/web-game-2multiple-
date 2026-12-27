@@ -3,6 +3,7 @@ import {createPlovdivGreenAreas} from '/plovdiv_green_areas.js';
 import {createPlovdivMaritsa} from '/plovdiv_maritsa.js';
 import {createPlovdivLandmarks} from '/plovdiv_landmarks.js';
 import {createPlovdivShelters} from '/plovdiv_shelters.js';
+import {createPlovdivUrbanServices} from '/plovdiv_urban_services.js';
 import {generateStreetFeatures,packExactStaticTriangles} from '/sofia_streetscape.js';
 import {asphaltMaterial,groundMaterial,pavingMaterial} from '/sofia_materials.js';
 import {createPedestrianVisuals} from '/sofia_pedestrians.js';
@@ -212,12 +213,13 @@ function roadPaint(data,height){
    color:0xf6ecd5,transparent:true,opacity:.6,depthWrite:false
  }));
 }
-// Lossless packing is restricted to three source-pinned static prop
+// Lossless packing is restricted to four source-pinned static prop
 // overlay meshes, not roads, terrain, collision geometry or animated objects.
 const PLOVDIV_OVERLAY_PACK_NAMES=new Map([
  ['Plovdiv OSM mapped street furniture / illustrative visual-only meshes','osmMappedProps'],
  ['Plovdiv OSM landmark anchors / original illustrative silhouettes','osmLandmarks'],
- ['Plovdiv OSM stop shelter=yes / original illustrative canopy','osmShelters']
+ ['Plovdiv OSM stop shelter=yes / original illustrative canopy','osmShelters'],
+ ['Plovdiv OSM public service anchors / original illustrative props','osmUrbanServices']
 ]);
 const PLOVDIV_OVERLAY_SOURCE='ae189e1667890e2810134f163488ac820ef61067863303243ee72ce5d327b059';
 export function packPlovdivStaticOverlays(group,tile,{quality='medium',mobile=false}={}){
@@ -272,6 +274,11 @@ function makeTile(data){
    const shelters=createPlovdivShelters(data,surface.height,mapped?.positions,{quality:activeQuality,
     mobile:typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches});
    if(shelters)group.add(shelters);
+   const existing=[...(mapped?.positions??[]),...(landmarks?.userData.osmLandmarks?.positions??[]),
+    ...(shelters?.userData.osmShelters?.positions??[])];
+   const services=createPlovdivUrbanServices(data,surface.height,existing,{quality:activeQuality,
+    mobile:typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches});
+   if(services)group.add(services);
    packPlovdivStaticOverlays(group,data,{quality:activeQuality,
     mobile:typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches});
   }
