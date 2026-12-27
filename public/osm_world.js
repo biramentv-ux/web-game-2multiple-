@@ -286,7 +286,7 @@ function makeTile(data){
   // building heights without OSM height tags are intentionally approximate.
   const streets=generateStreetFeatures(data,surface.height,{
     lowPower:(typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches)||activeQuality==='low',
-    quality:activeQuality
+    quality:activeQuality,city:activeCity
   });
   group.add(streets);
   group.userData.osmWindowGlass=streets.children.find(n=>n.userData.osmWindowGlass)||null;
