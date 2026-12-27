@@ -81,7 +81,7 @@ test('SimReady derivative preserves all mapped positions and original acceptance
  }
  assert.ok(replacements>0);assert.ok(benchReplacements>0);console.log({simreadyReplacements:replacements,tierCells:eligibleCells,benchReplacements,benchCells});
  const index=f('index.html');assert.match(index,/NVIDIA SimReady Assets/);assert.match(index,/creativecommons\.org\/licenses\/by\/4\.0\//);
- assert.match(f('sw.js'),/dyrak-racing-shell-v0\.66\.0-independent-racing-plovdiv-urban-services-simready-wastebasket-wooden-bench/);
+ assert.match(f('sw.js'),/dyrak-racing-shell-v0\.66\.0-independent-racing-plovdiv-urban-services-simready-wastebasket-wooden-bench-fountain-basin/);
 });
 
 test('wooden bench adapts the source miniature within the previously reserved radius, with finite normals and sampled colors',async()=>{
@@ -92,4 +92,38 @@ test('wooden bench adapts the source miniature within the previously reserved ra
  const a=mesh.geometry.attributes.position,n=mesh.geometry.attributes.normal,c=mesh.geometry.attributes.color;const colors=new Set();let top=0,base=Infinity;
  for(let k=0;k<a.count;k++){assert.ok(Math.hypot(a.getX(k)-x,a.getZ(k)-z)<1.1);const y=a.getY(k)-10;top=Math.max(top,y);base=Math.min(base,y);assert.ok(y>=-1e-4);assert.ok(Math.abs(Math.hypot(n.getX(k),n.getY(k),n.getZ(k))-1)<0.001);for(const q of [c.getX(k),c.getY(k),c.getZ(k)])assert.ok(q>=0&&q<=1);colors.add([c.getX(k),c.getY(k),c.getZ(k)].join(','));}
  assert.ok(base<0.001&&top>0.48&&top<0.51);assert.ok(colors.size>16);assert.equal(mesh.material.map,null);mesh.geometry.dispose();mesh.material.dispose();
+});
+
+test('original recessed fountain basin preserves 96 triangles, footprint, ground anchor and allocation',async()=>{
+ const {PLOVDIV_MAPPED_OBJECTS:d}=await source,{createPlovdivMappedObjects}=await visual;
+ const code=f('plovdiv_mapped_objects.js');
+ const marker="if(enhanced&&entry.kind==='fountain'&&count===96)";assert.equal(code.split(marker).length,2);
+ const priorUrl=url(code.replace(marker,'if(false)').replace("import * as THREE from '/vendor/three.module.js';",'const THREE=globalThis.__DYRAK_MAPPED_THREE;').replace("from '/plovdiv_mapped_objects_data.js'","from '"+dataUrl+"'"));
+ const prior=await import(priorUrl),h=()=>7;let changed=0,parity=0;
+ for(const cell of Object.keys(d.tiles)){
+  const packet=worldModule.tilePayload(cell,world);if(!packet)continue;
+  for(const options of [{quality:'high'},{quality:'ultra'},{quality:'low'},{quality:'medium'},{quality:'ultra',mobile:true}]){
+   const a=prior.createPlovdivMappedObjects(packet,h,options),b=createPlovdivMappedObjects(packet,h,options);
+   if(!a){assert.equal(b,null);continue;}assert.ok(b);assert.deepEqual(a.userData.osmMappedProps,b.userData.osmMappedProps);
+   const ap=a.geometry.attributes,bp=b.geometry.attributes;assert.equal(ap.position.count,bp.position.count);
+   const active=!options.mobile&&['high','ultra'].includes(options.quality);
+   const meta=b.userData.osmMappedProps,counts={bench:72,waste_basket:76,bicycle_parking:72,drinking_water:76,fountain:96,bus_stop:56};let cursor=0,bins=0,benches=0;
+   for(const node of meta.positions){let n=counts[node.kind];if(node.kind==='bench'&&benches<meta.simreadyBenchCount){n=248;benches++;}if(node.kind==='waste_basket'&&bins<meta.simreadyCount){n=328;bins++;}
+    if(active&&node.kind==='fountain'){
+     const water=new THREE.Color(0x377fa2);let waterVertices=0,bottom=Infinity,top=-Infinity;
+     for(let i=cursor;i<cursor+n*3;i++){
+      const x=bp.position.getX(i)-node.x,y=bp.position.getY(i)-node.y,z=bp.position.getZ(i)-node.z;
+      assert.ok(Math.hypot(x,z)<=1.2501&&y>=-1e-4);bottom=Math.min(bottom,y);top=Math.max(top,y);
+      const nr=bp.normal;assert.ok(Math.abs(Math.hypot(nr.getX(i),nr.getY(i),nr.getZ(i))-1)<0.001);
+      if(Math.abs(bp.color.getX(i)-water.r)<1e-6&&Math.abs(bp.color.getY(i)-water.g)<1e-6&&Math.abs(bp.color.getZ(i)-water.b)<1e-6){assert.ok(Math.abs(y-.30)<1e-4);assert.ok(nr.getY(i)>.999);waterVertices++;}
+     }
+     assert.equal(waterVertices,48);assert.ok(bottom<.0001&&Math.abs(top-.88)<.0001);
+     assert.notDeepEqual(ap.position.array.slice(cursor*3,(cursor+n*3)*3),bp.position.array.slice(cursor*3,(cursor+n*3)*3));changed++;
+    }else{for(const attr of ['position','color','normal'])assert.deepEqual(ap[attr].array.slice(cursor*3,(cursor+n*3)*3),bp[attr].array.slice(cursor*3,(cursor+n*3)*3));parity++;}
+    cursor+=n*3;
+   }
+   assert.equal(cursor,bp.position.count);assert.equal(b.material.map,null);a.geometry.dispose();a.material.dispose();b.geometry.dispose();b.material.dispose();
+  }
+ }
+ assert.ok(changed>0);assert.ok(parity>0);console.log({recessedFountainInstances:changed,unchangedObjectInstances:parity});
 });

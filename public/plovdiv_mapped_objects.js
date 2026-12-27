@@ -72,6 +72,24 @@ function parts(kind){
   default:return [];
  }
 }
+// Original eight-sided basin, same footprint and 96 triangles as the three
+// cylinders it replaces on desktop High/Ultra. No new texture or draw call.
+function emitFountainBasin(entry,c,s,positions,colors){
+ const steps=8;
+ const rings=[[1.25,0],[1.25,.36],[1.10,.36],[1.10,.30],[.17,.30],[.17,.88]];
+ const shades=[0xa49d90,0xc3b9a7,0x8c867c,0x377fa2,0xb3ada0].map(v=>new THREE.Color(v));
+ const point=(ring,i)=>{const [r,y]=ring,a=(i%steps)*Math.PI*2/steps;return [r*Math.cos(a),y,r*Math.sin(a)];};
+ const emit=(p,color)=>{const [x,y,z]=p;positions.push(entry.x+c*x+s*z,entry.y+y,entry.z-s*x+c*z);colors.push(color.r,color.g,color.b);};
+ const tri=(a,b,d,color)=>{emit(a,color);emit(b,color);emit(d,color);};
+ for(let k=0;k<rings.length-1;k++)for(let i=0;i<steps;i++){
+  const a=point(rings[k],i),b=point(rings[k],i+1),d=point(rings[k+1],i),e=point(rings[k+1],i+1);
+  tri(a,d,e,shades[k]);tri(a,e,b,shades[k]);
+ }
+ for(let i=0;i<steps;i++){
+  tri([0,0,0],point(rings[0],i),point(rings[0],i+1),shades[0]);
+  tri([0,.88,0],point(rings[5],i+1),point(rings[5],i),shades[4]);
+ }
+}
 function yaw(id){let h=2166136261;for(const c of String(id))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return (h%360)*Math.PI/180;}
 export function createPlovdivMappedObjects(tile,height,options={}){
  const placements=mappedObjectPlacements(tile,height,options);if(!placements.length)return null;
@@ -105,6 +123,9 @@ export function createPlovdivMappedObjects(tile,height,options={}){
       positions.push(entry.x+c*x+s*z,entry.y+y,entry.z-s*x+c*z);
       colors.push(BENCH_COLOR[3*k]/65535,BENCH_COLOR[3*k+1]/65535,BENCH_COLOR[3*k+2]/65535);}
     triangles+=SIMREADY_BENCH_TRIANGLES;spare-=SIMREADY_BENCH_TRIANGLES-count;accepted.push(entry);simreadyBenchCount++;continue;
+  }
+  if(enhanced&&entry.kind==='fountain'&&count===96){
+   emitFountainBasin(entry,c,s,positions,colors);triangles+=count;accepted.push(entry);continue;
   }
   for(const p of list){const a=(p.shape==='box'?box:cylinder).getAttribute('position'),color=new THREE.Color(p.color);
    for(let i=0;i<a.count;i++){const x=p.x+a.getX(i)*p.sx,z=p.z+a.getZ(i)*p.sz;
