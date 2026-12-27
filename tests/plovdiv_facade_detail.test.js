@@ -38,6 +38,8 @@ function compare(before,after,detail){
  for(const old of before.children){
   const next=after.getObjectByName(old.name);assert.ok(next,old.name);
   assert.equal(next.castShadow,old.castShadow);assert.equal(next.receiveShadow,old.receiveShadow);
+  if(old.name===windows&&detail){assert.equal(next.material.roughness,.32);assert.equal(next.material.metalness,.08);}
+  else{assert.equal(next.material.roughness,old.material.roughness);assert.equal(next.material.metalness,old.material.metalness);}
   const a=old.geometry,b=next.geometry;
   for(const name of Object.keys(a.attributes)){
    const aa=expanded(a,name),bb=expanded(b,name);
@@ -89,6 +91,16 @@ test('new Plovdiv plinths, side frames and short-house windows stay bounded; mob
   assert.equal(JSON.stringify(fixture),saved);
   dispose(a);dispose(b);
  }
+});
+test('tagged apartment and commercial facades receive original floor bands within the existing trim budget',async()=>{
+ const {generateStreetFeatures}=await load();
+ const render=kind=>generateStreetFeatures({cell:'0:0',streetscape:{trees:[],lamps:[],buildings:[{id:'one',kind,outline:box(20,20),height:18}]}},()=>0,{quality:'ultra',city:'plovdiv'});
+ const a=render('apartments'),b=render('yes'),c=render('retail');
+ const count=g=>expanded(g.getObjectByName(trim).geometry,'position').length;
+ // Same original walls and windows; only tagged archetypes add floor bands.
+ assert.ok(count(a)>count(b));assert.equal(count(a),count(c));
+ assert.ok((count(a)-count(b))/9<=160);
+ for(const g of [a,b,c])dispose(g);
 });
 test('actual Plovdiv OSM tiles across all four districts: identical structural triangles and other objects',async t=>{
  const {generateStreetFeatures,surfaceGrid}=await load(),maps=require('../src/maps'),world=require('../src/osm/plovdiv_world');

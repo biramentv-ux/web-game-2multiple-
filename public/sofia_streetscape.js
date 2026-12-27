@@ -11,10 +11,10 @@ const ROOFS=[0x9a7563,0x825c50,0x665b57,0x7d7772,0x8d6450,0x777e81];
 // Only known OSM use tags select an archetype; generic buildings get neutral
 // plaster. Source-tagged facade/roof colors still have precedence.
 const PLOVDIV_STYLES=Object.freeze({
- house:{palette:[0xe2cbae,0xd4b298,0xe5d8bb,0xbca59c],trim:0xe3d3bd,base:0x857a70,glass:0x435969},
- apartment:{palette:[0xc4b9a2,0xc0c3bc,0xc8b7a5,0xd3cbbc],trim:0xafb3b0,base:0x777b79,glass:0x506775},
- commercial:{palette:[0xc6c0b3,0xb6b9b5,0xc5cbd0,0xe0d7c6],trim:0x9ca6aa,base:0x767d82,glass:0x426575},
- generic:{palette:[0xd6c6ad,0xc5b6a4,0xd1c6b6,0xc2bdb2,0xd9ccb8,0xbbaba0],trim:0xc2b9ad,base:0x837d75,glass:0x455b67}
+ house:{palette:[0xe2cbae,0xd4b298,0xe5d8bb,0xbca59c],trim:0xe3d3bd,base:0x857a70,glass:0x627d8d},
+ apartment:{palette:[0xc4b9a2,0xc0c3bc,0xc8b7a5,0xd3cbbc],trim:0xafb3b0,base:0x777b79,glass:0x718b9b},
+ commercial:{palette:[0xc6c0b3,0xb6b9b5,0xc5cbd0,0xe0d7c6],trim:0x9ca6aa,base:0x767d82,glass:0x628ca3},
+ generic:{palette:[0xd6c6ad,0xc5b6a4,0xd1c6b6,0xc2bdb2,0xd9ccb8,0xbbaba0],trim:0xc2b9ad,base:0x837d75,glass:0x637b89}
 });
 export function plovdivFacadeStyle(kind){
  if(['house','detached','semidetached_house','terrace'].includes(kind))return PLOVDIV_STYLES.house;
@@ -244,7 +244,7 @@ export function generateStreetFeatures(tile,surfaceHeight,{lowPower=false,qualit
  const vertices=[],colors=[],uvs=[],roofVertices=[],roofColors=[],roofUVs=[],
   windows=[],windowColors=[],architecturalTrim=[],architecturalTrimColors=[],
   mullions=[],mullionColors=[],ventVertices=[],ventColors=[],ventNormals=[],
-  plinths=[],plinthColors=[],sideFrames=[],sideFrameColors=[],smallWindows=[],smallWindowColors=[],
+  plinths=[],plinthColors=[],sideFrames=[],sideFrameColors=[],floorBands=[],floorBandColors=[],smallWindows=[],smallWindowColors=[],
   tileCoords=tile.cell.split(':').map(Number),
   centerX=(tileCoords[0]+.5)*512,centerZ=(tileCoords[1]+.5)*512;
  const buildings=[...(data.buildings||[])].sort((a,b)=>{
@@ -308,6 +308,21 @@ export function generateStreetFeatures(tile,surfaceHeight,{lowPower=false,qualit
     triangle(plinths,plinthColors,a0,b0,b1,col);
     triangle(plinths,plinthColors,a0,b1,a1,col);
    }
+   // Architectural floor bands break up the continuous extruded facade
+   // on explicitly tagged apartment and retail/commercial buildings.
+   // Separate 80-quad budget; no added wall or roof footprint.
+   if((style===PLOVDIV_STYLES.apartment||style===PLOVDIV_STYLES.commercial)&&len>=4){
+    const n=(signedArea>=0?1:-1)*.04/len,ox=(b[1]-a[1])*n,oz=-(b[0]-a[0])*n;
+    for(let row=1;row<=7&&floorBands.length<80*18;row++){
+     const y0=base+row*3.1+.19,y1=y0+.19;
+     if(y1>=Math.min(hA,hB)-.6)break;
+     const c=colorValue(style.trim,.84);
+     const a0=[a[0]+ox,y0,a[1]+oz],b0=[b[0]+ox,y0,b[1]+oz],
+      b1=[b[0]+ox,y1,b[1]+oz],a1=[a[0]+ox,y1,a[1]+oz];
+     triangle(floorBands,floorBandColors,a0,b0,b1,c);
+     triangle(floorBands,floorBandColors,a0,b1,a1,c);
+    }
+   }
    // Add modest ground-floor windows only to explicitly tagged short
    // houses, without consuming the existing window budget/order.
    if(style===PLOVDIV_STYLES.house&&height>=3.3&&height<7&&len>=3.2){
@@ -357,7 +372,7 @@ export function generateStreetFeatures(tile,surfaceHeight,{lowPower=false,qualit
       }
       // Narrow side frames inside existing glazing widths. Reuse the
       // existing trim batch and never move the original window vertices.
-      if(style&&sideFrames.length<100*36&&upper-bottom>.45){
+      if(style&&sideFrames.length<60*36&&upper-bottom>.45){
        const width=Math.hypot(x1-x0,z1-z0),fraction=Math.min(.09,.065/width);
        const ox=nx*.68,oz=nz*.68,c=colorValue(style.trim);
        for(const [t0,t1] of [[0,fraction],[1-fraction,1]]){
@@ -444,8 +459,8 @@ export function generateStreetFeatures(tile,surfaceHeight,{lowPower=false,qualit
   group.add(mesh);
  }
  // Append separately so original cornice/sill budget and order are unchanged.
- architecturalTrim.push(...mullions,...plinths,...sideFrames);
- architecturalTrimColors.push(...mullionColors,...plinthColors,...sideFrameColors);
+ architecturalTrim.push(...mullions,...plinths,...sideFrames,...floorBands);
+ architecturalTrimColors.push(...mullionColors,...plinthColors,...sideFrameColors,...floorBandColors);
  windows.push(...smallWindows);windowColors.push(...smallWindowColors);
  if(architecturalTrim.length){
   const geo=new THREE.BufferGeometry();
@@ -464,7 +479,7 @@ export function generateStreetFeatures(tile,surfaceHeight,{lowPower=false,qualit
   geo.setAttribute('color',new THREE.Float32BufferAttribute(windowColors,3));
   if(packBuildings)packExactStaticTriangles(geo);
   const windowMesh=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({
-    vertexColors:true,side:THREE.DoubleSide,roughness:.23,metalness:.24,
+    vertexColors:true,side:THREE.DoubleSide,roughness:plovdivDetail?.32:.23,metalness:plovdivDetail?.08:.24,
     emissive:0x253447,emissiveIntensity:.28
   }));
   windowMesh.userData.osmWindowGlass=true;
