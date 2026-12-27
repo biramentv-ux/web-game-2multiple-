@@ -1,0 +1,14 @@
+/*
+  X-Content-Type-Options: nosniff
+  Cross-Origin-Resource-Policy: same-origin
+  Cache-Control: public, max-age=300
+/*.html
+  Cache-Control: no-cache, must-revalidate
+/*.js
+  Cache-Control: no-cache, must-revalidate
+/*.mjs
+  Cache-Control: no-cache, must-revalidate
+/*.css
+  Cache-Control: no-cache, must-revalidate
+/
+  Cache-Control: no-cache, must-revalidate
