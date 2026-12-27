@@ -56,10 +56,10 @@ test('tier budgets, wrong city/projection, no real OSM, nonfinite ground and roa
 });
 
 test('SimReady derivative preserves all mapped positions and original acceptance budget',async()=>{
- const {PLOVDIV_MAPPED_OBJECTS:d}=await source,{createPlovdivMappedObjects,mappedObjectPlacements,PLOVDIV_OBJECT_TRIANGLE_CAP,SIMREADY_WASTE_TRIANGLES,SIMREADY_MAX_PER_CELL}=await visual;
- assert.equal(SIMREADY_WASTE_TRIANGLES,328);assert.equal(SIMREADY_MAX_PER_CELL,2);
+ const {PLOVDIV_MAPPED_OBJECTS:d}=await source,{createPlovdivMappedObjects,mappedObjectPlacements,PLOVDIV_OBJECT_TRIANGLE_CAP,SIMREADY_WASTE_TRIANGLES,SIMREADY_MAX_PER_CELL,SIMREADY_BENCH_TRIANGLES,SIMREADY_BENCH_MAX_PER_CELL}=await visual;
+ assert.equal(SIMREADY_WASTE_TRIANGLES,328);assert.equal(SIMREADY_MAX_PER_CELL,2);assert.equal(SIMREADY_BENCH_TRIANGLES,248);assert.equal(SIMREADY_BENCH_MAX_PER_CELL,2);
  const originalCounts={bench:72,waste_basket:76,bicycle_parking:72,drinking_water:76,fountain:96,bus_stop:56};
- let replacements=0,eligibleCells=0;const h=(x,z)=>15+x/1000-z/1000;
+ let replacements=0,eligibleCells=0,benchReplacements=0,benchCells=0;const h=(x,z)=>15+x/1000-z/1000;
  for(const cell of Object.keys(d.tiles)){
   const packet=worldModule.tilePayload(cell,world);if(!packet)continue;
   for(const quality of ['high','ultra']){
@@ -67,12 +67,28 @@ test('SimReady derivative preserves all mapped positions and original acceptance
    for(const p of expect){const n=originalCounts[p.kind];assert.ok(n);if(baseline+n>PLOVDIV_OBJECT_TRIANGLE_CAP)break;baseline+=n;accepted.push(p);}
    const m=createPlovdivMappedObjects(packet,h,{quality});if(!accepted.length){assert.equal(m,null);continue;}
    const meta=m.userData.osmMappedProps;assert.deepEqual(meta.positions,accepted);assert.ok(meta.simreadyCount<=2);assert.ok(meta.simreadyCount<=accepted.filter(x=>x.kind==='waste_basket').length);
-   assert.equal(meta.triangles,baseline+meta.simreadyCount*(328-76));assert.ok(meta.triangles<=PLOVDIV_OBJECT_TRIANGLE_CAP);
+   const budget=PLOVDIV_OBJECT_TRIANGLE_CAP-baseline;
+   const expectedBins=Math.min(2,accepted.filter(x=>x.kind==='waste_basket').length,Math.floor(budget/(328-76)));
+   assert.equal(meta.simreadyCount,expectedBins);
+   const expectedBenches=Math.min(2,accepted.filter(x=>x.kind==='bench').length,Math.floor((budget-expectedBins*(328-76))/(248-72)));
+   assert.equal(meta.simreadyBenchCount,expectedBenches);
+   assert.equal(meta.triangles,baseline+meta.simreadyCount*(328-76)+meta.simreadyBenchCount*(248-72));assert.ok(meta.triangles<=PLOVDIV_OBJECT_TRIANGLE_CAP);
+   if(meta.simreadyBenchCount){benchReplacements+=meta.simreadyBenchCount;benchCells++;assert.equal(meta.simreadyLicense,'CC-BY-4.0');}
    if(meta.simreadyCount){replacements+=meta.simreadyCount;eligibleCells++;assert.equal(meta.simreadyLicense,'CC-BY-4.0');}
    m.geometry.dispose();m.material.dispose();
   }
-  for(const options of [{quality:'low'},{quality:'medium'},{quality:'ultra',mobile:true}]){const m=createPlovdivMappedObjects(packet,h,options);if(m){assert.equal(m.userData.osmMappedProps.simreadyCount,0);assert.equal(m.userData.osmMappedProps.simreadyLicense,null);m.geometry.dispose();m.material.dispose();}}
+  for(const options of [{quality:'low'},{quality:'medium'},{quality:'ultra',mobile:true}]){const m=createPlovdivMappedObjects(packet,h,options);if(m){assert.equal(m.userData.osmMappedProps.simreadyCount,0);assert.equal(m.userData.osmMappedProps.simreadyBenchCount,0);assert.equal(m.userData.osmMappedProps.simreadyLicense,null);m.geometry.dispose();m.material.dispose();}}
  }
- assert.ok(replacements>0);console.log({simreadyReplacements:replacements,tierCells:eligibleCells});
+ assert.ok(replacements>0);assert.ok(benchReplacements>0);console.log({simreadyReplacements:replacements,tierCells:eligibleCells,benchReplacements,benchCells});
  const index=f('index.html');assert.match(index,/NVIDIA SimReady Assets/);assert.match(index,/creativecommons\.org\/licenses\/by\/4\.0\//);
+});
+
+test('wooden bench adapts the source miniature within the previously reserved radius, with finite normals and sampled colors',async()=>{
+ const {PLOVDIV_MAPPED_OBJECTS:d}=await source,{createPlovdivMappedObjects}=await visual;
+ const fixture=Object.entries(d.tiles).find(([_,nodes])=>nodes.length===1&&nodes[0].kind==='bench');assert.ok(fixture);
+ const [cell,[node]]=fixture,[x,z]=node.v;const tile={city:'Plovdiv',realOsm:true,origin:profile.origin,cell,edges:[]};
+ const mesh=createPlovdivMappedObjects(tile,()=>10,{quality:'ultra'});assert.equal(mesh.userData.osmMappedProps.simreadyBenchCount,1);assert.equal(mesh.userData.osmMappedProps.triangles,248);assert.equal(mesh.userData.osmMappedProps.positions[0].id,node.id);
+ const a=mesh.geometry.attributes.position,n=mesh.geometry.attributes.normal,c=mesh.geometry.attributes.color;const colors=new Set();let top=0,base=Infinity;
+ for(let k=0;k<a.count;k++){assert.ok(Math.hypot(a.getX(k)-x,a.getZ(k)-z)<1.1);const y=a.getY(k)-10;top=Math.max(top,y);base=Math.min(base,y);assert.ok(y>=-1e-4);assert.ok(Math.abs(Math.hypot(n.getX(k),n.getY(k),n.getZ(k))-1)<0.001);for(const q of [c.getX(k),c.getY(k),c.getZ(k)])assert.ok(q>=0&&q<=1);colors.add([c.getX(k),c.getY(k),c.getZ(k)].join(','));}
+ assert.ok(base<0.001&&top>0.48&&top<0.51);assert.ok(colors.size>16);assert.equal(mesh.material.map,null);mesh.geometry.dispose();mesh.material.dispose();
 });
