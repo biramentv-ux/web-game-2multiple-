@@ -55,10 +55,15 @@ export function createPlovdivShelters(tile,height,visibleMapped,options={}){
   for(const entry of placements){
    if(triangles+count>SHELTER_TRIANGLE_CAP)break;
    const c=Math.cos(entry.yaw),s=Math.sin(entry.yaw);
-   for(const p of PARTS){const color=new THREE.Color(p.color);
+   for(const [partIndex,p] of PARTS.entries()){const color=new THREE.Color(p.color),roofTop=partIndex===0?new THREE.Color(0x72878c):color;
     for(let i=0;i<a.count;i++){const x=p.x+a.getX(i)*p.sx,z=p.z+a.getZ(i)*p.sz;
-     positions.push(entry.x+c*x+s*z,entry.y+p.y+a.getY(i)*p.sy,entry.z-s*x+c*z);
-     colors.push(color.r,color.g,color.b);
+     let y=entry.y+p.y+a.getY(i)*p.sy;
+     // A shallow original canopy slope with a contrasting upper surface.
+     // Only upper roof vertices move; the underside/supports/footprint stay fixed.
+     if(partIndex===0&&a.getY(i)>0)y-=.06*(a.getZ(i)+.5);
+     const faceColor=partIndex===0&&box.attributes.normal.getY(i)>.5?roofTop:color;
+     positions.push(entry.x+c*x+s*z,y,entry.z-s*x+c*z);
+     colors.push(faceColor.r,faceColor.g,faceColor.b);
     }
    }
    triangles+=count;accepted.push(entry);
