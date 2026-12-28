@@ -90,6 +90,20 @@ function emitFountainBasin(entry,c,s,positions,colors){
   tri([0,.88,0],point(rings[5],i+1),point(rings[5],i),shades[4]);
  }
 }
+// Two illustrative Sheffield-style tubular stands. Six-sided steel tubes with
+// mitered elbows; open ends meet the terrain. 2 x 3 x 6 x 2 = 72 triangles.
+// Same reserved footprint and same visual-only draw as the six original boxes.
+function emitBicycleRack(entry,c,s,positions,colors){
+ const sides=6,r=.04,color=new THREE.Color(0x78858b);
+ // Each ring is [height, depth, miterY, miterZ], in local ground coordinates.
+ const rings=[[0,-.28,0,1],[.72,-.28,-1,1],[.72,.28,-1,-1],[0,.28,0,-1]];
+ const point=(x,ring,i)=>{const [y,z,ny,nz]=ring,a=(i%sides)*Math.PI*2/sides,q=r*Math.sin(a);return [x+r*Math.cos(a),y+ny*q,z+nz*q];};
+ const emit=p=>{const [x,y,z]=p;positions.push(entry.x+c*x+s*z,entry.y+y,entry.z-s*x+c*z);colors.push(color.r,color.g,color.b);};
+ for(const x of [-.50,.50])for(let k=0;k<rings.length-1;k++)for(let i=0;i<sides;i++){
+  const a=point(x,rings[k],i),b=point(x,rings[k],i+1),d=point(x,rings[k+1],i),e=point(x,rings[k+1],i+1);
+  emit(a);emit(d);emit(b);emit(b);emit(d);emit(e);
+ }
+}
 function yaw(id){let h=2166136261;for(const c of String(id))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return (h%360)*Math.PI/180;}
 export function createPlovdivMappedObjects(tile,height,options={}){
  const placements=mappedObjectPlacements(tile,height,options);if(!placements.length)return null;
@@ -123,6 +137,9 @@ export function createPlovdivMappedObjects(tile,height,options={}){
       positions.push(entry.x+c*x+s*z,entry.y+y,entry.z-s*x+c*z);
       colors.push(BENCH_COLOR[3*k]/65535,BENCH_COLOR[3*k+1]/65535,BENCH_COLOR[3*k+2]/65535);}
     triangles+=SIMREADY_BENCH_TRIANGLES;spare-=SIMREADY_BENCH_TRIANGLES-count;accepted.push(entry);simreadyBenchCount++;continue;
+  }
+  if(enhanced&&entry.kind==='bicycle_parking'&&count===72){
+   emitBicycleRack(entry,c,s,positions,colors);triangles+=count;accepted.push(entry);continue;
   }
   if(enhanced&&entry.kind==='fountain'&&count===96){
    emitFountainBasin(entry,c,s,positions,colors);triangles+=count;accepted.push(entry);continue;
