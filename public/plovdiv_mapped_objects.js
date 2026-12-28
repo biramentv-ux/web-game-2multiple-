@@ -104,6 +104,32 @@ function emitBicycleRack(entry,c,s,positions,colors){
   emit(a);emit(d);emit(b);emit(b);emit(d);emit(e);
  }
 }
+// Illustrative bus-stop sign: tapered octagonal post (24 triangles), chamfered
+// two-sided sign body (28), contrasting double-sided panels (4). 56 total.
+// Same reserved radius, deterministic yaw, one visual-only mesh; no route claims.
+function emitBusStopSign(entry,c,s,positions,colors){
+ const metal=new THREE.Color(0x78858b),blue=new THREE.Color(0x377fa2),edge=new THREE.Color(0x2d5366),face=new THREE.Color(0xeee9da);
+ const emit=(p,color)=>{const [x,y,z]=p;positions.push(entry.x+c*x+s*z,entry.y+y,entry.z-s*x+c*z);colors.push(color.r,color.g,color.b);};
+ const tri=(a,b,d,color)=>{emit(a,color);emit(b,color);emit(d,color);};
+ const quad=(a,b,d,e,color)=>{tri(a,b,d,color);tri(a,d,e,color);};
+ const post=(i,top)=>{const angle=(i%8)*Math.PI/4,r=top?.04:.06;return [r*Math.cos(angle),top?2.16:0,r*Math.sin(angle)];};
+ for(let i=0;i<8;i++){
+  const a=post(i,false),b=post(i,true),d=post(i+1,true),e=post(i+1,false);
+  quad(a,b,d,e,metal);tri([0,2.16,0],d,b,metal);
+ }
+ // Counter-clockwise outline viewed from the front (+Z).
+ const outline=[[-.15,1.935],[.15,1.935],[.19,1.975],[.19,2.385],[.15,2.425],[-.15,2.425],[-.19,2.385],[-.19,1.975]];
+ const board=(i,front)=>[...outline[i%8],front?.035:-.035];
+ for(let i=1;i<7;i++){
+  tri(board(0,true),board(i,true),board(i+1,true),blue);
+  tri(board(0,false),board(i+1,false),board(i,false),blue);
+ }
+ for(let i=0;i<8;i++)quad(board(i,true),board(i,false),board(i+1,false),board(i+1,true),edge);
+ for(const z of [.042,-.042]){
+  const a=[-.125,2.09,z],b=[.125,2.09,z],d=[.125,2.28,z],e=[-.125,2.28,z];
+  if(z>0)quad(a,b,d,e,face);else quad(a,e,d,b,face);
+ }
+}
 function yaw(id){let h=2166136261;for(const c of String(id))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return (h%360)*Math.PI/180;}
 export function createPlovdivMappedObjects(tile,height,options={}){
  const placements=mappedObjectPlacements(tile,height,options);if(!placements.length)return null;
@@ -137,6 +163,9 @@ export function createPlovdivMappedObjects(tile,height,options={}){
       positions.push(entry.x+c*x+s*z,entry.y+y,entry.z-s*x+c*z);
       colors.push(BENCH_COLOR[3*k]/65535,BENCH_COLOR[3*k+1]/65535,BENCH_COLOR[3*k+2]/65535);}
     triangles+=SIMREADY_BENCH_TRIANGLES;spare-=SIMREADY_BENCH_TRIANGLES-count;accepted.push(entry);simreadyBenchCount++;continue;
+  }
+  if(enhanced&&entry.kind==='bus_stop'&&count===56){
+   emitBusStopSign(entry,c,s,positions,colors);triangles+=count;accepted.push(entry);continue;
   }
   if(enhanced&&entry.kind==='bicycle_parking'&&count===72){
    emitBicycleRack(entry,c,s,positions,colors);triangles+=count;accepted.push(entry);continue;
