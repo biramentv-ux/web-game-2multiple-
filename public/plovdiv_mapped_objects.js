@@ -130,6 +130,23 @@ function emitBusStopSign(entry,c,s,positions,colors){
   if(z>0)quad(a,b,d,e,face);else quad(a,e,d,b,face);
  }
 }
+// An illustrative stone drinking-water bowl with a tapered hexagonal pedestal,
+// contrasting recessed interior and metal spout. 60 ring, 4 floor and 12 spout
+// triangles preserve the original 76-triangle visual budget and .4 m radius.
+function emitDrinkingWaterBowl(entry,c,s,positions,colors){
+ const rings=[[.15,0],[.11,.05],[.11,.68],[.31,.86],[.235,.86],[.18,.76]];
+ const shades=[0x68777d,0x89979b,0xb3ada0,0xd3cbbc,0x8c867c].map(v=>new THREE.Color(v));
+ const floor=new THREE.Color(0x567b8a),spout=new THREE.Color(0x78858b);
+ const point=(k,i)=>{const [r,y]=rings[k],a=(i%6)*Math.PI/3;return [r*Math.cos(a),y,r*Math.sin(a)];};
+ const emit=(p,color)=>{const [x,y,z]=p;positions.push(entry.x+c*x+s*z,entry.y+y,entry.z-s*x+c*z);colors.push(color.r,color.g,color.b);};
+ const tri=(a,b,d,color)=>{emit(a,color);emit(b,color);emit(d,color);};
+ const quad=(a,b,d,e,color)=>{tri(a,b,d,color);tri(a,d,e,color);};
+ for(let k=0;k<rings.length-1;k++)for(let i=0;i<6;i++)quad(point(k,i),point(k+1,i),point(k+1,i+1),point(k,i+1),shades[k]);
+ for(let i=1;i<5;i++)tri(point(5,0),point(5,i+1),point(5,i),floor);
+ const base=[[.08,.86,-.035],[.28,.86,-.035],[.28,.86,.035],[.08,.86,.035]],top=base.map(([x,_,z])=>[x,.97,z]);
+ quad(base[0],base[1],base[2],base[3],spout);quad(top[0],top[3],top[2],top[1],spout);
+ for(let i=0;i<4;i++){const j=(i+1)%4;quad(base[i],top[i],top[j],base[j],spout);}
+}
 function yaw(id){let h=2166136261;for(const c of String(id))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return (h%360)*Math.PI/180;}
 export function createPlovdivMappedObjects(tile,height,options={}){
  const placements=mappedObjectPlacements(tile,height,options);if(!placements.length)return null;
@@ -169,6 +186,9 @@ export function createPlovdivMappedObjects(tile,height,options={}){
   }
   if(enhanced&&entry.kind==='bicycle_parking'&&count===72){
    emitBicycleRack(entry,c,s,positions,colors);triangles+=count;accepted.push(entry);continue;
+  }
+  if(enhanced&&entry.kind==='drinking_water'&&count===76){
+   emitDrinkingWaterBowl(entry,c,s,positions,colors);triangles+=count;accepted.push(entry);continue;
   }
   if(enhanced&&entry.kind==='fountain'&&count===96){
    emitFountainBasin(entry,c,s,positions,colors);triangles+=count;accepted.push(entry);continue;
