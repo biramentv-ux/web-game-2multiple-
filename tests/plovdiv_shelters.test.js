@@ -78,3 +78,25 @@ test('lower/coarse unchanged; explicit visible post, exact center, road/building
  assert.match(f('sw.js'),/plovdiv_shelters_data\.js/);
  assert.match(f('osm_world.js'),/createPlovdivShelters\(data,surface.height,mapped\?\.positions/);
 });
+
+test('original shallow pitched roof stays inside existing envelope and 60-triangle budget, with contrasting upper surface',async()=>{
+ const {PLOVDIV_SHELTERS:d}=await source,{createPlovdivShelters}=await visual;
+ const cell=Object.keys(d.tiles)[0],item=d.tiles[cell][0],[x,z]=item.v;
+ const post={kind:'bus_stop',id:item.id,x,y:0,z},tile={city:'Plovdiv',realOsm:true,origin:profile.origin,cell,edges:[[x-10,z+10,x+10,z+10,5,0,0]],streetscape:{buildings:[]}};
+ for(const quality of ['high','ultra']){
+  const mesh=createPlovdivShelters(tile,()=>0,[post],{quality});assert.ok(mesh);assert.equal(mesh.userData.osmShelters.triangles,60);
+  const p=mesh.geometry.attributes.position,c=mesh.geometry.attributes.color,n=mesh.geometry.attributes.normal;
+  const ys={front:[],back:[]},bottom=[];const topColors=[],sideColors=[];
+  for(let i=0;i<36;i++){
+   const yy=p.getY(i),zz=p.getZ(i)-z,xx=p.getX(i)-x;
+   assert.ok(Math.abs(xx)<=1.051&&Math.abs(zz)<=.431&&yy>=2.449&&yy<=2.571);
+   if(yy>2.49)(zz>0?ys.front:ys.back).push(yy);else bottom.push(yy);
+   if(n.getY(i)>.9)topColors.push(c.getX(i));else if(Math.abs(n.getY(i))<.1)sideColors.push(c.getX(i));
+  }
+  assert.ok(ys.front.length&&ys.back.length&&bottom.length);
+  assert.ok(ys.front.every(v=>Math.abs(v-2.51)<1e-5));assert.ok(ys.back.every(v=>Math.abs(v-2.57)<1e-5));assert.ok(bottom.every(v=>Math.abs(v-2.45)<1e-5));
+  assert.ok(topColors.length&&sideColors.length&&Math.min(...topColors)>Math.max(...sideColors));
+  const support=Array.from(p.array.slice(36*3));assert.ok(support.every(Number.isFinite));assert.equal(support.length,144*3);
+  mesh.geometry.dispose();mesh.material.dispose();
+ }
+});
