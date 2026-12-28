@@ -187,3 +187,34 @@ test('chamfered original bus-stop signs preserve the 56-triangle budget, placeme
  }
  assert.ok(changed>0&&parity>0);console.log({chamferedStopInstances:changed,unchangedObjectInstances:parity});
 });
+
+test('recessed drinking-water bowls preserve the 76-triangle budget, placements and all other tier geometry',async()=>{
+ const {PLOVDIV_MAPPED_OBJECTS:d}=await source,{createPlovdivMappedObjects}=await visual;
+ const code=f('plovdiv_mapped_objects.js'),marker="if(enhanced&&entry.kind==='drinking_water'&&count===76)";
+ assert.equal(code.split(marker).length,2);
+ const prior=await import(url(code.replace(marker,'if(false)').replace("import * as THREE from '/vendor/three.module.js';",'const THREE=globalThis.__DYRAK_MAPPED_THREE;').replace("from '/plovdiv_mapped_objects_data.js'","from '"+dataUrl+"'")));
+ const h=(x,z)=>15+x/1000-z/1000,counts={bench:72,waste_basket:76,bicycle_parking:72,drinking_water:76,fountain:96,bus_stop:56};let changed=0,parity=0;
+ for(const cell of Object.keys(d.tiles)){
+  const packet=worldModule.tilePayload(cell,world);if(!packet)continue;
+  for(const options of [{quality:'high'},{quality:'ultra'},{quality:'low'},{quality:'medium'},{quality:'ultra',mobile:true}]){
+   const a=prior.createPlovdivMappedObjects(packet,h,options),b=createPlovdivMappedObjects(packet,h,options);
+   if(!a){assert.equal(b,null);continue;}assert.ok(b);assert.deepEqual(a.userData.osmMappedProps,b.userData.osmMappedProps);
+   const ap=a.geometry.attributes,bp=b.geometry.attributes,meta=b.userData.osmMappedProps;assert.equal(ap.position.count,bp.position.count);assert.ok(meta.triangles<=6144);
+   let cursor=0,bins=0,benches=0;
+   for(const node of meta.positions){let n=counts[node.kind];if(node.kind==='bench'&&benches<meta.simreadyBenchCount){n=248;benches++;}if(node.kind==='waste_basket'&&bins<meta.simreadyCount){n=328;bins++;}
+    if(!options.mobile&&['high','ultra'].includes(options.quality)&&node.kind==='drinking_water'){
+     assert.equal(n,76);const p=bp.position,nr=bp.normal;let bottom=Infinity,top=-Infinity,floorCount=0;const floor=new THREE.Color(0x567b8a);const colors=bp.color;
+     for(let i=cursor;i<cursor+n*3;i++){
+      const x=p.getX(i)-node.x,y=p.getY(i)-node.y,z=p.getZ(i)-node.z;assert.ok(Math.hypot(x,z)<.4&&y>=-1e-4);bottom=Math.min(bottom,y);top=Math.max(top,y);
+      assert.ok(Math.abs(Math.hypot(nr.getX(i),nr.getY(i),nr.getZ(i))-1)<.001);
+      if(Math.abs(colors.getX(i)-floor.r)<1e-6&&Math.abs(colors.getY(i)-floor.g)<1e-6&&Math.abs(colors.getZ(i)-floor.b)<1e-6){assert.ok(Math.abs(y-.76)<1e-4);assert.ok(nr.getY(i)>.999);floorCount++;}
+     }
+     assert.equal(floorCount,12);assert.ok(bottom<.0001&&top>.96&&top<.98);assert.notDeepEqual(ap.position.array.slice(cursor*3,(cursor+n*3)*3),bp.position.array.slice(cursor*3,(cursor+n*3)*3));changed++;
+    }else{for(const attr of ['position','color','normal'])assert.deepEqual(ap[attr].array.slice(cursor*3,(cursor+n*3)*3),bp[attr].array.slice(cursor*3,(cursor+n*3)*3));parity++;}
+    cursor+=n*3;
+   }
+   assert.equal(cursor,bp.position.count);assert.equal(b.material.map,null);a.geometry.dispose();a.material.dispose();b.geometry.dispose();b.material.dispose();
+  }
+ }
+ assert.ok(changed>0&&parity>0);console.log({recessedDrinkingWaterInstances:changed,unchangedObjectInstances:parity});
+});
