@@ -129,3 +129,25 @@ test('original public information board/map frames add only four compact rails a
   }
  }
 });
+
+test('original vending cabinet trims and collection ledge remain within mapped food/drink anchor radius',async()=>{
+ const [{PLOVDIV_URBAN_SERVICES:d}]=await dataModules,{createPlovdivUrbanServices}=await visual;
+ const [cell,items]=Object.entries(d.tiles).find(([,nodes])=>nodes.some(n=>n.kind==='food_drink'));
+ const item=items.find(n=>n.kind==='food_drink'),[x,z]=item.v;
+ const tile={city:'Plovdiv',realOsm:true,origin:profile.origin,cell,edges:[],streetscape:{buildings:[]}};
+ const existing=items.filter(n=>n!==item).map(n=>({x:n.v[0],z:n.v[1],kind:n.kind}));
+ for(const quality of ['high','ultra']){
+  const mesh=createPlovdivUrbanServices(tile,()=>7,existing,{quality});assert.ok(mesh);
+  const a=mesh.geometry.attributes.position,meta=mesh.userData.osmUrbanServices;
+  assert.equal(meta.triangles,96);assert.deepEqual(meta.positions,[{id:item.id,kind:'food_drink',x,y:7,z}]);
+  let h=2166136261;for(const ch of item.id)h=Math.imul(h^ch.charCodeAt(0),16777619)>>>0;
+  const theta=(h%360)*Math.PI/180,c=Math.cos(theta),s=Math.sin(theta);
+  const local=i=>{const dx=a.getX(i)-x,dz=a.getZ(i)-z;return [c*dx-s*dz,a.getY(i)-7,s*dx+c*dz];};
+  const bounds=(start,end)=>{const v=Array.from({length:end-start},(_,i)=>local(start+i));return [0,1,2].map(j=>[Math.min(...v.map(p=>p[j])),Math.max(...v.map(p=>p[j]))]);};
+  const expected=[[-.3625,-.3275,.805,1.635,.329,.359],[.3275,.3625,.805,1.635,.329,.359],[-.28,.28,.7025,.7375,.3265,.3915]];
+  for(let i=0;i<3;i++){const b=bounds(180+i*36,216+i*36).flat();for(let j=0;j<6;j++)assert.ok(Math.abs(b[j]-expected[i][j])<.003);}
+  for(let i=0;i<a.count;i++){const [lx,ly,lz]=local(i);assert.ok(Math.hypot(lx,lz)<=.601&&ly>=-.001&&ly<=1.726);}
+  mesh.geometry.dispose();mesh.material.dispose();
+ }
+ for(const opt of [{quality:'low'},{quality:'medium'},{quality:'high',mobile:true},{quality:'ultra',mobile:true}])assert.equal(createPlovdivUrbanServices(tile,()=>7,existing,opt),null);
+});

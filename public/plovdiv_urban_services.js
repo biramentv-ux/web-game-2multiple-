@@ -41,7 +41,11 @@ function parts(kind){
  // map content. Approximate dimensions are deliberately compact.
  switch(kind){
   case 'food_drink':return [box(0,.09,0,.70,.18,.60,gray),box(0,.94,0,.82,1.56,.64,blue),
-   box(0,1.22,.329,.64,.78,.024,dark),box(0,.58,.329,.54,.24,.024,screen),box(0,1.70,0,.84,.05,.66,gray)];
+   box(0,1.22,.329,.64,.78,.024,dark),box(0,.58,.329,.54,.24,.024,screen),box(0,1.70,0,.84,.05,.66,gray),
+   // Compact cabinet edge trims and a shallow sheltered collection ledge;
+   // decorative only, no branding, payment or usable interface.
+   box(-.345,1.22,.344,.035,.83,.03,gray),box(.345,1.22,.344,.035,.83,.03,gray),
+   box(0,.72,.359,.56,.035,.065,gray)];
   case 'parking_ticket':return [box(0,.06,0,.42,.12,.42,gray),box(0,.58,0,.21,1.04,.23,dark),
    box(0,1.25,0,.43,.48,.34,blue),box(0,1.31,.178,.32,.23,.016,screen)];
   case 'transit_ticket':return [box(0,.09,0,.55,.18,.52,gray),box(0,.87,0,.63,1.38,.50,blue),
