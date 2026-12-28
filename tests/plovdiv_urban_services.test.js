@@ -85,3 +85,25 @@ test('lower/coarse and unrelated city unchanged, reject roads/buildings/near exi
  assert.match(f('sw.js'),/plovdiv_urban_services_data\.js/);
  assert.match(f('osm_world.js'),/createPlovdivUrbanServices\(data,surface.height,existing/);
 });
+test('original parking ticket terminal has a sloped front display inside the unchanged 48-triangle footprint',async()=>{
+ const [{PLOVDIV_URBAN_SERVICES:d}]=await dataModules,{createPlovdivUrbanServices}=await visual;
+ const [cell,items]=Object.entries(d.tiles).find(([,nodes])=>nodes.some(n=>n.kind==='parking_ticket'));
+ const item=items.find(n=>n.kind==='parking_ticket'),[x,z]=item.v;
+ const tile={city:'Plovdiv',realOsm:true,origin:profile.origin,cell,edges:[],streetscape:{buildings:[]}};
+ const existing=items.filter(n=>n!==item).map(n=>({x:n.v[0],z:n.v[1],kind:n.kind}));
+ for(const quality of ['high','ultra']){
+  const mesh=createPlovdivUrbanServices(tile,()=>7,existing,{quality});assert.ok(mesh);
+  const a=mesh.geometry.attributes.position,meta=mesh.userData.osmUrbanServices;
+  assert.equal(meta.count,1);assert.equal(meta.triangles,48);assert.deepEqual(meta.positions,[{id:item.id,kind:'parking_ticket',x,y:7,z}]);
+  let h=2166136261;for(const ch of item.id)h=Math.imul(h^ch.charCodeAt(0),16777619)>>>0;
+  const angle=(h%360)*Math.PI/180,c=Math.cos(angle),s=Math.sin(angle);
+  const local=i=>{const dx=a.getX(i)-x,dz=a.getZ(i)-z;return [c*dx-s*dz,a.getY(i)-7,s*dx+c*dz];};
+  const frontAt=(start,end,y)=>Math.max(...Array.from({length:end-start},(_,i)=>local(start+i)).filter(v=>Math.abs(v[1]-y)<.001).map(v=>v[2]));
+  const near=(a,b)=>assert.ok(Math.abs(a-b)<.003,`${a} vs ${b}`);
+  near(frontAt(72,108,1.01),.17);near(frontAt(72,108,1.49),.05);
+  near(frontAt(108,144,1.195),.186-(1.195-1.01)*.25);
+  near(frontAt(108,144,1.425),.186-(1.425-1.01)*.25);
+  for(let i=0;i<a.count;i++){const [lx,ly,lz]=local(i);assert.ok(Math.hypot(lx,lz)<=.351&&ly>=-.001&&ly<=1.491);}
+  mesh.geometry.dispose();mesh.material.dispose();
+ }
+});

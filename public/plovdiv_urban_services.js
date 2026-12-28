@@ -63,8 +63,12 @@ export function createPlovdivUrbanServices(tile,height,existing=[],options={}){
   for(const entry of placements){
    const list=parts(entry.kind),count=list.length*a.count/3;if(triangles+count>URBAN_SERVICE_TRIANGLE_CAP)break;
    const angle=yaw(entry.id),c=Math.cos(angle),s=Math.sin(angle);
-   for(const p of list){const color=new THREE.Color(p.color);
-    for(let i=0;i<a.count;i++){const x=p.x+a.getX(i)*p.sx,z=p.z+a.getZ(i)*p.sz;
+   for(const [partIndex,p] of list.entries()){const color=new THREE.Color(p.color);
+    for(let i=0;i<a.count;i++){const x=p.x+a.getX(i)*p.sx,y=p.y+a.getY(i)*p.sy;let z=p.z+a.getZ(i)*p.sz;
+     // Original angled terminal face and matching display, using the existing
+     // 4-box budget. Only front head vertices and the display are displaced;
+     // the post/base, back and placement remain unchanged.
+     if(entry.kind==='parking_ticket'&&((partIndex===2&&z>0)||partIndex===3))z-=.25*(y-1.01);
      positions.push(entry.x+c*x+s*z,entry.y+p.y+a.getY(i)*p.sy,entry.z-s*x+c*z);
      colors.push(color.r,color.g,color.b);
     }
