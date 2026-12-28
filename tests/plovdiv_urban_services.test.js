@@ -107,3 +107,25 @@ test('original parking ticket terminal has a sloped front display inside the unc
   mesh.geometry.dispose();mesh.material.dispose();
  }
 });
+test('original public information board/map frames add only four compact rails at each mapped anchor',async()=>{
+ const [{PLOVDIV_URBAN_SERVICES:d}]=await dataModules,{createPlovdivUrbanServices}=await visual;
+ for(const kind of ['information_board','information_map']){
+  const [cell,items]=Object.entries(d.tiles).find(([,nodes])=>nodes.some(n=>n.kind===kind));
+  const item=items.find(n=>n.kind===kind),[x,z]=item.v;
+  const tile={city:'Plovdiv',realOsm:true,origin:profile.origin,cell,edges:[],streetscape:{buildings:[]}};
+  const existing=items.filter(n=>n!==item).map(n=>({x:n.v[0],z:n.v[1],kind:n.kind}));
+  for(const quality of ['high','ultra']){
+   const mesh=createPlovdivUrbanServices(tile,()=>7,existing,{quality});assert.ok(mesh);
+   const meta=mesh.userData.osmUrbanServices,a=mesh.geometry.attributes.position;
+   assert.equal(meta.triangles,96);assert.deepEqual(meta.positions,[{id:item.id,kind,x,y:7,z}]);
+   let h=2166136261;for(const ch of item.id)h=Math.imul(h^ch.charCodeAt(0),16777619)>>>0;
+   const theta=(h%360)*Math.PI/180,c=Math.cos(theta),s=Math.sin(theta);
+   const local=i=>{const dx=a.getX(i)-x,dz=a.getZ(i)-z;return [c*dx-s*dz,a.getY(i)-7,s*dx+c*dz];};
+   const bounds=(start,end)=>{const v=Array.from({length:end-start},(_,i)=>local(start+i));return [0,1,2].map(j=>[Math.min(...v.map(p=>p[j])),Math.max(...v.map(p=>p[j]))]);};
+   const railSpecs=[[-.62,.62,1.66,1.70],[-.62,.62,.90,.94],[-.62,-.58,.94,1.66],[.58,.62,.94,1.66]];
+   for(let r=0;r<4;r++){const b=bounds(144+r*36,180+r*36),spec=railSpecs[r];for(let j=0;j<4;j++)assert.ok(Math.abs(b[Math.floor(j/2)][j%2]-spec[j])<.003);assert.ok(Math.abs(b[2][0]-.065)<.003&&Math.abs(b[2][1]-.085)<.003);}
+   for(let i=0;i<a.count;i++){const [lx,ly,lz]=local(i);assert.ok(Math.hypot(lx,lz)<=.751&&ly>=-.001&&ly<=1.711);}
+   mesh.geometry.dispose();mesh.material.dispose();
+  }
+ }
+});

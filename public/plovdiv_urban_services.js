@@ -48,7 +48,10 @@ function parts(kind){
    box(0,1.18,.258,.48,.42,.016,screen),box(0,.64,.258,.42,.16,.016,dark)];
   case 'information_board':
   case 'information_map':return [box(-.54,.70,0,.07,1.40,.07,gray),box(.54,.70,0,.07,1.40,.07,gray),
-   box(0,1.30,0,1.28,.82,.10,gray),box(0,1.30,.058,1.16,.70,.016,kind==='information_map'?panel:stone)];
+   box(0,1.30,0,1.28,.82,.10,gray),box(0,1.30,.058,1.16,.70,.016,kind==='information_map'?panel:stone),
+   // Narrow raised rails frame the blank panel without changing the board footprint.
+   box(0,1.68,.075,1.24,.04,.02,dark),box(0,.92,.075,1.24,.04,.02,dark),
+   box(-.60,1.30,.075,.04,.72,.02,dark),box(.60,1.30,.075,.04,.72,.02,dark)];
   case 'post_box':return [box(0,.12,0,.42,.24,.40,gray),box(0,.67,0,.55,.86,.46,blue),
    box(0,.87,.237,.34,.075,.014,dark),box(0,1.11,0,.57,.06,.47,gray)];
   default:return [];
