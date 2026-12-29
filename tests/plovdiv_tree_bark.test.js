@@ -26,7 +26,7 @@ test('original bark map is shared only on Plovdiv desktop High/Ultra; no new geo
   assert.equal(a.children.length,2);assert.equal(b.children.length,2);
   for(let i=0;i<2;i++)sameMesh(a.children[i],b.children[i]);
   const trunk=a.getObjectByName(name),map=trunk.material.map;
-  assert.equal(b.getObjectByName(name).material.map,null);assert.equal(a.children[0].material.map,null);
+  assert.equal(b.getObjectByName(name).material.map,null);assert.equal(b.children[0].material.map,null);if(map)assert.notEqual(a.children[0].material.map,map);
   if(!lowPower&&['high','ultra'].includes(quality)){assert.ok(map?.isDataTexture);if(shared)assert.equal(map,shared);else shared=map;}
   else assert.equal(map,null);
   dispose(a);dispose(b);
