@@ -54,11 +54,16 @@ export function createAtmosphere(scene,hemisphere,sun,quality='medium',{realCity
   drops.name='DYRAK / Dynamic precipitation';
   scene.add(drops);
   let current='clear';
-  let lastHour=-1;
   let lastWeather='';
+  // Reuse the exact palette for a fixed hour/weather. Never skip per-frame
+  // camera, fog/lighting assignments or precipitation movement.
+  let palette=null,paletteHour=null,paletteWeather=null;
+  const warmSunTint=new THREE.Color(0xffab77);
   function update(raw,dt,camera){
     const env=readAtmosphere(raw);
-    const palette=skyPalette(env.hour,env.weather);
+    if(palette===null||paletteHour!==env.hour||paletteWeather!==env.weather){
+      palette=skyPalette(env.hour,env.weather);paletteHour=env.hour;paletteWeather=env.weather;
+    }
     scene.background.copy(palette.sky);
     celestial.update({hour:env.hour,weather:env.weather,camera,palette});
     if(scene.fog){
@@ -73,7 +78,7 @@ export function createAtmosphere(scene,hemisphere,sun,quality='medium',{realCity
     const a=((env.hour-6)/24)*TAU;
     sun.position.set(Math.cos(a)*200,Math.max(-80,palette.solar*260),-80);
     sun.intensity=limit(.12+palette.day*2.15-palette.overcast*.6,.08,2.4);
-    sun.color.set(0xd0e9ff).lerp(new THREE.Color(0xffab77),palette.twilight*.65);
+    sun.color.set(0xd0e9ff).lerp(warmSunTint,palette.twilight*.65);
     hemisphere.intensity=.48+palette.day*1.3;
     const weather=env.weather;
     drops.visible=weather==='rain'||weather==='snow';
@@ -100,7 +105,6 @@ export function createAtmosphere(scene,hemisphere,sun,quality='medium',{realCity
       geometry.attributes.position.needsUpdate=true;
     }
     current=weather;
-    lastHour=env.hour;
     return env;
   }
   return {update,
