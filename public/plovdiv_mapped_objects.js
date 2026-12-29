@@ -161,6 +161,27 @@ function emitSlattedBench(entry,c,s,box,positions,colors){
   emit(x+a.getX(i)*.13,t*.98,back+(front-back)*k,metal);
  }
 }
+// Recessed illustrative waste bin fallback, keeping the previous 76 triangles.
+// 8-sided outer wall, rim, inner wall (48), top-facing floor and underside (16),
+// plus a low mounting base (12). Imported SimReady allocation is unchanged.
+function emitRecessedWasteBin(entry,c,s,box,positions,colors){
+ const rings=[[.21,.06],[.29,.81],[.24,.81],[.20,.56]];
+ const shades=[0x455b52,0x7d8988,0x3c4745].map(v=>new THREE.Color(v));
+ const floor=new THREE.Color(0x293638),under=new THREE.Color(0x34433d),base=new THREE.Color(0x555e61);
+ const point=(k,i)=>{const [r,y]=rings[k],a=(i%8)*Math.PI/4;return [r*Math.cos(a),y,r*Math.sin(a)];};
+ const emit=(p,color)=>{const [x,y,z]=p;positions.push(entry.x+c*x+s*z,entry.y+y,entry.z-s*x+c*z);colors.push(color.r,color.g,color.b);};
+ const tri=(a,b,d,color)=>{emit(a,color);emit(b,color);emit(d,color);};
+ for(let k=0;k<rings.length-1;k++)for(let i=0;i<8;i++){
+  const a=point(k,i),b=point(k+1,i),d=point(k+1,i+1),e=point(k,i+1);
+  tri(a,b,d,shades[k]);tri(a,d,e,shades[k]);
+ }
+ for(let i=0;i<8;i++){
+  tri([0,.56,0],point(3,i+1),point(3,i),floor);
+  tri([0,.06,0],point(0,i),point(0,i+1),under);
+ }
+ const a=box.getAttribute('position');
+ for(let i=0;i<a.count;i++)emit([a.getX(i)*.32,.03+a.getY(i)*.06,a.getZ(i)*.32],base);
+}
 function yaw(id){let h=2166136261;for(const c of String(id))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return (h%360)*Math.PI/180;}
 export function createPlovdivMappedObjects(tile,height,options={}){
  const placements=mappedObjectPlacements(tile,height,options);if(!placements.length)return null;
@@ -194,6 +215,9 @@ export function createPlovdivMappedObjects(tile,height,options={}){
       positions.push(entry.x+c*x+s*z,entry.y+y,entry.z-s*x+c*z);
       colors.push(BENCH_COLOR[3*k]/65535,BENCH_COLOR[3*k+1]/65535,BENCH_COLOR[3*k+2]/65535);}
     triangles+=SIMREADY_BENCH_TRIANGLES;spare-=SIMREADY_BENCH_TRIANGLES-count;accepted.push(entry);simreadyBenchCount++;continue;
+  }
+  if(enhanced&&entry.kind==='waste_basket'&&count===76){
+   emitRecessedWasteBin(entry,c,s,box,positions,colors);triangles+=count;accepted.push(entry);continue;
   }
   if(enhanced&&entry.kind==='bench'&&count===72){
    emitSlattedBench(entry,c,s,box,positions,colors);triangles+=count;accepted.push(entry);continue;
