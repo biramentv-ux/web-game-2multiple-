@@ -44,6 +44,8 @@ export function createGarage3DPreview({
  let renderer,scene,camera,rotor,root,studioEnv,studioSun,studioBack,studioHemi,
   nightMode=false,active=false,frame=0,previousFrame=0,lastX=0,dragging=false,token=0;
  let previewingOriginal=isOriginal(visualStyle?.value);
+ // Match the system preference live; explicit rotation remains available.
+ const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
  function syncVisualButton(){if(visualPreviewButton){
   visualPreviewButton.disabled=!isOriginal(visualStyle?.value);
   visualPreviewButton.textContent=isOriginal(visualStyle?.value)?'◈ ПОКАЖИ '+originalName(visualStyle.value).toUpperCase()+' В 3D СТУДИОТО':'◈ ПОКАЖИ ОРИГИНАЛЕН МОДЕЛ В 3D СТУДИОТО';
@@ -87,7 +89,7 @@ export function createGarage3DPreview({
      canvas.height!==Math.round(h*renderer.getPixelRatio())){
     renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
   }
-  if(!dragging&&rotor)rotor.rotation.y+=.0035;
+  if(!dragging&&rotor&&!reducedMotion.matches)rotor.rotation.y+=.0035;
   renderer.render(scene,camera);
  }
  function prepare(){
