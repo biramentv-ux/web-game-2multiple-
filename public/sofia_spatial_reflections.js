@@ -38,7 +38,11 @@ export function createSpatialReflectionProbe({quality='medium',mobile=false}={})
   if(!gate.healthy||nowSeconds-lastAt<gate.interval)return false;
   if(active&&position.distanceToSquared(previous)<gate.minDistance**2
     &&lastScene===scene)return false;
+  // Even an unsuccessful six-face capture consumes the normal probe interval.
+  // Explicit invalidation still allows an immediate refresh for a new lighting mode.
+  lastAt=nowSeconds;
   const hidden=[];
+  let renderState=null;
   try{
    // Avoid including self-reflection, and avoid a recursive cubemap feedback.
    for(const node of exclude){
@@ -48,14 +52,27 @@ export function createSpatialReflectionProbe({quality='medium',mobile=false}={})
    cube.position.set(position.x,position.y+1.6,position.z);
    scene.updateMatrixWorld(true);
    const started=performance.now();
+   // CubeCamera restores these on success, but an interrupted face render can
+   // leave the primary renderer targeting the probe with XR/mipmaps disabled.
+   if(typeof renderer.getRenderTarget==='function'&&typeof renderer.setRenderTarget==='function'){
+    renderState={target:renderer.getRenderTarget(),face:renderer.getActiveCubeFace(),
+     mip:renderer.getActiveMipmapLevel(),xr:renderer.xr.enabled,
+     generateMipmaps:target.texture.generateMipmaps};
+   }
    cube.update(renderer,scene);
    lastDurationMs=performance.now()-started;
-   previous.copy(position);lastAt=nowSeconds;captures++;active=true;lastScene=scene;
+   previous.copy(position);captures++;active=true;lastScene=scene;
    scene.environment=target.texture;
    return true;
   }catch(e){
    // Shader/context failures must fail open to the tested horizon probe.
    lastError=String(e?.message||e).slice(0,180);
+   if(renderState){
+    target.texture.generateMipmaps=renderState.generateMipmaps;
+    renderer.xr.enabled=renderState.xr;
+    try{renderer.setRenderTarget(renderState.target,renderState.face,renderState.mip);}
+    catch(restoreError){lastError=(lastError+'; restore: '+String(restoreError?.message||restoreError)).slice(0,180);}
+   }
    scene.environment=baselineTexture;
    active=false;return false;
   }finally{
