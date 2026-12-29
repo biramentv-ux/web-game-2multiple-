@@ -17,9 +17,13 @@ export function drawSofiaRadar(canvas,cars,myId,roads=[],city='Sofia'){
   ctx.fillText(city==='Plovdiv'?'ПЛОВДИВ • OSM':'СОФИЯ • OSM',w/2,h/2);return;
  }
  const scale=Math.min(w,h)/320,heading=Number(self.yaw)||0;
+ // Every point uses the same heading during this draw. Hoist rotation
+ // without quantizing position or caching across frames.
+ const s=Math.sin(heading),c=Math.cos(heading);
  const xy=(x,z)=>{
-  const [dx,dz]=radarPosition(x,z,self,heading,scale);
-  return [w/2+dx,h/2+dz];
+  const dx=x-self.x,dz=z-self.z;
+  const u=dx*c-dz*s,v=-(dx*s+dz*c);
+  return [w/2+(u===0?0:u*scale),h/2+(v===0?0:v*scale)];
  };
  ctx.save();ctx.beginPath();ctx.rect(5,5,w-10,h-10);ctx.clip();
  ctx.lineCap='round';
