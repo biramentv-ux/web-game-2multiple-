@@ -104,3 +104,64 @@ test('quality caps and fail-closed Sofia or missing provenance; PWA and render o
  assert.match(f('sw.js'),/plovdiv_maritsa_data\.js/);
  assert.match(f('osm_world.js'),/createPlovdivMaritsa\(data,drapeRoadFootprint,[\s\S]*?const shoulders=new THREE.Mesh\(roadGeometry/);
 });
+
+test('desktop High/Ultra water uses one shared bounded procedural ripple normal map, without changing footprint',async()=>{
+ const {PLOVDIV_MARITSA:d}=await source,{createPlovdivMaritsa}=await visual,{drapeRoadFootprint}=await draper;
+ const packets=[];
+ for(const cell of Object.keys(d.tiles)){
+  const p=worldModule.tilePayload(cell,world);if(!p)continue;
+  const mesh=createPlovdivMaritsa(p,drapeRoadFootprint,{quality:'low'});if(!mesh)continue;
+  packets.push(p);mesh.geometry.dispose();mesh.material.dispose();if(packets.length===2)break;
+ }
+ assert.equal(packets.length,2);
+ let texture;
+ for(const packet of packets){
+  const before=JSON.stringify(packet),meshes={};
+  for(const [quality,mobile,key] of [['low',false,'low'],['medium',false,'medium'],['high',false,'high'],['ultra',false,'ultra'],['high',true,'touchHigh'],['ultra',true,'touchUltra']]){
+   const mesh=createPlovdivMaritsa(packet,drapeRoadFootprint,{quality,mobile});assert.ok(mesh);meshes[key]=mesh;
+   const g=mesh.geometry,m=mesh.material;
+   assert.equal(m.color.getHex(),0x396f87);assert.equal(m.roughness,.36);assert.equal(m.metalness,.08);
+   if(mobile||quality==='low'||quality==='medium'){
+    assert.equal(m.normalMap,null);assert.equal(g.getAttribute('uv'),undefined);
+   }else{
+    assert.ok(m.normalMap,'desktop ripple texture missing');
+    texture??=m.normalMap;assert.equal(m.normalMap,texture);
+    assert.ok(m.normalScale.x>0&&m.normalScale.x<=.2&&m.normalScale.y===m.normalScale.x);
+    assert.equal(texture.image.width,128);assert.equal(texture.image.height,128);
+    assert.equal(texture.image.data.byteLength,128*128*4);
+    assert.equal(texture.wrapS,THREE.RepeatWrapping);assert.equal(texture.wrapT,THREE.RepeatWrapping);
+    assert.equal(texture.colorSpace,THREE.NoColorSpace);assert.equal(texture.generateMipmaps,true);
+    const uv=g.getAttribute('uv'),pos=g.getAttribute('position');assert.equal(uv.count,pos.count);
+    for(let i=0;i<pos.count;i++){
+     assert.equal(uv.getX(i),Math.fround(pos.getX(i)/16));
+     assert.equal(uv.getY(i),Math.fround(pos.getZ(i)/16));
+    }
+   }
+  }
+  assert.equal(JSON.stringify(packet),before);
+  // These cells fit every quality budget. The new surface changes neither geometry nor provenance.
+  const baseline=meshes.low;
+  for(const m of Object.values(meshes)){
+   assert.deepEqual(m.geometry.attributes.position.array,baseline.geometry.attributes.position.array);
+   assert.deepEqual(m.geometry.attributes.normal.array,baseline.geometry.attributes.normal.array);
+   assert.deepEqual(m.geometry.boundingSphere,baseline.geometry.boundingSphere);
+   assert.deepEqual(m.userData.osmMaritsa,baseline.userData.osmMaritsa);
+  }
+  assert.ok(meshes.ultra.material.normalScale.x>meshes.high.material.normalScale.x);
+  for(const m of Object.values(meshes)){m.geometry.dispose();m.material.dispose();}
+ }
+ assert.ok(texture.image.data.every((v,i)=>i%4!==3||v===255));
+ const dbytes=texture.image.data;
+ assert.ok(dbytes.some((v,i)=>i%4===0&&Math.abs(v-128)>5));
+ assert.ok(dbytes.some((v,i)=>i%4===1&&Math.abs(v-128)>5));
+ for(let i=2;i<dbytes.length;i+=4)assert.ok(dbytes[i]>=232,'ripples remain near upright');
+ // Wrap neighbors should not contain a seam larger than an interior neighbor.
+ let interior=0,wrap=0;
+ for(let y=0;y<128;y++)for(let x=0;x<128;x++)for(let c=0;c<3;c++){
+  const i=4*(y*128+x)+c,dx=4*(y*128+(x+1)%128)+c,dy=4*(((y+1)%128)*128+x)+c;
+  const a=Math.abs(dbytes[i]-dbytes[dx]),b=Math.abs(dbytes[i]-dbytes[dy]);
+  if(x===127)wrap=Math.max(wrap,a);else interior=Math.max(interior,a);
+  if(y===127)wrap=Math.max(wrap,b);else interior=Math.max(interior,b);
+ }
+ assert.ok(wrap<=interior+1,'periodic texture seam');
+});
