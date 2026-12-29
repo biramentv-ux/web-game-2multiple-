@@ -137,6 +137,27 @@ export function makeTreeTrunk(quality='medium',lowPower=false){
  geometry.computeBoundingBox();geometry.computeBoundingSphere();
  return geometry;
 }
+// Original repeating bark colour grain for the existing Plovdiv tree trunks.
+// Periodic circumferential ridges with gentle longitudinal variation; not
+// surveyed species/material. One shared 64 KiB map, no new vertices or draws.
+let plovdivBarkMap;
+function plovdivTreeBarkMap(){
+ if(plovdivBarkMap)return plovdivBarkMap;
+ const size=128,tau=2*Math.PI,data=new Uint8Array(size*size*4);
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+  const u=(x+.5)/size,v=(y+.5)/size;
+  const bend=.18*Math.sin(tau*2*v)+.07*Math.sin(tau*(3*v+u*5));
+  const ridge=.5+.5*Math.cos(tau*(16*u+bend));
+  const grain=.5+.5*Math.sin(tau*(29*u+.12*Math.cos(tau*3*v)));
+  const shade=Math.round(205+36*Math.pow(ridge,1.8)+14*grain),i=4*(y*size+x);
+  data[i]=data[i+1]=data[i+2]=shade;data[i+3]=255;
+ }
+ const texture=new THREE.DataTexture(data,size,size,THREE.RGBAFormat,THREE.UnsignedByteType);
+ texture.colorSpace=THREE.NoColorSpace;texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
+ texture.magFilter=THREE.LinearFilter;texture.minFilter=THREE.LinearMipmapLinearFilter;texture.generateMipmaps=true;
+ texture.anisotropy=4;texture.needsUpdate=true;texture.userData.sharedSofiaTexture=true;
+ plovdivBarkMap=texture;return texture;
+}
 // Compact only complete, bit-identical Float32 tuples of static visual
 // triangles, AFTER the existing attributes (including any normals and UVs)
 // have been produced. No positional tolerance or triangle reordering.
@@ -502,6 +523,7 @@ export function generateStreetFeatures(tile,surfaceHeight,{lowPower=false,qualit
    flatShading:!detailCanopy&&quality!=='ultra',side:THREE.FrontSide
   });
   const woodMaterial=new THREE.MeshStandardMaterial({color:0x5c4a3b,roughness:1,vertexColors:detailCanopy});
+  if(plovdivDetail)woodMaterial.map=plovdivTreeBarkMap();
   const crown=new THREE.InstancedMesh(canopyGeometry,leafMaterial,treeEntries.length);
   const wood=new THREE.InstancedMesh(woodGeometry,woodMaterial,treeEntries.length);
   crown.name='OSM-mapped tree crowns / visual approximations';
