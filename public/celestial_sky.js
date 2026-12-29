@@ -138,6 +138,8 @@ export function createCelestialSky(scene,{quality='medium',mobile=false}={}){
  root.add(stars);
  scene.add(root);
  let disposed=false,lastHour=null,lastVisible=0;
+ let direction=null,directionHour=null,brightness=null,brightnessHour=null,brightnessWeather=null;
+ const fallbackBackground=new THREE.Color(0x6da2c7),horizonTint=new THREE.Color(0xffbd83);
  function syncCamera(camera){
   if(disposed||!camera?.position?.isVector3)return false;
   root.position.copy(camera.position);
@@ -145,16 +147,21 @@ export function createCelestialSky(scene,{quality='medium',mobile=false}={}){
  }
  function update({hour=12,weather='clear',camera=null,palette=null}={}){
   if(disposed)return false;
-  const h=safeHour(hour),direction=solarDirection(h);
-  const brightness=celestialBrightness(h,weather);
+  const h=safeHour(hour);
+  // No quantization: even the smallest change in a cycling hour is evaluated.
+  // The caller's mutable palette and camera are still consumed every frame.
+  if(direction===null||directionHour!==h){direction=solarDirection(h);directionHour=h;}
+  if(brightness===null||brightnessHour!==h||brightnessWeather!==weather){
+   brightness=celestialBrightness(h,weather);brightnessHour=h;brightnessWeather=weather;
+  }
   uniforms.uSunDirection.value.copy(direction);
   uniforms.uSunGlow.value=brightness.sun;
   // Only game-provided sky colors; no actual observations of Sofia weather.
-  const background=palette?.sky?.isColor?palette.sky:new THREE.Color(0x6da2c7);
+  const background=palette?.sky?.isColor?palette.sky:fallbackBackground;
   const twilight=Number.isFinite(palette?.twilight)?clip(palette.twilight,0,1):0;
   uniforms.uZenith.value.copy(background).multiplyScalar(.74+brightness.sun*.18);
   uniforms.uHorizon.value.copy(background)
-   .lerp(new THREE.Color(0xffbd83),twilight*.32).multiplyScalar(1.05);
+   .lerp(horizonTint,twilight*.32).multiplyScalar(1.05);
   uniforms.uUnder.value.copy(background).multiplyScalar(.58);
   sun.visible=brightness.sun>.005;
   if(sun.visible){
