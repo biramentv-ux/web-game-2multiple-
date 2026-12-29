@@ -40,7 +40,7 @@ test('standalone shell activation expires old app caches without touching other 
   assert.ok(!h.installed.some(p=>/gta-collection|gta-arcade/.test(p)));
   await h.fire('activate');
   assert.deepEqual(h.deleted,[h.old]);
-  assert.match(h.opened[0],/independent-racing-plovdiv-urban-services-simready-wastebasket-wooden-bench-fountain-basin-plovdiv-facades-tubular-bike-racks-chamfered-bus-stop-signs-recessed-drinking-water-bowls-angled-parking-terminals-framed-information-boards-vending-cabinet-detail-sloped-shelter-roofs-green-area-tones-maritsa-ripples-green-microtexture$/);
+  assert.match(h.opened[0],/independent-racing-plovdiv-urban-services-simready-wastebasket-wooden-bench-fountain-basin-plovdiv-facades-tubular-bike-racks-chamfered-bus-stop-signs-recessed-drinking-water-bowls-angled-parking-terminals-framed-information-boards-vending-cabinet-detail-sloped-shelter-roofs-green-area-tones-maritsa-ripples-green-microtexture-slatted-fallback-benches$/);
 });
 test('offline requests can only use current shell cache; removed content and cross-scope requests never leak',async()=>{
   const h=harness('https://example.test/racing/');

@@ -147,6 +147,20 @@ function emitDrinkingWaterBowl(entry,c,s,positions,colors){
  quad(base[0],base[1],base[2],base[3],spout);quad(top[0],top[3],top[2],top[1],spout);
  for(let i=0;i<4;i++){const j=(i+1)%4;quad(base[i],top[i],top[j],base[j],spout);}
 }
+// Original slatted bench fallback, only after the licensed bench budget.
+// Four wooden slats + two tapered cast-metal side supports, each 12 triangles.
+// Existing footprint, ground anchor, deterministic yaw, and total 72 triangles.
+function emitSlattedBench(entry,c,s,box,positions,colors){
+ const a=box.getAttribute('position'),wood=new THREE.Color(0xa2734b),metal=new THREE.Color(0x535e64);
+ const emit=(x,y,z,color)=>{positions.push(entry.x+c*x+s*z,entry.y+y,entry.z-s*x+c*z);colors.push(color.r,color.g,color.b);};
+ for(const [y,z,sy,sz] of [[.47,-.115,.065,.205],[.47,.115,.065,.205],[.77,-.195,.12,.07],[.92,-.22,.12,.07]]){
+  for(let i=0;i<a.count;i++)emit(a.getX(i)*1.65,y+a.getY(i)*sy,z+a.getZ(i)*sz,wood);
+ }
+ for(const x of [-.63,.63])for(let i=0;i<a.count;i++){
+  const t=a.getY(i)+.5,k=a.getZ(i)+.5,back=-.22-.05*t,front=.20-.32*t;
+  emit(x+a.getX(i)*.13,t*.98,back+(front-back)*k,metal);
+ }
+}
 function yaw(id){let h=2166136261;for(const c of String(id))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return (h%360)*Math.PI/180;}
 export function createPlovdivMappedObjects(tile,height,options={}){
  const placements=mappedObjectPlacements(tile,height,options);if(!placements.length)return null;
@@ -180,6 +194,9 @@ export function createPlovdivMappedObjects(tile,height,options={}){
       positions.push(entry.x+c*x+s*z,entry.y+y,entry.z-s*x+c*z);
       colors.push(BENCH_COLOR[3*k]/65535,BENCH_COLOR[3*k+1]/65535,BENCH_COLOR[3*k+2]/65535);}
     triangles+=SIMREADY_BENCH_TRIANGLES;spare-=SIMREADY_BENCH_TRIANGLES-count;accepted.push(entry);simreadyBenchCount++;continue;
+  }
+  if(enhanced&&entry.kind==='bench'&&count===72){
+   emitSlattedBench(entry,c,s,box,positions,colors);triangles+=count;accepted.push(entry);continue;
   }
   if(enhanced&&entry.kind==='bus_stop'&&count===56){
    emitBusStopSign(entry,c,s,positions,colors);triangles+=count;accepted.push(entry);continue;
