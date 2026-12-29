@@ -23,6 +23,38 @@ export function clipConvexToCell(poly,cell){
  return poly;
 }
 const signedArea=poly=>poly.reduce((n,a,i)=>n+a[0]*poly[(i+1)%poly.length][1]-a[1]*poly[(i+1)%poly.length][0],0)/2;
+// Original periodic grass microtexture. It represents surface colour grain, not
+// surveyed vegetation or new terrain. One 64 KiB base map is shared by all
+// desktop High/Ultra green overlays; lower/coarse modes never allocate it.
+let grassTexture;
+function periodicNoise(x,z,period){
+ const ix=Math.floor(x),iz=Math.floor(z),fx=x-ix,fz=z-iz;
+ const smooth=t=>t*t*(3-2*t);
+ function corner(a,b){
+  const u=(a%period+period)%period,v=(b%period+period)%period;
+  let h=(Math.imul(u+1,0x9e3779b1)^Math.imul(v+1,0x85ebca77)^Math.imul(period,0xc2b2ae3d))>>>0;
+  h=Math.imul(h^(h>>>16),0x7feb352d)>>>0;h=Math.imul(h^(h>>>15),0x846ca68b)>>>0;
+  return ((h^(h>>>16))>>>0)/4294967295;
+ }
+ const a=corner(ix,iz),b=corner(ix+1,iz),c=corner(ix,iz+1),d=corner(ix+1,iz+1);
+ const tx=smooth(fx),tz=smooth(fz);
+ return (a+(b-a)*tx)*(1-tz)+(c+(d-c)*tx)*tz;
+}
+function greenMicrotexture(){
+ if(grassTexture)return grassTexture;
+ const size=128,data=new Uint8Array(size*size*4);
+ for(let z=0;z<size;z++)for(let x=0;x<size;x++){
+  const u=(x+.5)/size,v=(z+.5)/size;
+  const n=.22*periodicNoise(u*8,v*8,8)+.33*periodicNoise(u*16,v*16,16)+.45*periodicNoise(u*64,v*64,64);
+  const c=Math.round(218+37*n),i=4*(z*size+x);
+  data[i]=data[i+1]=data[i+2]=c;data[i+3]=255;
+ }
+ const texture=new THREE.DataTexture(data,size,size,THREE.RGBAFormat,THREE.UnsignedByteType);
+ texture.colorSpace=THREE.NoColorSpace;texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
+ texture.magFilter=THREE.LinearFilter;texture.minFilter=THREE.LinearMipmapLinearFilter;texture.generateMipmaps=true;
+ texture.anisotropy=4;texture.needsUpdate=true;texture.userData.sharedSofiaTexture=true;
+ grassTexture=texture;return texture;
+}
 export function createPlovdivGreenAreas(tile,drape,{quality='medium',mobile=false}={}){
  if(tile?.city!=='Plovdiv'||tile.realOsm!==true||tile.origin?.lat!==ORIGIN.lat||tile.origin?.lon!==ORIGIN.lon||
    !/^(-?\d+):(-?\d+)$/.test(String(tile.cell))||typeof drape!=='function')return null;
@@ -54,7 +86,16 @@ export function createPlovdivGreenAreas(tile,drape,{quality='medium',mobile=fals
  const geometry=new THREE.BufferGeometry();
  geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
  geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geometry.computeVertexNormals();geometry.computeBoundingSphere();
- const mesh=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.98}));
+ const material=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.98});
+ if(!mobile&&(quality==='high'||quality==='ultra')){
+  // UVs derive from the actual rendered Float32 world coordinates, so a
+  // shared edge samples the same repeated texture on either side of a cell.
+  const pos=geometry.getAttribute('position'),uv=new Float32Array(pos.count*2);
+  for(let i=0;i<pos.count;i++){uv[i*2]=pos.getX(i)/8;uv[i*2+1]=pos.getZ(i)/8;}
+  geometry.setAttribute('uv',new THREE.BufferAttribute(uv,2));
+  material.map=greenMicrotexture();
+ }
+ const mesh=new THREE.Mesh(geometry,material);
  mesh.receiveShadow=true;mesh.name='Plovdiv OSM green areas / terrain-draped visual-only';
  mesh.userData.osmGreenAreas={areas:accepted,triangles:positions.length/9,sourceSha256:PLOVDIV_GREEN_AREAS.sourceSha256,license:PLOVDIV_GREEN_AREAS.license};
  return mesh;

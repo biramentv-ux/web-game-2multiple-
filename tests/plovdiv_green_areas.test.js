@@ -119,4 +119,27 @@ test('desktop High/Ultra green tones vary continuously by world X/Z; lower and m
  }
  assert.ok(checked>1000&&varied>1000);
  console.log({greenToneVerticesChecked:checked,variedDesktopVertices:varied});
+});test('grass microtexture is shared only on desktop High/Ultra with continuous world UVs',async()=>{
+ const {PLOVDIV_GREEN_AREAS:d}=await source,{createPlovdivGreenAreas}=await visual,{drapeRoadFootprint}=await draper;
+ let shared=null,cells=0,vertices=0;
+ for(const cell of Object.keys(d.tiles)){
+  const packet=worldModule.tilePayload(cell,world);if(!packet)continue;
+  for(const [quality,mobile] of [['low',false],['medium',false],['high',true],['ultra',true],['high',false],['ultra',false]]){
+   const mesh=createPlovdivGreenAreas(packet,drapeRoadFootprint,{quality,mobile});if(!mesh)continue;
+   const enabled=!mobile&&['high','ultra'].includes(quality),pos=mesh.geometry.attributes.position,uv=mesh.geometry.attributes.uv,map=mesh.material.map;
+   if(!enabled){assert.equal(map,null);assert.equal(uv,undefined);}
+   else{
+    assert.ok(map?.isDataTexture);assert.ok(uv);assert.equal(uv.count,pos.count);if(!shared)shared=map;assert.equal(map,shared);
+    for(let i=0;i<pos.count;i++){assert.equal(uv.getX(i),Math.fround(pos.getX(i)/8));assert.equal(uv.getY(i),Math.fround(pos.getZ(i)/8));}
+    cells++;vertices+=pos.count;
+   }
+   mesh.geometry.dispose();mesh.material.dispose();
+  }
+ }
+ assert.ok(cells>100&&vertices>10000);assert.equal(shared.image.width,128);assert.equal(shared.image.height,128);
+ assert.equal(shared.image.data.length,65536);assert.equal(shared.wrapS,THREE.RepeatWrapping);assert.equal(shared.wrapT,THREE.RepeatWrapping);
+ assert.equal(shared.colorSpace,THREE.NoColorSpace);assert.equal(shared.generateMipmaps,true);assert.equal(shared.minFilter,THREE.LinearMipmapLinearFilter);
+ const data=shared.image.data,tones=new Set();for(let i=0;i<data.length;i+=4){assert.ok(data[i]>=218&&data[i]<=255);assert.equal(data[i],data[i+1]);assert.equal(data[i],data[i+2]);assert.equal(data[i+3],255);tones.add(data[i]);}
+ assert.ok(tones.size>=12);
+ console.log({grassMicrotextureCells:cells,worldUvVertices:vertices,baseTextureBytes:data.length,distinctTones:tones.size});
 });
