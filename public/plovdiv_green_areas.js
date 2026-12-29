@@ -40,7 +40,14 @@ export function createPlovdivGreenAreas(tile,drape,{quality='medium',mobile=fals
   }
   if(!part.length)continue;
   const color=new THREE.Color(COLORS[kind]);
-  for(const p of part){positions.push(...p);colors.push(color.r,color.g,color.b);}
+  const nuanced=!mobile&&(quality==='high'||quality==='ultra');
+  for(const p of part){
+   positions.push(...p);
+   // Use actual Float32 rendered world coordinates so shared edges have matching same-kind colour.
+   const x=Math.fround(p[0]),z=Math.fround(p[2]);
+   const tone=nuanced?1+.045*Math.sin(x*.039+z*.017)+.025*Math.cos(x*.013-z*.031):1;
+   colors.push(color.r*tone,color.g*tone,color.b*tone);
+  }
   accepted.push({id,kind,triangles:part.length/3});
  }
  if(!positions.length)return null;
