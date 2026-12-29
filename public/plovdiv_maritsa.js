@@ -50,6 +50,26 @@ export function subtractBridgeCorridor(poly,planes){
  }
  return outside;
 }
+// Static periodic, procedural micro-normal detail. This is a visual approximation,
+// not measured current, waves or hydrology. One 64 KiB base map is shared by
+// every desktop High/Ultra water tile; fallback modes never allocate it.
+let rippleNormal;
+function maritsaRippleNormal(){
+ if(rippleNormal)return rippleNormal;
+ const size=128,data=new Uint8Array(size*size*4),tau=Math.PI*2;
+ const waves=[[3,5,.16,.3],[7,-2,.10,1.9],[11,9,.06,-.8]].map(([x,y,a,p])=>[x,y,a*x/Math.hypot(x,y),a*y/Math.hypot(x,y),p]);
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+  const u=(x+.5)/size,v=(y+.5)/size;let dx=0,dy=0;
+  for(const [fx,fy,ax,ay,p] of waves){const w=Math.cos(tau*(fx*u+fy*v)+p);dx+=ax*w;dy+=ay*w;}
+  const n=1/Math.hypot(dx,dy,1),i=4*(y*size+x);
+  data[i]=Math.round(127.5*(1-dx*n));data[i+1]=Math.round(127.5*(1-dy*n));data[i+2]=Math.round(127.5*(1+n));data[i+3]=255;
+ }
+ const texture=new THREE.DataTexture(data,size,size,THREE.RGBAFormat,THREE.UnsignedByteType);
+ texture.colorSpace=THREE.NoColorSpace;texture.wrapS=texture.wrapT=THREE.RepeatWrapping;
+ texture.magFilter=THREE.LinearFilter;texture.minFilter=THREE.LinearMipmapLinearFilter;texture.generateMipmaps=true;
+ texture.anisotropy=4;texture.needsUpdate=true;texture.userData.sharedSofiaTexture=true;
+ rippleNormal=texture;return texture;
+}
 export function createPlovdivMaritsa(tile,drape,{quality='medium',mobile=false}={}){
  if(tile?.city!=='Plovdiv'||tile.realOsm!==true||tile.origin?.lat!==ORIGIN.lat||tile.origin?.lon!==ORIGIN.lon||
    !/^(-?\d+):(-?\d+)$/.test(String(tile.cell))||!Array.isArray(tile.edges)||typeof drape!=='function')return null;
@@ -81,7 +101,17 @@ export function createPlovdivMaritsa(tile,drape,{quality='medium',mobile=false}=
  if(!positions.length)return null;
  const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
  geometry.computeVertexNormals();geometry.computeBoundingSphere();
- const mesh=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color:0x396f87,roughness:.36,metalness:.08}));
+ const material=new THREE.MeshStandardMaterial({color:0x396f87,roughness:.36,metalness:.08});
+ if(!mobile&&(quality==='high'||quality==='ultra')){
+  // Base UVs on actual rendered Float32 world coordinates for continuous
+  // sampling at shared cell boundaries, independent of clipping/triangulation.
+  const pos=geometry.getAttribute('position'),uv=new Float32Array(pos.count*2);
+  for(let i=0;i<pos.count;i++){uv[i*2]=pos.getX(i)/16;uv[i*2+1]=pos.getZ(i)/16;}
+  geometry.setAttribute('uv',new THREE.BufferAttribute(uv,2));
+  material.normalMap=maritsaRippleNormal();
+  const strength=quality==='ultra'?.18:.12;material.normalScale.set(strength,strength);
+ }
+ const mesh=new THREE.Mesh(geometry,material);
  mesh.name='Maritsa verified OSM riverbank / terrain-draped visual-only';
  mesh.receiveShadow=true;mesh.userData.osmMaritsa={polys:drawn,triangles:positions.length/9,sourceSha256:PLOVDIV_MARITSA.sourceSha256,license:PLOVDIV_MARITSA.license};
  return mesh;
