@@ -89,3 +89,34 @@ test('tier caps, cache inclusion and no changes to road mesh ordering',async()=>
  assert.match(f('sw.js'),/plovdiv_green_areas_data\.js/);
  assert.match(f('osm_world.js'),/createPlovdivGreenAreas\(data,drapeRoadFootprint,[\s\S]*?const shoulders=new THREE.Mesh\(roadGeometry/);
 });
+
+// Colour depends only on the rendered world vertex, not on cell or traversal order.
+test('desktop High/Ultra green tones vary continuously by world X/Z; lower and mobile remain flat',async()=>{
+ const {PLOVDIV_GREEN_AREAS:d}=await source,{createPlovdivGreenAreas}=await visual;
+ const {drapeRoadFootprint}=await draper;
+ let varied=0,checked=0;
+ for(const cell of Object.keys(d.tiles)){
+  const packet=worldModule.tilePayload(cell,world);if(!packet)continue;
+  for(const [quality,mobile] of [['low',false],['medium',false],['high',true],['ultra',true],['high',false],['ultra',false]]){
+   const mesh=createPlovdivGreenAreas(packet,drapeRoadFootprint,{quality,mobile});if(!mesh)continue;
+   const pos=mesh.geometry.attributes.position,color=mesh.geometry.attributes.color;
+   let v=0;
+   for(const a of mesh.userData.osmGreenAreas.areas){
+    const base=new THREE.Color(a.kind==='park'?0x527b44:0x67854c);
+    for(let i=0;i<a.triangles*3;i++,v++){
+     const x=pos.getX(v),z=pos.getZ(v);
+     const enabled=!mobile&&['high','ultra'].includes(quality);
+     const tone=enabled?1+.045*Math.sin(x*.039+z*.017)+.025*Math.cos(x*.013-z*.031):1;
+     assert.equal(color.getX(v),Math.fround(base.r*tone));
+     assert.equal(color.getY(v),Math.fround(base.g*tone));
+     assert.equal(color.getZ(v),Math.fround(base.b*tone));
+     if(enabled&&Math.abs(tone-1)>.0001)varied++;
+     checked++;
+    }
+   }
+   assert.equal(v,pos.count);mesh.geometry.dispose();mesh.material.dispose();
+  }
+ }
+ assert.ok(checked>1000&&varied>1000);
+ console.log({greenToneVerticesChecked:checked,variedDesktopVertices:varied});
+});
