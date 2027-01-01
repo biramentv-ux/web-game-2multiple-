@@ -85,8 +85,9 @@ export function createGarage3DPreview({
   if(document.hidden||now-previousFrame<32)return;previousFrame=now;
   const w=Math.min(640,Math.max(1,stage.clientWidth||320));
   const h=Math.round(Math.max(180,w*.54));
-  if(canvas.width!==Math.round(w*renderer.getPixelRatio())||
-     canvas.height!==Math.round(h*renderer.getPixelRatio())){
+  // Match Three.js setSize backing-buffer rounding at fractional pixel ratios.
+  if(canvas.width!==Math.floor(w*renderer.getPixelRatio())||
+     canvas.height!==Math.floor(h*renderer.getPixelRatio())){
     renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();
   }
   if(!dragging&&rotor&&!reducedMotion.matches)rotor.rotation.y+=.0035;

@@ -4,19 +4,23 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
 
-function harness(reduced=false){
+function harness(reduced=false,{dpr=1,width=320}={}){
  const listeners=()=>({handlers:{},addEventListener(key,fn){this.handlers[key]=fn;},setAttribute(){},value:'street-fox'});
- const button=listeners(),canvas=listeners(),stage={clientWidth:320},vehicle=listeners(),status={};
- const window=listeners();window.devicePixelRatio=1;
- const motion={matches:reduced},frames=new Map();let next=0,rotor,renders=0;
+ const button=listeners(),canvas=listeners(),stage={clientWidth:width},vehicle=listeners(),status={};
+ canvas.width=300;canvas.height=150;
+ const window=listeners();window.devicePixelRatio=dpr;
+ const motion={matches:reduced},frames=new Map();let next=0,rotor,renders=0,resizes=0,projections=0;
  class Node {
   constructor(){this.position={set(){},y:0};this.rotation={x:0,y:0};this.color={setHex(){}};this.children=[];}
   add(n){this.children.push(n);} traverse(fn){fn(this);for(const n of this.children)n.traverse(fn);}
-  removeFromParent(){} lookAt(){} updateProjectionMatrix(){}
+  removeFromParent(){} lookAt(){} updateProjectionMatrix(){projections++;}
  }
  class Group extends Node {constructor(){super();rotor=this;}}
  class Renderer {
-  setPixelRatio(){ } getPixelRatio(){return 1;} setSize(w,h){canvas.width=w;canvas.height=h;}
+  constructor(){this.width=canvas.width;this.height=canvas.height;}
+  // Three 0.180.0 setPixelRatio also sets the initial backing size; count only loop resizes.
+  setPixelRatio(value){this.dpr=value;this.setSize(this.width,this.height);resizes--;} getPixelRatio(){return this.dpr;}
+  setSize(w,h){resizes++;this.width=w;this.height=h;canvas.width=Math.floor(w*this.dpr);canvas.height=Math.floor(h*this.dpr);}
   render(){renders++;} dispose(){}
  }
  const THREE={WebGLRenderer:Renderer,Scene:Node,Group,PerspectiveCamera:Node,HemisphereLight:Node,DirectionalLight:Node,Mesh:Node,CircleGeometry:Node,MeshBasicMaterial:Node};
@@ -25,7 +29,7 @@ function harness(reduced=false){
  vm.runInNewContext(code+'\nthis.preview=createGarage3DPreview;',ctx);
  ctx.preview({button,canvas,stage,vehicle,status});
  button.handlers.click();
- return {motion,canvas,button,rotation:()=>rotor.rotation.y,renders:()=>renders,frame(now){const [id,fn]=frames.entries().next().value;frames.delete(id);fn(now);},pending:()=>frames.size};
+ return {motion,canvas,stage,button,resizes:()=>resizes,projections:()=>projections,rotation:()=>rotor.rotation.y,renders:()=>renders,frame(now){const [id,fn]=frames.entries().next().value;frames.delete(id);fn(now);},pending:()=>frames.size};
 }
 
 test('reduced motion stops automatic studio rotation without disabling rendering or manual control',()=>{
@@ -46,4 +50,29 @@ test('motion preference is read dynamically; normal rotation and close are uncha
  h.motion.matches=true;const stopped=h.rotation();h.frame(80);h.frame(120);assert.equal(h.rotation(),stopped);
  h.motion.matches=false;h.frame(160);assert.equal(h.rotation(),stopped+.0035);
  h.button.handlers.click();assert.equal(h.pending(),0);
+});
+
+
+test('fractional DPR backing-size rounding converges on stable odd stage width',()=>{
+ const h=harness(false,{dpr:1.5,width:321});
+ h.frame(40);h.frame(80);h.frame(120);
+ assert.equal(h.canvas.width,481);assert.equal(h.canvas.height,270);
+ assert.equal(h.renders(),3);assert.equal(h.resizes(),1);assert.equal(h.projections(),1);
+ h.stage.clientWidth=323;
+ h.frame(160);h.frame(200);h.frame(240);
+ assert.equal(h.canvas.width,484);assert.equal(h.renders(),6);
+ assert.equal(h.resizes(),2);assert.equal(h.projections(),2);
+ h.button.handlers.click();assert.equal(h.pending(),0);
+ h.button.handlers.click();h.frame(280);h.frame(320);
+ assert.equal(h.renders(),8);assert.equal(h.pending(),1);
+ assert.equal(h.resizes(),3);assert.equal(h.projections(),3);
+ h.button.handlers.click();assert.equal(h.pending(),0);
+});
+test('integer DPR resizes only on actual stage-size changes',()=>{
+ const h=harness(true,{dpr:1,width:321});
+ h.frame(40);h.frame(80);h.frame(120);
+ assert.equal(h.resizes(),1);assert.equal(h.projections(),1);
+ h.stage.clientWidth=322;h.frame(160);h.frame(200);
+ assert.equal(h.resizes(),2);assert.equal(h.projections(),2);
+ assert.equal(h.renders(),5);
 });
